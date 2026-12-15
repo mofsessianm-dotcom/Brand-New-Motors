@@ -1,0 +1,11 @@
+{
+  "name": "garage-to-glory",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Car-brand tycoon browser game. No dependencies, no build step.",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test"
+  }
+}
