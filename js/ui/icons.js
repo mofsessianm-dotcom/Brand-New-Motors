@@ -1,0 +1,53 @@
+// First drawn version of the icon set: 24x24, 2px rounded strokes, one colour.
+// A supplied file at assets/art/icons/<name>.svg replaces the drawing here.
+import { getSvg } from '../core/assets.js';
+
+const F = 'fill="currentColor" stroke="none"';
+const ICONS = {
+  pause: `<rect x="6" y="5" width="4.5" height="14" rx="1.2" ${F}/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" ${F}/>`,
+  play: `<path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.4-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" ${F}/>`,
+  sound_on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a8 8 0 0 1 0 11"/>',
+  sound_off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.8"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  garage: '<path d="M3 11l9-6.5 9 6.5v9H3z"/><path d="M7 20v-6h10v6M7 17h10"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.2"/>',
+  lock: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  warning: '<path d="M12 4l9.5 16h-19z"/><path d="M12 10v4.5M12 17.4v.2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  goal: '<path d="M6 21V4"/><path d="M6 5h12l-2.5 3.5L18 12H6"/>',
+  cash: '<circle cx="12" cy="12" r="9"/><path d="M14.6 9.3c-.5-.8-1.5-1.2-2.6-1.2-1.5 0-2.6.7-2.6 1.9 0 2.8 5.3 1.2 5.3 4 0 1.2-1.2 1.9-2.7 1.9-1.2 0-2.2-.4-2.7-1.2M12 6.3v1.8M12 15.9v1.8"/>',
+  calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  news: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9.5h8M8 13h8M8 16.5h4.5"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  bug: '<rect x="8" y="8" width="8" height="11" rx="4"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M4 13h4M16 13h4M5 7.5l3 2.5M19 7.5l-3 2.5M5 19l3-2.5M19 19l-3-2.5"/>',
+  brand_studio: '<path d="M12 3l7.5 3v5.5c0 4.7-3 7.8-7.5 9.5-4.5-1.7-7.5-4.8-7.5-9.5V6z"/><path d="M12 8.2l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
+  car_designer: '<path d="M2.5 15.5v-2.3c0-.7.5-1.3 1.2-1.4l2.3-.3 2.2-3.3c.3-.4.7-.7 1.2-.7h5.2c.5 0 1 .2 1.3.6l2.8 3.4 1.8.3c.6.1 1 .6 1 1.2v2.5"/><circle cx="7.5" cy="16" r="2"/><circle cx="16.5" cy="16" r="2"/><path d="M9.5 16h5M2.5 15.5h3M18.5 15.5h3"/>',
+  parts_shop: '<path d="M14.7 5.3a4.2 4.2 0 0 0-5.2 5.2L4 16l2.5 2.5 5.5-5.5a4.2 4.2 0 0 0 5.2-5.2l-2.6 2.6-2.5-.5-.5-2.5z"/>',
+  factory: '<path d="M3 20V10.5l5.5 3.5v-3.5L14 14V5h5v15z"/><path d="M7 17h2M12 17h2"/>',
+  market: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.8.3 4.5 2.3 4.5 5.8"/>',
+  marketing: '<path d="M4 10v4h3l8 4.5v-13L7 10z"/><path d="M18 9.3a3.8 3.8 0 0 1 0 5.4M7.5 14v4.5h2.5V15.5"/>',
+  research: '<path d="M9 3.5h6M10 3.5v6L5.2 18a1.6 1.6 0 0 0 1.4 2.5h10.8a1.6 1.6 0 0 0 1.4-2.5L14 9.5v-6M7.8 15h8.4"/>',
+  money: '<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+};
+
+export function hasIcon(name) {
+  return name in ICONS || !!getSvg('icons', name);
+}
+
+export function iconMarkup(name) {
+  const supplied = getSvg('icons', name);
+  if (supplied) return supplied;
+  const body = ICONS[name] || ICONS.info;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+export function icon(name, extraClass) {
+  const span = document.createElement('span');
+  span.className = extraClass ? `icon ${extraClass}` : 'icon';
+  span.innerHTML = iconMarkup(name);
+  return span;
+}

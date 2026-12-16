@@ -1,0 +1,98 @@
+// Test tools. The panel appears only with ?debug=1 in the address.
+// The hooks on window.BNM are always there, so a headless browser can drive the game.
+// Text here is for testers, not players, so it is not in the strings file.
+import { BALANCE as B } from '../data/balance.js';
+import { SCREENS } from '../data/screens.js';
+import { STRINGS } from '../data/strings.js';
+import { validateState } from '../sim/state.js';
+import * as save from '../core/save.js';
+import * as platform from '../platform/platform.js';
+import { frameStats } from '../core/clock.js';
+import { audioState, play, setMusic } from '../core/audio.js';
+import { pauseReasons } from '../core/pause.js';
+import { h } from './dom.js';
+import { button, dialog, tabs, toast, closeAllDialogs, clearToasts, dialogCount } from './kit.js';
+import { getLayout } from './layout.js';
+
+export function installDebug(game) {
+  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo } = game;
+
+  const api = {
+    state: () => store.get(),
+    settings: () => ({ ...getSettings() }),
+    addCash(amount) { store.dispatch({ type: 'debugAddCash', amount: Number(amount) }); return store.get().cash; },
+    skipWeeks(weeks) {
+      const n = Math.max(0, Math.min(5000, Math.round(Number(weeks) || 0)));
+      for (let i = 0; i < n; i += 1) store.dispatch({ type: 'tick' });
+      return store.get().week;
+    },
+    setLevel(level) { store.dispatch({ type: 'debugSetLevel', level: Number(level) }); return store.get().level; },
+    setSpeed(speed) { store.dispatch({ type: 'setSpeed', speed: Number(speed) }); return store.get().speed; },
+    pause(on = true) { store.dispatch({ type: 'setPaused', paused: !!on }); return store.get().paused; },
+    goto(id) { closeAllDialogs(); screens.show(id); return screens.current(); },
+    screens: () => screens.ids(),
+    setSetting(key, value) { changeSetting(key, value, true); return api.settings(); },
+    exportSave: () => save.exportText(),
+    importSave(text) { const data = save.parseImport(text); if (!data) return false; loadSave(data); return true; },
+    newGame(seed) { newGame(seed); return store.get().brand.name; },
+    saveNow: () => save.saveGame('debug'),
+    adBreak: (placement = 'year_end') => platform.adBreak(placement),
+    playSound(name) { play(name); return audioState(); },
+    setMusic(name) { setMusic(name); return audioState(); },
+    openSettings: () => game.openSettings(),
+    openDebug: () => openPanel(),
+    closeDialogs: () => closeAllDialogs(),
+    clearToasts: () => clearToasts(),
+    valid: () => validateState(store.get()),
+    layout: () => ({ ...getLayout() }),
+    metrics: () => ({
+      timeToPlayableMs: bootInfo.timeToPlayableMs,
+      initialDownloadBytes: bootInfo.initialDownloadBytes,
+      initialRequests: bootInfo.initialRequests,
+      frame: frameStats(),
+      storage: platform.getCounters(),
+      saves: save.getSaveLog(),
+      saveBytes: save.exportText().length,
+      saveBudgetBytes: B.saveBudgetBytes,
+      audio: audioState(),
+      pauseReasons: pauseReasons(),
+      dialogsOpen: dialogCount(),
+      platform: { id: platform.getPlatformId(), device: platform.getDeviceType(), language: platform.getLanguage(), bridge: platform.isOnline() },
+      layout: getLayout(),
+    }),
+  };
+  window.BNM = api;
+
+  function openPanel() {
+    const info = h('pre.debug-info');
+    const refresh = () => { info.textContent = JSON.stringify(api.metrics(), null, 1); };
+    const area = h('textarea.debug-text', { rows: 6, spellcheck: 'false', 'aria-label': 'Save text' });
+    const row = (...kids) => h('div.row', null, kids);
+    const cheats = () => h('div.form', null,
+      row(button({ label: '+ $10,000', onClick: () => api.addCash(10000) }), button({ label: '- $10,000', onClick: () => api.addCash(-10000) })),
+      row(button({ label: 'Skip 4 weeks', onClick: () => api.skipWeeks(4) }), button({ label: 'Skip 48 weeks', onClick: () => api.skipWeeks(48) })),
+      row(button({ label: 'Level down', onClick: () => api.setLevel(store.get().level - 1) }), button({ label: 'Level up', onClick: () => api.setLevel(store.get().level + 1) })),
+      row(button({ label: 'Request an ad break', onClick: async () => { d.close(); toast(`Ad shown: ${await api.adBreak()}`); } })));
+    const jump = () => h('div.form', null,
+      h('div.row', null, [...SCREENS.map((s) => ({ id: s.id, label: STRINGS.screens[s.id].name })), { id: 'kit', label: STRINGS.kit.title }]
+        .map((s) => button({ label: s.label, onClick: () => { d.close(); screens.show(s.id); } }))));
+    const saves = () => h('div.form', null,
+      area,
+      row(button({ label: 'Export', onClick: () => { area.value = api.exportSave(); area.select(); } }),
+        button({ label: 'Import', variant: 'primary', onClick: () => { toast(api.importSave(area.value) ? 'Save imported.' : 'That text is not a save.', api.valid().length ? 'warn' : 'good'); } }),
+        button({ label: 'Save now', onClick: async () => { await api.saveNow(); toast('Saved.'); } })));
+    const numbers = () => { refresh(); return h('div.form', null, h('div.scroll.debug-scroll', null, info), row(button({ label: 'Refresh', onClick: refresh }))); };
+    const d = dialog({
+      title: 'Test tools', wide: true,
+      body: tabs({ items: [
+        { id: 'cheats', label: 'Cheats', render: cheats },
+        { id: 'jump', label: 'Screens', render: jump },
+        { id: 'save', label: 'Save', render: saves },
+        { id: 'info', label: 'Numbers', render: numbers },
+      ] }),
+    });
+    return d;
+  }
+
+  return { openPanel };
+}

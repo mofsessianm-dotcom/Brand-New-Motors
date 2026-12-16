@@ -1,0 +1,252 @@
+// Loads the game after the Bridge is ready, builds the interface and wires everything together.
+import { BALANCE as B } from './data/balance.js';
+import { STRINGS, GAME_TITLE, t } from './data/strings.js';
+import { GOALS } from './data/goals.js';
+import { createNewGame } from './sim/state.js';
+import { reduce } from './sim/reduce.js';
+import { createStore } from './core/store.js';
+import { createClock } from './core/clock.js';
+import { setPauseReason, onPauseChange } from './core/pause.js';
+import * as save from './core/save.js';
+import * as audio from './core/audio.js';
+import { preloadArt, fontFile } from './core/assets.js';
+import * as platform from './platform/platform.js';
+import { h } from './ui/dom.js';
+import { initKit, toast, closeAllDialogs } from './ui/kit.js';
+import { initLayout, onLayout } from './ui/layout.js';
+import { applyTheme } from './ui/theme.js';
+import { applyArtFrames } from './ui/art-frames.js';
+import { createTopbar } from './ui/topbar.js';
+import { createHub, goalText } from './ui/hub.js';
+import { createScreens } from './ui/screens.js';
+import { openSettings } from './ui/settings-panel.js';
+import { buildKitGallery } from './ui/kit-gallery.js';
+import { installDebug } from './ui/debug.js';
+
+const freshSeed = () => ((Date.now() % 2147483647) ^ Math.floor(Math.random() * 2147483647)) | 0;
+
+function loadStyles(href) {
+  return new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.onload = resolve;
+    link.onerror = resolve;
+    document.head.append(link);
+  });
+}
+
+async function loadFonts() {
+  const jobs = [];
+  for (const [slot, variable] of [['display', '--font-display'], ['body', '--font-body']]) {
+    const file = fontFile(slot);
+    if (!file || !window.FontFace) continue;
+    const face = new FontFace(`bnm-${slot}`, `url(${file})`, { display: 'swap' });
+    jobs.push(face.load().then((f) => {
+      document.fonts.add(f);
+      document.documentElement.style.setProperty(variable, `"bnm-${slot}", var(--font-system)`);
+    }).catch(() => {}));
+  }
+  await Promise.all(jobs);
+}
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+
+export async function loadGame(report, startedAt) {
+  report(5);
+  const [saved] = await Promise.all([save.loadAll(), loadStyles('css/game.css')]);
+  report(45);
+  let artSteps = 0;
+  await Promise.all([preloadArt(() => { artSteps += 1; report(Math.min(75, 45 + artSteps)); }), loadFonts()]);
+  report(80);
+
+  // ---- State ----
+  let settings = saved.settings;
+  const store = createStore(reduce, saved.game || createNewGame(freshSeed()));
+  save.attach(() => store.get(), () => settings);
+  if (!saved.game) save.markDirty('game');
+
+  // ---- Page ----
+  const app = document.getElementById('app');
+  const host = h('main.screen-host');
+  const overlay = h('div.overlay');
+  const toasts = h('div.toasts', { 'aria-live': 'polite' });
+  const touch = platform.isTouchDevice();
+  app.dataset.input = touch ? 'touch' : 'mouse';
+  document.documentElement.lang = 'en'; // English is the only language so far; the Bridge language is read for later
+  document.title = GAME_TITLE;
+  initKit(overlay, toasts);
+
+  const applySettings = () => {
+    app.dataset.motion = settings.reducedMotion ? 'reduced' : 'full';
+    app.dataset.text = settings.textSize;
+    audio.setVolumes(settings.sound / 100, settings.music / 100);
+    audio.setSilence('player', settings.muted);
+  };
+
+  function changeSetting(key, value, commit) {
+    if (settings[key] === value && !commit) return;
+    settings = { ...settings, [key]: value };
+    applySettings();
+    if (key === 'textSize') relayout();
+    if (key === 'units' && screens.current() === 'kit') { screens.show('hub'); screens.show('kit'); }
+    topbar.render();
+    if (commit) save.saveSettings();
+  }
+
+  function startNewGame(seed) {
+    closeAllDialogs();
+    store.replace(createNewGame(seed == null ? freshSeed() : seed));
+    save.replaceSnapshot(null);
+    screens.show('hub');
+    save.saveGame('new_game');
+    toast(STRINGS.settings.newGameDone, 'good');
+  }
+
+  function loadSave(data) {
+    closeAllDialogs();
+    settings = data.settings;
+    applySettings();
+    relayout();
+    store.replace(data.game);
+    save.replaceSnapshot(data.snapshot);
+    save.markDirty('settings');
+    save.saveGame('import');
+  }
+
+  const showSettings = () => openSettings({
+    getSettings: () => settings, changeSetting, getBrandName: () => store.get().brand.name, onNewGame: () => startNewGame(),
+  });
+
+  const debugOn = new URLSearchParams(location.search).get('debug') === '1';
+  const bootInfo = { timeToPlayableMs: null, initialDownloadBytes: null, initialRequests: null };
+  let debugTools = null;
+
+  const topbar = createTopbar({
+    store,
+    getSettings: () => settings,
+    showKeys: !touch,
+    onHome: () => screens.show('hub'),
+    onSettings: showSettings,
+    onMute: () => { changeSetting('muted', !settings.muted, true); if (!settings.muted) audio.play('ui_toggle'); },
+    onDebug: debugOn ? () => debugTools.openPanel() : null,
+  });
+  const hub = createHub({ store, onOpen: (id) => screens.show(id) });
+  const screens = createScreens({
+    host, hub,
+    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; },
+  });
+  screens.register('kit', () => buildKitGallery(() => settings));
+
+  app.append(topbar.el, host, overlay, toasts);
+  const relayout = initLayout(app, () => settings);
+  new ResizeObserver(() => app.style.setProperty('--topbar-h', `${topbar.el.offsetHeight}px`)).observe(topbar.el);
+  onLayout(() => { topbar.render(); hub.render(); });
+
+  const retheme = () => { applyTheme(app, store.get()); applyArtFrames(app, store.get()); };
+  retheme();
+  applySettings();
+
+  debugTools = installDebug({
+    store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: startNewGame, openSettings: showSettings, bootInfo,
+  });
+
+  // ---- What happens when the state changes ----
+  store.subscribe((s, prev, action) => {
+    save.markDirty('game');
+    if (action.type === 'replace' || s.brand !== prev.brand) retheme();
+    if (action.type === 'replace') clock.reset();
+    if (action.type === 'setSpeed' || action.type === 'setPaused') audio.play('ui_speed');
+
+    let worthSaving = null;
+    if (action.type !== 'replace') {
+      for (const id of Object.keys(s.goalsDone)) {
+        if (!(id in prev.goalsDone)) {
+          const goal = GOALS.find((g) => g.id === id);
+          toast(t('goalDoneToast', { goal: goal ? goalText(goal) : id }), 'good');
+          audio.play('goal_done');
+          worthSaving = 'goal';
+        }
+      }
+      if (s.level > prev.level) {
+        toast(t('levelUpToast', { level: s.level, name: STRINGS.levelNames[s.level] }), 'good');
+        audio.play('celebrate_big');
+        worthSaving = 'level_up';
+      } else if (s.level !== prev.level) worthSaving = 'level';
+      if (s.history.length > prev.history.length) {
+        save.takeSnapshot();
+        audio.play('year_end');
+        worthSaving = 'year_end';
+      } else if (s.news.length && (!prev.news.length || s.news[0].id !== prev.news[0].id) && !worthSaving) {
+        audio.play('event_alert');
+      }
+    }
+    if (worthSaving) save.saveGame(worthSaving);
+    topbar.render();
+    if (screens.current() === 'hub') hub.render();
+  });
+
+  // ---- Reasons to stop time and sound ----
+  const syncPlatform = () => {
+    setPauseReason('platform', platform.isPlatformPaused());
+    setPauseReason('ad', platform.isAdOpen());
+    audio.setSilence('pause', platform.isPlatformPaused());
+    audio.setSilence('ad', platform.isAdOpen());
+    audio.setSilence('platform', !platform.isAudioEnabled());
+  };
+  platform.on('pause', syncPlatform);
+  platform.on('ad', syncPlatform);
+  platform.on('audio', syncPlatform);
+  syncPlatform();
+
+  const syncVisibility = () => {
+    const hidden = document.visibilityState === 'hidden';
+    setPauseReason('hidden', hidden);
+    audio.setSilence('hidden', hidden);
+    if (hidden) save.flush('hidden');
+  };
+  document.addEventListener('visibilitychange', syncVisibility);
+  window.addEventListener('pagehide', () => save.flush('pagehide'));
+  syncVisibility();
+
+  // ---- Input rules ----
+  const editable = (target) => target && target.closest && target.closest('input, textarea');
+  document.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.preventDefault(); });
+  document.addEventListener('selectstart', (e) => { if (!editable(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => e.preventDefault());
+  if (!touch) {
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || editable(e.target)) return;
+      const onControl = e.target && e.target.closest && e.target.closest('button, [role="tab"], [role="switch"]');
+      if (e.code === 'KeyP' || (e.code === 'Space' && !onControl)) {
+        e.preventDefault();
+        store.dispatch({ type: 'setPaused', paused: !store.get().paused });
+      } else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+        store.dispatch({ type: 'setSpeed', speed: B.speeds[Number(e.code.slice(5)) - 1] });
+      } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !onControl) {
+        e.preventDefault(); // keep the page around the game from scrolling
+      }
+    });
+  }
+
+  // ---- Go ----
+  audio.initAudio();
+  audio.preload(audio.slotsUpToPhase(1, ['sfx'])); // small files; not waited for
+  const clock = createClock(store, (fraction, running) => topbar.setWeekProgress(fraction, running));
+  onPauseChange(() => topbar.render());
+  screens.show('hub');
+  topbar.render();
+  report(95);
+  await nextFrame();
+  await nextFrame();
+  report(100);
+
+  bootInfo.timeToPlayableMs = Math.round(performance.now() - startedAt);
+  const entries = performance.getEntriesByType('resource');
+  bootInfo.initialRequests = entries.length + 1;
+  bootInfo.initialDownloadBytes = entries.reduce((n, e) => n + (e.encodedBodySize || 0), 0)
+    + ((performance.getEntriesByType('navigation')[0] || {}).encodedBodySize || 0);
+
+  // Music is fetched only after the game is playable.
+  return () => audio.setMusic('music_garage');
+}

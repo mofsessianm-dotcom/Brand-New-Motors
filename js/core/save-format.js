@@ -1,0 +1,59 @@
+// How saves are wrapped, versioned and migrated. Pure: no storage and no DOM, so tests can run it.
+import { GAME_VERSION, validateState } from '../sim/state.js';
+
+export const SAVE_KEYS = { game: 'bnm_game', settings: 'bnm_settings', snapshot: 'bnm_snapshot' };
+export const SETTINGS_VERSION = 1;
+
+export const DEFAULT_SETTINGS = {
+  sound: 80, music: 60, muted: false, units: 'metric', reducedMotion: false, textSize: 'normal',
+};
+
+// Each entry upgrades data from that version to the next one. Add one whenever a shape changes.
+export const GAME_MIGRATIONS = {};
+export const SETTINGS_MIGRATIONS = {};
+
+export function wrap(version, data) {
+  return JSON.stringify({ v: version, data });
+}
+
+// Returns migrated data, or null when the value is missing, unreadable or from a newer build.
+export function unwrap(raw, currentVersion, migrations) {
+  if (raw == null || raw === '') return null;
+  let env = raw;
+  if (typeof raw === 'string') {
+    try { env = JSON.parse(raw); } catch { return null; }
+  }
+  if (!env || typeof env !== 'object' || !Number.isInteger(env.v) || env.data == null) return null;
+  if (env.v > currentVersion || env.v < 0) return null;
+  let { v, data } = env;
+  try {
+    while (v < currentVersion) {
+      if (typeof migrations[v] !== 'function') return null;
+      data = migrations[v](data);
+      v += 1;
+    }
+  } catch { return null; }
+  return data;
+}
+
+export function readGame(raw) {
+  const data = unwrap(raw, GAME_VERSION, GAME_MIGRATIONS);
+  return data && validateState(data).length === 0 ? data : null;
+}
+
+export function readSettings(raw) {
+  const data = unwrap(raw, SETTINGS_VERSION, SETTINGS_MIGRATIONS);
+  const s = { ...DEFAULT_SETTINGS };
+  if (!data || typeof data !== 'object') return s;
+  const pct = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : d);
+  s.sound = pct(data.sound, s.sound);
+  s.music = pct(data.music, s.music);
+  s.muted = data.muted === true;
+  s.units = data.units === 'imperial' ? 'imperial' : 'metric';
+  s.reducedMotion = data.reducedMotion === true;
+  s.textSize = data.textSize === 'large' ? 'large' : 'normal';
+  return s;
+}
+
+export const writeGame = (state) => wrap(GAME_VERSION, state);
+export const writeSettings = (settings) => wrap(SETTINGS_VERSION, settings);

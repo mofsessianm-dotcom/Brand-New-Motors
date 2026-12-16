@@ -1,0 +1,18 @@
+{
+    "advertisement": {
+        "interstitial": {
+            "placementFallback": "year_end",
+            "placements": [
+                { "id": "year_end" },
+                { "id": "level_up" },
+                { "id": "launch_review" }
+            ]
+        },
+        "rewarded": {
+            "placementFallback": "investor_grant",
+            "placements": [
+                { "id": "investor_grant" }
+            ]
+        }
+    }
+}

@@ -1,0 +1,141 @@
+// Takes screenshots of the game at every size in the test matrix and checks each one for
+// page scrolling, elements off screen, small text, small touch targets, overlapping controls
+// and cut-off text. Needs the game served locally (npm start) and Playwright installed.
+//   node tools/screenshots.mjs [outDir] [baseUrl]
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const outDir = resolve(process.argv[2] || 'screenshots');
+const base = process.argv[3] || 'http://localhost:8080/';
+const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const TABLET_UA = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+
+export const MATRIX = [
+  ['phone-portrait', 360, 640, 'phone'], ['phone-portrait', 390, 844, 'phone'], ['phone-portrait', 430, 932, 'phone'],
+  ['phone-landscape', 844, 390, 'phone'], ['phone-landscape', 915, 412, 'phone'],
+  ['tablet', 768, 1024, 'tablet'], ['tablet', 1024, 768, 'tablet'],
+  ['square', 640, 640, 'desktop'],
+  ['desktop-iframe', 800, 450, 'desktop'], ['desktop-iframe', 1280, 720, 'desktop'],
+  ['desktop-full', 1366, 768, 'desktop'], ['desktop-full', 1920, 1080, 'desktop'], ['desktop-full', 2560, 1440, 'desktop'],
+  ['extreme-tall', 360, 840, 'phone'], ['extreme-wide', 840, 360, 'phone'],
+];
+
+// What to show for each shot. Each runs in the page through the debug hooks.
+const VIEWS = {
+  hub: () => { BNM.goto('hub'); },
+  design: () => { BNM.goto('design'); },
+  settings: () => { BNM.goto('hub'); BNM.openSettings(); },
+  kit: () => { BNM.goto('kit'); },
+  debug: () => { BNM.goto('hub'); BNM.openDebug(); },
+  news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
+};
+const wanted = (process.env.VIEWS || 'hub,design').split(',');
+const large = process.env.LARGE === '1';
+
+// Runs inside the page. Returns a list of problems.
+function audit() {
+  const problems = [];
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const doc = document.scrollingElement;
+  if (doc.scrollWidth > vw || doc.scrollHeight > vh) problems.push(`page scrolls: ${doc.scrollWidth}x${doc.scrollHeight}`);
+  const app = document.getElementById('app');
+  const visible = (e) => {
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  };
+  const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className.baseVal ?? e.className).split(' ').filter(Boolean).join('.')}` + (e.textContent ? ` "${e.textContent.trim().slice(0, 24)}"` : '');
+  const scrollParent = (e) => e.closest('.scroll, .dialog-body');
+  const topMost = [...app.querySelectorAll('.shade')].pop();
+  const all = [...app.querySelectorAll('*')].filter((e) => !e.closest('svg') || e.tagName === 'svg');
+  for (const e of all) {
+    if (!visible(e)) continue;
+    if (topMost && !topMost.contains(e) && !e.contains(topMost)) continue; // covered by a dialog
+    const r = e.getBoundingClientRect();
+    const sp = scrollParent(e);
+    const inScroll = sp && sp !== e;
+    if (!inScroll && (r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5)) problems.push(`off screen: ${name(e)} [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`);
+    if (inScroll) {
+      const s = sp.getBoundingClientRect();
+      if (r.left < s.left - 1 || r.right > s.right + 1) problems.push(`wider than its scroll panel: ${name(e)}`);
+    }
+    const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    const cs = getComputedStyle(e);
+    if (hasText && parseFloat(cs.fontSize) < 14) problems.push(`text ${cs.fontSize}: ${name(e)}`);
+    if (hasText && cs.overflow !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !e.classList.contains('tb-name')) problems.push(`text cut off: ${name(e)}`);
+    if (hasText && !inScroll && e.scrollHeight > e.clientHeight + 2 && cs.overflowY === 'hidden') problems.push(`text clipped: ${name(e)}`);
+    if ((e.tagName === 'BUTTON' || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') && !e.classList.contains('term')) {
+      if (r.width < 43.5 || r.height < 43.5) problems.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(e)}`);
+    }
+  }
+  // Text drawn inside the scene
+  for (const tx of app.querySelectorAll('svg text')) {
+    const r = tx.getBoundingClientRect();
+    if (r.height && r.height < 14) problems.push(`scene text ${r.height.toFixed(1)}px high: "${tx.textContent}"`);
+    const host = tx.closest('.hub-scene');
+    if (host) {
+      const hr = host.getBoundingClientRect();
+      if (r.left < hr.left || r.right > hr.right) problems.push(`scene text outside the scene: "${tx.textContent}"`);
+    }
+  }
+  // Controls must not overlap each other
+  const controls = all.filter((e) => visible(e) && (e.matches('button, input, .chip, .tb-badge, .tb-name')) && (!topMost || topMost.contains(e)) && !scrollParent(e));
+  for (let i = 0; i < controls.length; i += 1) {
+    for (let j = i + 1; j < controls.length; j += 1) {
+      const a = controls[i]; const b = controls[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const ra = a.getBoundingClientRect(); const rb = b.getBoundingClientRect();
+      const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ox > 1 && oy > 1) problems.push(`overlap: ${name(a)} and ${name(b)}`);
+    }
+  }
+  // Main blocks of the hub must each have a usable size
+  for (const sel of ['.hub-scene', '.hub-side .tabs-body']) {
+    const e = app.querySelector(sel);
+    if (e && visible(e)) { const r = e.getBoundingClientRect(); if (r.height < 80) problems.push(`${sel} is only ${Math.round(r.height)}px high`); }
+  }
+  return problems;
+}
+
+mkdirSync(outDir, { recursive: true });
+const browser = await chromium.launch();
+const report = [];
+let failed = 0;
+for (const [label, width, height, device] of MATRIX) {
+  const context = await browser.newContext({
+    viewport: { width, height }, deviceScaleFactor: 1,
+    hasTouch: device !== 'desktop', isMobile: device !== 'desktop',
+    userAgent: device === 'phone' ? PHONE_UA : device === 'tablet' ? TABLET_UA : undefined,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`error: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
+  await page.goto(base);
+  await page.waitForFunction(() => window.BNM && window.BNM.metrics().timeToPlayableMs !== null);
+  await page.waitForFunction(() => !document.getElementById('loading-overlay'), null, { timeout: 10000 }).catch(() => {});
+  await page.evaluate((isLarge) => { BNM.newGame(2026); BNM.pause(true); BNM.setSetting('reducedMotion', true); if (isLarge) BNM.setSetting('textSize', 'large'); }, large);
+  for (const view of wanted) {
+    await page.evaluate(`(${VIEWS[view]})()`);
+    await page.evaluate(() => BNM.clearToasts());
+    await page.waitForTimeout(250);
+    const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
+    await page.screenshot({ path: join(outDir, file) });
+    const problems = [...await page.evaluate(audit), ...errors.splice(0)];
+    const input = await page.evaluate(() => `${BNM.metrics().platform.device}/${document.getElementById('app').dataset.input}/${BNM.layout().shape}`);
+    failed += problems.length;
+    report.push({ view, label, size: `${width}x${height}`, input, file, problems });
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${view.padEnd(9)} ${`${width}x${height}`.padEnd(10)} ${input.padEnd(22)} ${problems.join(' | ')}`);
+    await page.evaluate(() => BNM.closeDialogs());
+  }
+  await context.close();
+}
+await browser.close();
+writeFileSync(join(outDir, `report${large ? '-large' : ''}.json`), JSON.stringify(report, null, 1));
+console.log(`\n${report.length} screenshots in ${outDir}. Problems: ${failed}.`);
+process.exitCode = failed ? 1 : 0;
