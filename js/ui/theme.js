@@ -16,7 +16,13 @@ export function readableAccent(hex) {
 export const inkOn = (hex) => (contrast(hex, INK) >= contrast(hex, PAPER) ? INK : PAPER);
 
 export function applyTheme(root, state) {
-  const [one, two] = brandHexes(state);
+  applyThemeColours(root, brandHexes(state));
+}
+
+// True when the accent on screen is brighter than the brand colour itself.
+export const accentIsBrightened = (hex) => readableAccent(hex) !== hex;
+
+export function applyThemeColours(root, [one, two]) {
   const accent = readableAccent(one);
   const set = (k, v) => root.style.setProperty(k, v);
   set('--brand-1', one);

@@ -29,6 +29,14 @@ const VIEWS = {
   settings: () => { BNM.goto('hub'); BNM.openSettings(); },
   kit: () => { BNM.goto('kit'); },
   debug: () => { BNM.goto('hub'); BNM.openDebug(); },
+  'studio-logo': () => { BNM.studioTab('logo'); },
+  'studio-name': () => { BNM.studioTab('name'); },
+  'studio-colours': () => { BNM.studioTab('colours'); },
+  'studio-focus': () => { BNM.setStat('carsSold', 1); BNM.studioTab('focus'); },
+  'studio-card': () => { BNM.studioTab('card'); },
+  picker: () => { BNM.studioTab('logo'); document.querySelector('.studio-controls .btn-wide').click(); },
+  'quick-edit': () => { BNM.goto('hub'); document.querySelector('.sign-edit').click(); },
+  logos: () => { BNM.goto('logos'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
@@ -49,7 +57,7 @@ function audit() {
     return r.width > 0 && r.height > 0;
   };
   const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className.baseVal ?? e.className).split(' ').filter(Boolean).join('.')}` + (e.textContent ? ` "${e.textContent.trim().slice(0, 24)}"` : '');
-  const scrollParent = (e) => e.closest('.scroll, .dialog-body');
+  const scrollParent = (e) => e.closest('.scroll, .dialog-body, .stage');
   const topMost = [...app.querySelectorAll('.shade')].pop();
   const all = [...app.querySelectorAll('*')].filter((e) => !e.closest('svg') || e.tagName === 'svg');
   for (const e of all) {

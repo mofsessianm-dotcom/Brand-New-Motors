@@ -146,7 +146,7 @@ Phase 1 effects and the first engine loop should total under 1 MB. Each music tr
 
 ### How art slots work
 
-Each slot has a first version drawn in code. A supplied file replaces it. Cars, logos, the engine drawing and charts have no slots: they are always drawn in code because the player designs them.
+Each slot has a first version drawn in code. A supplied file replaces it. After adding or removing any file under `assets/`, run `npm run assets` so the game knows which slots have files. Cars, logos, the engine drawing and charts have no slots: they are always drawn in code because the player designs them.
 
 ### Format
 
@@ -206,8 +206,8 @@ Folder: `assets/art/icons/`. One file per icon, named `<name>.svg`. Design size 
 
 | Group | Phase | Names |
 | --- | --- | --- |
-| Top bar and controls | 1 | `pause`, `play`, `speed_2`, `speed_4`, `sound_on`, `sound_off`, `settings`, `close`, `back`, `next`, `edit`, `info`, `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `ad_reward`, `goal`, `cash`, `calendar`, `news` |
-| Screens | 1 to 5 | `garage`, `car_designer`, `brand_studio`, `parts_shop` (1); `factory`, `engine_workshop`, `suppliers`, `research`, `test_track`, `marketing`, `money` (2); `staff`, `dealers`, `rankings`, `materials` (3); `motorsport`, `auto_show`, `awards` (4); `museum`, `challenges` (5) |
+| Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`. Later: `ad_reward` |
+| Screens | 1 to 5 | `car_designer`, `brand_studio`, `parts_shop`, `market`, `marketing`, `money` (1); `factory`, `engine_workshop`, `suppliers`, `research`, `test_track` (2); `staff`, `dealers`, `rankings`, `materials` (3); `motorsport`, `auto_show`, `awards` (4); `museum`, `challenges` (5) |
 | Car ratings | 1 | `rating_performance`, `rating_handling`, `rating_comfort`, `rating_safety`, `rating_reliability`, `rating_efficiency`, `rating_utility`, `rating_style` |
 | Brand meters | 1 | `meter_awareness`, `meter_reputation`, `meter_identity` |
 | Focus areas | 1 | `focus_speed`, `focus_safety`, `focus_eco`, `focus_luxury`, `focus_tough`, `focus_value`, `focus_style`, `focus_reliability` |
@@ -262,6 +262,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `garage_lift.svg` | 1 | 640×160 | Low car lift or stands. The car sits on top |
 | `garage_lamp.svg` | 1 | 128×256 | Hanging work lamp with a soft light cone |
 | `garage_shelves.svg` | 1 | 256×384 | Parts shelves with boxes and tyres |
+| `garage_tyres.svg` | 1 | 128×160 | A stack of three tyres, standing by the door |
 | `parts_shop_counter.svg` | 1 | 640×384 | Counter of the local parts shop |
 | `studio_backdrop.svg` | 1 | 512×512, tiles sideways | Brand Studio: clean design-room wall with a drawing board |
 | `factory_wall.svg` | 2 | 512×512, tiles sideways | Steel-frame factory hall with high windows |
@@ -276,6 +277,8 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `show_stage.svg` | 4 | 960×512 | Auto show and awards stage with spotlights and a turntable |
 | `race_backdrop.svg` | 4 | 512×384, tiles sideways | Pit wall and grandstand |
 | `museum_hall.svg` | 5 | 512×512, tiles sideways | Gallery wall with plinths |
+
+The garage pieces the game draws today are `garage_wall`, `garage_floor`, `garage_door`, `garage_sign`, `garage_workbench`, `garage_lift`, `garage_lamp`, `garage_shelves` and `garage_tyres`. `garage_outside` and `garage_toolwall` are not used yet. On the sign, the game draws the logo and name itself, so a supplied `garage_sign` should be a blank board.
 
 ### Characters
 

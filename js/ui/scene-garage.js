@@ -3,7 +3,7 @@
 // A supplied file in assets/art/scenes/ replaces the matching piece.
 import { artFile, getSvg, recolour } from '../core/assets.js';
 import { brandHexes } from '../sim/state.js';
-import { badgeInner } from './badge.js';
+import { renderLogo } from './logo.js';
 import { inkOn } from './theme.js';
 
 const INK = '#0b1220';
@@ -110,7 +110,7 @@ function sign(w, h, brand, colours, px) {
   <rect width="${w}" height="${h}" rx="${h * 0.18}" fill="${one}" stroke="${INK}" stroke-width="${Math.max(1.3, 2.2 / px)}" stroke-linejoin="round"/>
   <path d="M${h * 0.2} ${h * 0.86}H${w - h * 0.2}" stroke="${two}" stroke-width="${h * 0.07}" stroke-linecap="round"/>
   <path d="M${h * 0.25} ${h * 0.14}H${w - h * 0.25}" stroke="#ffffff" stroke-opacity=".22" stroke-width="${h * 0.05}" stroke-linecap="round"/>
-  <g transform="translate(${h * 0.16} ${h * 0.11}) scale(${(h * 0.7) / 100})">${badgeInner(brand.badge, one, two)}</g>
+  ${renderLogo(brand.logo, { colours }).replace('<svg ', `<svg x="${h * 0.12}" y="${h * 0.08}" width="${h * 0.78}" height="${h * 0.78}" `)}
   <text x="${h * 0.98}" y="${h * 0.5}" dominant-baseline="central" font-size="${font}" font-weight="800"
     fill="${inkOn(one)}" style="font-family: var(--font-display)">${esc(brand.name)}</text>`;
 }
@@ -154,5 +154,7 @@ export function garageScene(pxW, pxH, state) {
   parts.push(piece('garage_lift', cx - liftW / 2, floorY - 4, liftW, 20, colours, lift));
   parts.push(piece('garage_sign', cx - signW / 2, signY, signW, signH, colours, (w, h) => sign(w, h, state.brand, colours, u)));
 
-  return `<svg viewBox="0 0 ${W.toFixed(2)} 100" width="${pxW}" height="${pxH}" preserveAspectRatio="none" role="img" aria-label="${esc(state.brand.name)}">${parts.join('')}</svg>`;
+  const svg = `<svg viewBox="0 0 ${W.toFixed(2)} 100" width="${pxW}" height="${pxH}" preserveAspectRatio="none" role="img" aria-label="${esc(state.brand.name)}">${parts.join('')}</svg>`;
+  // Where the sign sits, in pixels, so the edit button can be placed beside it.
+  return { svg, sign: { x: (cx - signW / 2) * u, y: signY * u, w: signW * u, h: signH * u } };
 }

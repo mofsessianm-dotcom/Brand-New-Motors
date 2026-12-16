@@ -7,7 +7,16 @@ import { join } from 'node:path';
 
 import { BALANCE as B } from '../js/data/balance.js';
 import { GAME_TITLE, STRINGS, t } from '../js/data/strings.js';
-import { BRAND_NAMES, NAME_MAX } from '../js/data/names.js';
+import { BRAND_NAMES, NAME_MAX, SLOGAN_MAX } from '../js/data/names.js';
+import { FOCUS_AREAS } from '../js/data/focus.js';
+import { BUYER_GROUPS } from '../js/data/buyers.js';
+import { LOGO_SHAPES, LOGO_EMBLEMS, ALL_EMBLEMS, LOGO_ACCENTS } from '../js/data/logo-parts.js';
+import { randomLogo, validateLogo, makeLayer } from '../js/sim/logo.js';
+import { checkText } from '../js/sim/text-filter.js';
+import { allGeneratedNames, suggestName, suggestSlogan } from '../js/sim/names.js';
+import { overallAwareness, overallReputation, overallIdentity } from '../js/sim/meters.js';
+import { renderLogo } from '../js/ui/logo.js';
+import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
 import { FLAVOUR_NEWS } from '../js/data/news.js';
@@ -15,9 +24,12 @@ import { SCREENS } from '../js/data/screens.js';
 import { AUDIO_SLOTS } from '../js/data/audio-slots.js';
 import { PALETTE, contrast, paletteHex } from '../js/data/palette.js';
 import { createNewGame, validateState, dateOf, GAME_VERSION } from '../js/sim/state.js';
-import { reduce, effectiveSpeed } from '../js/sim/reduce.js';
+import { reduce, effectiveSpeed, rebrandCost, focusChange } from '../js/sim/reduce.js';
 import { goalsForLevel } from '../js/sim/goals.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
+
+// A save exactly as version 1 of the game wrote it, to prove old saves still load.
+const V1_SAVE = '{"v":1,"data":{"seed":7,"rng":-1640531506,"week":3,"level":1,"cash":5000,"speed":2,"paused":false,"brand":{"name":"Tarnbrook","badge":{"shape":"hexagon","emblem":"ring"},"colours":["green","yellow"],"slogan":"","focus":[]},"stats":{"carsSold":0,"carsBuiltOnLine":0,"bestReview":0,"reputation":0,"carsSoldHighlands":0,"modelsOnSale":0,"regionsSoldIn":0,"bestEcoReview":0},"flags":{"brandIdentity":false,"ownEngineFitted":false,"inHouseBodyOrChassis":false,"rankedTopThree":false,"motorsportSeasonWon":false,"rankedFirst":false},"goalsDone":{},"news":[{"id":1,"week":0,"kind":"info","key":"welcome","params":{"brand":"Tarnbrook"}}],"newsSeq":1,"nextFlavourWeek":9,"history":[]}}';
 import { formatMoney, formatDate, formatSpeed, formatFuelUse } from '../js/core/format.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -99,6 +111,13 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
   const s = run(8, 100);
   assert.deepEqual(readGame(writeGame(s)), s);
   assert.deepEqual(readGame(JSON.parse(writeGame(s))), s, 'already-parsed values are accepted');
+  const old = readGame(V1_SAVE);
+  assert.ok(old, 'a version 1 save still loads');
+  assert.equal(old.brand.name, 'Tarnbrook');
+  assert.equal(old.week, 3);
+  assert.deepEqual(old.brand.logo.layers.map((l) => l.art), ['hexagon', 'ring']);
+  assert.equal('badge' in old.brand, false);
+  assert.deepEqual(validateState(old), []);
   for (const bad of [null, undefined, '', 'not json', '{"v":1}', '{"v":99,"data":{}}', 42, '[]', wrap(GAME_VERSION, { week: 'x' })]) {
     assert.equal(readGame(bad), null);
   }
@@ -113,7 +132,7 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
 test('content is complete and consistent', () => {
   for (const g of GOALS) {
     assert.equal(typeof STRINGS.goals[g.id], 'string', `goal text: ${g.id}`);
-    assert.ok(g.flag ? FLAG_KEYS.includes(g.flag) : g.cash || STAT_KEYS.includes(g.stat), `goal source: ${g.id}`);
+    assert.ok(g.flag ? FLAG_KEYS.includes(g.flag) : g.cash || g.meter || STAT_KEYS.includes(g.stat), `goal source: ${g.id}`);
   }
   for (const level of [1, 2, 3, 4]) assert.equal(goalsForLevel(level).length, 4);
   for (const key of Object.values(FLAVOUR_NEWS).flat()) assert.equal(typeof STRINGS.news[key], 'string', key);
@@ -137,6 +156,119 @@ test('starting brand names are short and contain no real car maker', () => {
     const [a, b] = createNewGame(seed).brand.colours.map(paletteHex);
     assert.ok(contrast(a, b) >= B.minContrastBadge, `seed ${seed}: badge colours too close`);
   }
+});
+
+test('every name and slogan the generators can make is allowed', () => {
+  const names = allGeneratedNames();
+  assert.ok(names.length > 400, `${names.length} names`);
+  for (const name of names) assert.equal(checkText(name, { max: NAME_MAX }).ok, true, name);
+  let rng = 99;
+  for (let i = 0; i < 300; i += 1) {
+    let name; let slogan;
+    [name, rng] = suggestName(rng);
+    [slogan, rng] = suggestSlogan(rng);
+    assert.equal(checkText(name, { max: NAME_MAX }).ok, true, name);
+    assert.equal(checkText(slogan, { max: SLOGAN_MAX }).ok, true, slogan);
+  }
+});
+
+test('typed text: rude words and real car makers are blocked, ordinary words are not', () => {
+  const name = (v) => checkText(v, { max: NAME_MAX });
+  for (const ok of ['Northquill', 'Brass Classic', 'Titan Works', 'Shellby & Co', 'Oxford Motors', 'Minimal', "O'Neil-Vale", 'Seatown', 'Nova 2']) assert.equal(name(ok).ok, true, ok);
+  for (const [bad, reason] of [['', 'empty'], ['   ', 'empty'], ['A very long brand name', 'long'], ['Emoji☺', 'chars'], ['<b>', 'chars'],
+    ['Toyota', 'maker'], ['toy ota', 'maker'], ['My Ford', 'maker'], ['T0y0ta', 'maker'], ['SuperFerrari', 'maker'], ['B M W', 'maker'], ['Mini', 'maker'],
+    ['Shit Cars', 'rude'], ['sh1t', 'rude'], ['Big Ass', 'rude'], ['F u c k', 'rude']]) {
+    assert.equal(name(bad).reason, reason, `"${bad}"`);
+  }
+  assert.equal(name('  Two   Spaces ').text, 'Two Spaces');
+  assert.equal(checkText('', { max: SLOGAN_MAX, allowEmpty: true }).ok, true);
+});
+
+test('logos: enough parts, every part draws, random logos are valid and repeatable', () => {
+  assert.ok(LOGO_SHAPES.length >= 16, `${LOGO_SHAPES.length} shapes`);
+  assert.ok(LOGO_EMBLEMS.length >= 40, `${LOGO_EMBLEMS.length} drawn emblems`);
+  for (const s of LOGO_SHAPES) assert.equal(typeof SHAPE_PATHS[s.id], 'string', s.id);
+  for (const e of LOGO_EMBLEMS) assert.ok(Array.isArray(EMBLEM_ART[e]) && EMBLEM_ART[e].length, e);
+  for (const a of LOGO_ACCENTS) assert.ok(accentArt(a.id, 'shield').length, a.id);
+  assert.equal(new Set(ALL_EMBLEMS).size, ALL_EMBLEMS.length);
+  const seen = new Set();
+  for (let seed = 1; seed <= 300; seed += 1) {
+    const [logo, colours] = randomLogo(seed * 31, 'Northquill');
+    assert.deepEqual(validateLogo(logo), [], `seed ${seed}`);
+    assert.deepEqual(randomLogo(seed * 31, 'Northquill')[0], logo);
+    seen.add(JSON.stringify(logo));
+    for (const mode of ['full', 'mono', 'chrome']) {
+      const svg = renderLogo(logo, { mode, colours: colours.map(paletteHex) });
+      assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && !/NaN|undefined|null/.test(svg), `seed ${seed} ${mode}`);
+    }
+  }
+  assert.ok(seen.size > 250, `only ${seen.size} different logos in 300`);
+  assert.ok(validateLogo({ layers: [makeLayer('emblem', 'bolt')] }).length > 0, 'a logo needs a shape');
+  assert.ok(validateLogo({ layers: [makeLayer('shape', 'shield'), makeLayer('emblem', 'nope')] }).length > 0);
+  const five = [makeLayer('shape', 'shield'), makeLayer('emblem', 'bolt'), makeLayer('accent', 'ring'), makeLayer('accent', 'bars'), makeLayer('accent', 'inset')];
+  assert.ok(validateLogo({ layers: five }).length > 0, 'at most two accents');
+});
+
+test('brand changes: free at Level 1, a fee and some Awareness after, bad input refused', () => {
+  let s = createNewGame(11);
+  assert.equal(rebrandCost(s), 0);
+  const [logo, colours] = randomLogo(555, 'Nova');
+  let n = reduce(s, { type: 'setBrand', brand: { name: '  Nova   Works ', slogan: 'Built for real life.', logo, colours } });
+  assert.equal(n.brand.name, 'Nova Works');
+  assert.equal(n.cash, s.cash);
+  assert.deepEqual(validateState(n), []);
+  for (const bad of [{ ...n.brand, name: 'Toyota' }, { ...n.brand, name: '' }, { ...n.brand, slogan: 'x'.repeat(41) },
+    { ...n.brand, colours: ['red', 'red'] }, { ...n.brand, colours: ['red', 'nope'] }, { ...n.brand, logo: { layers: [] } },
+    { ...n.brand, logo: { layers: [...logo.layers.slice(0, 2), makeLayer('text', '', { text: 'FORD', path: 'arc' })] } }]) {
+    assert.equal(reduce(n, { type: 'setBrand', brand: bad }), n);
+  }
+  assert.equal(reduce(n, { type: 'setBrand', brand: n.brand }), n, 'no change, no cost');
+  s = reduce(n, { type: 'debugSetLevel', level: 2 });
+  assert.equal(rebrandCost(s), B.rebrandFee);
+  const before = overallAwareness(s);
+  const paid = reduce(s, { type: 'setBrand', brand: { ...s.brand, name: 'Nova Motors' } });
+  assert.equal(paid.cash, s.cash - B.rebrandFee);
+  assert.ok(Math.abs(overallAwareness(paid) - before * (1 - B.rebrandAwarenessLoss)) < 0.01);
+  const broke = reduce(s, { type: 'debugAddCash', amount: -s.cash });
+  assert.equal(reduce(broke, { type: 'setBrand', brand: { ...broke.brand, name: 'Nova Motors' } }), broke, 'cannot rebrand without the fee');
+});
+
+test('focus areas: locked until the first sale, free once, then one swap a year for a fee', () => {
+  assert.equal(FOCUS_AREAS.length, 8);
+  let s = createNewGame(12);
+  assert.equal(focusChange(s, ['speed', 'eco']).reason, 'no_sale');
+  assert.equal(reduce(s, { type: 'setFocus', focus: ['speed', 'eco'] }), s);
+  s = reduce(s, { type: 'debugSetStat', key: 'carsSold', value: 1 });
+  assert.equal(focusChange(s, ['speed', 'speed']).ok, false);
+  s = reduce(s, { type: 'setFocus', focus: ['speed', 'eco'] });
+  assert.deepEqual(s.brand.focus, ['speed', 'eco']);
+  assert.equal(s.flags.brandIdentity, true);
+  assert.ok('brand_identity' in s.goalsDone);
+  assert.equal(focusChange(s, ['style', 'value']).reason, 'one_at_a_time');
+  s = reduce(s, { type: 'debugAddCash', amount: -1000 });
+  assert.equal(focusChange(s, ['speed', 'style']).reason, 'cash');
+  s = reduce(s, { type: 'debugAddCash', amount: 20000 });
+  s = { ...s, meters: { ...s.meters, identity: 40 } };
+  const swapped = reduce(s, { type: 'setFocus', focus: ['speed', 'style'] });
+  assert.deepEqual(swapped.brand.focus, ['speed', 'style']);
+  assert.equal(swapped.cash, s.cash - B.focusSwapFee);
+  assert.equal(overallIdentity(swapped), 20);
+  assert.equal(focusChange(swapped, ['speed', 'value']).reason, 'too_soon');
+  let later = swapped;
+  for (let i = 0; i < B.focusSwapGapWeeks; i += 1) later = reduce(later, { type: 'tick' });
+  assert.equal(focusChange(later, ['speed', 'value']).ok, true);
+  assert.deepEqual(validateState(later), []);
+});
+
+test('brand meters start low and cover every buyer group', () => {
+  const s = createNewGame(13);
+  assert.equal(BUYER_GROUPS.length, 8);
+  assert.equal(overallIdentity(s), B.startIdentity);
+  assert.equal(overallAwareness(s), B.startAwareness);
+  assert.equal(overallReputation(s), B.startReputation);
+  assert.ok(overallAwareness(s) < 10 && overallReputation(s) < 20);
+  for (const f of FOCUS_AREAS) assert.equal(typeof STRINGS.focus[f.id].text, 'string');
+  for (const g of BUYER_GROUPS) assert.equal(typeof STRINGS.buyers[g], 'string');
 });
 
 test('numbers read well in both unit systems', () => {

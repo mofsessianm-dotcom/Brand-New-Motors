@@ -2,6 +2,7 @@
 //   stat:  state.stats[stat] >= target
 //   cash:  state.cash >= target
 //   flag:  state.flags[flag] is true
+//   meter: the overall brand meter (awareness, reputation or identity) >= target
 import { BALANCE as B } from './balance.js';
 
 export const GOALS = [
@@ -13,7 +14,7 @@ export const GOALS = [
   { id: 'line_100', level: 2, stat: 'carsBuiltOnLine', target: B.goalLineBuilds },
   { id: 'review_7', level: 2, stat: 'bestReview', target: B.goalReviewScore2 },
   { id: 'own_engine', level: 2, flag: 'ownEngineFitted' },
-  { id: 'reputation_40', level: 2, stat: 'reputation', target: B.goalReputation2 },
+  { id: 'reputation_40', level: 2, meter: 'reputation', target: B.goalReputation2 },
 
   { id: 'highlands_500', level: 3, stat: 'carsSoldHighlands', target: B.goalHighlandsSales },
   { id: 'three_models', level: 3, stat: 'modelsOnSale', target: B.goalModelsOnSale },
@@ -27,7 +28,7 @@ export const GOALS = [
 ];
 
 export const STAT_KEYS = [
-  'carsSold', 'carsBuiltOnLine', 'bestReview', 'reputation',
+  'carsSold', 'carsBuiltOnLine', 'bestReview',
   'carsSoldHighlands', 'modelsOnSale', 'regionsSoldIn', 'bestEcoReview',
 ];
 export const FLAG_KEYS = [

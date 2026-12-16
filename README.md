@@ -47,6 +47,18 @@ npm test
 
 This runs the game's rules without a browser and prints a pass or fail line for each check.
 
+## Test tools
+
+Add `?debug=1` to the game's address to get a bug button in the top bar. It can add cash, skip weeks, change level, jump to any screen (including the interface kit and a page of twenty random logos), and export or import the save as text.
+
+## After adding art or sound files
+
+```bash
+npm run assets
+```
+
+This tells the game which slots now have files.
+
 ## Refresh the Playgama Bridge
 
 ```bash

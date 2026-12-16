@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Logo parts sheet (development only)</title>
+<style>
+  body { margin: 0; padding: 12px; background: #101a2e; color: #eef2fa; font: 12px system-ui, sans-serif; }
+  h2 { margin: 14px 0 6px; font-size: 15px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cell { width: 86px; text-align: center; background: #1c2333; border-radius: 8px; padding: 4px; }
+  .cell svg { width: 78px; height: 78px; display: block; margin: 0 auto; }
+  .big .cell { width: 150px; } .big .cell svg { width: 140px; height: 140px; }
+  .trio { display: flex; justify-content: center; gap: 4px; } .trio svg { width: 44px; height: 44px; }
+</style></head><body>
+<script type="module">
+import { LOGO_SHAPES, ALL_EMBLEMS, LOGO_ACCENTS } from '../js/data/logo-parts.js';
+import { paletteHex } from '../js/data/palette.js';
+import { randomLogo, makeLayer } from '../js/sim/logo.js';
+import { renderLogo } from '../js/ui/logo.js';
+const q = new URLSearchParams(location.search);
+const section = (title, cells, big) => { const h = document.createElement('h2'); h.textContent = title; const g = document.createElement('div'); g.className = 'grid' + (big ? ' big' : ''); g.innerHTML = cells.join(''); document.body.append(h, g); };
+const cell = (svg, label, extra = '') => `<div class="cell">${svg}${extra}<div>${label}</div></div>`;
+const cols = ['#3e63dd', '#ffb224'];
+const show = q.get('show') || 'all';
+if (show === 'all' || show === 'parts') {
+  section('Shapes', LOGO_SHAPES.map((s) => cell(renderLogo({ layers: [makeLayer('shape', s.id, { c: 'b1' }), makeLayer('emblem', 'star', { s: s.fit, y: s.dy })] }, { colours: cols }), s.id)));
+  section('Emblems', ALL_EMBLEMS.map((e) => cell(renderLogo({ layers: [makeLayer('shape', 'circle', { c: 'b1' }), makeLayer('emblem', e, { s: 0.88 })] }, { colours: cols }), e)));
+  section('Accents', LOGO_ACCENTS.map((a) => cell(renderLogo({ layers: a.behind ? [makeLayer('accent', a.id), makeLayer('shape', 'shield', { c: 'b1', s: 0.66 })] : [makeLayer('shape', 'shield', { c: 'b1' }), makeLayer('accent', a.id, { c: 'light' })] }, { colours: cols }), a.id)));
+}
+if (show === 'all' || show === 'random') {
+  const from = Number(q.get('from') || 1);
+  const cells = [];
+  for (let seed = from; seed < from + 20; seed += 1) {
+    const [logo, ids] = randomLogo(seed * 7919, 'Northquill');
+    const hexes = ids.map(paletteHex);
+    cells.push(cell(renderLogo(logo, { colours: hexes }), `#${seed}`, `<div class="trio">${renderLogo(logo, { mode: 'mono', colour: '#eef2fa' })}${renderLogo(logo, { mode: 'chrome' })}</div>`));
+  }
+  section('Twenty random logos (full colour, single colour, chrome)', cells, true);
+}
+</script></body></html>

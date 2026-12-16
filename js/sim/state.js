@@ -1,22 +1,21 @@
 // The game state: how a new game starts and what a valid state looks like. Pure, no DOM.
 import { BALANCE as B } from '../data/balance.js';
-import { PALETTE, paletteHex, contrast } from '../data/palette.js';
-import { BRAND_NAMES, BADGE_SHAPES, BADGE_EMBLEMS, NAME_MAX, SLOGAN_MAX } from '../data/names.js';
+import { PALETTE, paletteHex } from '../data/palette.js';
+import { BRAND_NAMES, NAME_MAX, SLOGAN_MAX } from '../data/names.js';
+import { FOCUS_IDS } from '../data/focus.js';
 import { STAT_KEYS, FLAG_KEYS } from '../data/goals.js';
 import { nextInt, pick, seedFrom } from './rng.js';
+import { randomLogo, validateLogo } from './logo.js';
+import { newMeters, validateMeters } from './meters.js';
 
-export const GAME_VERSION = 1;
+export const GAME_VERSION = 2;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
   let rng = seed;
-  let name; let shape; let emblem; let first; let second;
+  let name; let logo; let colours;
   [name, rng] = pick(rng, BRAND_NAMES);
-  [shape, rng] = pick(rng, BADGE_SHAPES);
-  [emblem, rng] = pick(rng, BADGE_EMBLEMS);
-  [first, rng] = pick(rng, PALETTE);
-  const partners = PALETTE.filter((c) => contrast(c.hex, first.hex) >= B.minContrastBadge);
-  [second, rng] = pick(rng, partners.length ? partners : PALETTE);
+  [logo, colours, rng] = randomLogo(rng, name);
   let gap;
   [gap, rng] = nextInt(rng, B.flavourGapMax - B.flavourGapMin + 1);
 
@@ -28,7 +27,8 @@ export function createNewGame(seedValue) {
     cash: B.startCash,
     speed: 1,
     paused: false,
-    brand: { name, badge: { shape, emblem }, colours: [first.id, second.id], slogan: '', focus: [] },
+    brand: { name, slogan: '', logo, colours, focus: [], foundedWeek: 0, lastFocusSwapWeek: null },
+    meters: newMeters(),
     stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
     flags: Object.fromEntries(FLAG_KEYS.map((k) => [k, false])),
     goalsDone: {},
@@ -63,14 +63,18 @@ export function validateState(s) {
   const b = s.brand;
   if (!b || typeof b.name !== 'string' || !b.name.length || b.name.length > NAME_MAX) p.push('brand.name');
   else {
-    if (!b.badge || !BADGE_SHAPES.includes(b.badge.shape) || !BADGE_EMBLEMS.includes(b.badge.emblem)) p.push('brand.badge');
-    if (!Array.isArray(b.colours) || b.colours.length !== 2
+    if (validateLogo(b.logo).length) p.push('brand.logo');
+    if (!Array.isArray(b.colours) || b.colours.length !== 2 || b.colours[0] === b.colours[1]
       || !b.colours.every((id) => PALETTE.some((c) => c.id === id))) p.push('brand.colours');
     if (typeof b.slogan !== 'string' || b.slogan.length > SLOGAN_MAX) p.push('brand.slogan');
-    if (!Array.isArray(b.focus) || b.focus.length > 2) p.push('brand.focus');
+    if (!Array.isArray(b.focus) || ![0, 2].includes(b.focus.length) || !b.focus.every((f) => FOCUS_IDS.includes(f))
+      || (b.focus.length === 2 && b.focus[0] === b.focus[1])) p.push('brand.focus');
+    if (!isInt(b.foundedWeek)) p.push('brand.foundedWeek');
+    if (b.lastFocusSwapWeek !== null && !isInt(b.lastFocusSwapWeek)) p.push('brand.lastFocusSwapWeek');
   }
   if (!s.stats || !STAT_KEYS.every((k) => isNum(s.stats[k]))) p.push('stats');
   if (!s.flags || !FLAG_KEYS.every((k) => typeof s.flags[k] === 'boolean')) p.push('flags');
+  if (!validateMeters(s.meters)) p.push('meters');
   if (!s.goalsDone || typeof s.goalsDone !== 'object') p.push('goalsDone');
   if (!Array.isArray(s.news) || s.news.length > B.newsMax
     || !s.news.every((n) => isInt(n.id) && isInt(n.week) && typeof n.key === 'string')) p.push('news');

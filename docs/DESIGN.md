@@ -85,11 +85,19 @@ A brand has a name, a slogan, a logo built in a layered logo maker, two brand co
 
 The game never asks for any of this before play. It opens with a randomly generated brand name and badge already in place, with the two brand colours taken from that badge. An edit button on the garage sign renames the brand or rerolls the badge. After the first sale the mechanic invites the player into the Brand Studio to choose two focus areas, a slogan, colours and a proper logo. Doing so is a Level 1 goal.
 
+The logo is stored as data and drawn by one function, `renderLogo`, which every screen uses. It draws at any size in three ways: full colour, a single colour, and an embossed chrome badge for cars. A logo has up to five layers: one badge shape (18 to choose from), one emblem (49 drawn pictures and the 26 letters), optional text on a straight or curved line (up to 12 characters), and up to two accent shapes. Each layer can be moved, resized, turned, recoloured and reordered. A layer takes one of four colours: the main brand colour, the second brand colour, light or dark, so every logo stays in the brand's colours. The logo maker has undo, redo and a Surprise me button.
+
+Names and slogans can also come from a generator that combines invented name parts.
+
+While changes are free, the sign's edit button opens a quick dialog to rename the brand or reroll the badge, with the full Brand Studio one tap further. The studio is always reachable from the hub. Its focus tab stays locked until the first car is sold.
+
 Colours come from a curated palette of about 24, dark ones included. The first brand colour is the interface accent. For the interface only, it is brightened automatically when its contrast against the background is too low. Cars, the logo and the factory always show the true colour.
 
 Renaming, rerolling the badge and editing the logo, colours or slogan are all free during Level 1. From Level 2 the edit button on the garage sign opens the Brand Studio, and any of those changes costs the same rebrand fee and a small Awareness loss.
 
 Focus areas give no bonus until chosen. Once chosen, each one makes matching research cheaper and matching buyers keener. One focus area can be swapped at most once per game year, for cash and half the Identity score.
+
+The Brand Card sums the brand up: logo, name, slogan, colours, focus areas, founding year, and the three brand meters.
 
 Ratings describe a car. Focus areas describe a brand promise. The link is shown wherever a focus area appears:
 

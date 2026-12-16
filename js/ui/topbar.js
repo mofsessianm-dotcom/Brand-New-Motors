@@ -6,7 +6,7 @@ import { allowedSpeed, effectiveSpeed } from '../sim/reduce.js';
 import { formatMoney, formatMoneyShort, formatDate } from '../core/format.js';
 import { h } from './dom.js';
 import { icon, iconMarkup } from './icons.js';
-import { badgeSvg } from './badge.js';
+import { renderLogo } from './logo.js';
 import { button } from './kit.js';
 import { getLayout } from './layout.js';
 
@@ -49,8 +49,8 @@ export function createTopbar({ store, getSettings, onHome, onSettings, onMute, o
     const s = store.get();
     const layout = getLayout();
     const [one, two] = brandHexes(s);
-    const badgeKey = `${s.brand.badge.shape}|${s.brand.badge.emblem}|${one}|${two}`;
-    if (badgeKey !== lastBadge) { badge.innerHTML = badgeSvg(s.brand.badge, one, two); lastBadge = badgeKey; }
+    const badgeKey = `${JSON.stringify(s.brand.logo)}|${one}|${two}`;
+    if (badgeKey !== lastBadge) { badge.innerHTML = renderLogo(s.brand.logo, { colours: [one, two] }); lastBadge = badgeKey; }
     name.textContent = s.brand.name;
     level.querySelector('.tb-level-text').textContent = t(layout.roomy ? 'level' : 'levelShort', { level: s.level });
     level.title = `${t('level', { level: s.level })}: ${STRINGS.levelNames[s.level]}`;

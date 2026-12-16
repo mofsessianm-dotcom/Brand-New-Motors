@@ -14,7 +14,11 @@ import * as platform from './platform/platform.js';
 import { h } from './ui/dom.js';
 import { initKit, toast, closeAllDialogs } from './ui/kit.js';
 import { initLayout, onLayout } from './ui/layout.js';
-import { applyTheme } from './ui/theme.js';
+import { applyTheme, applyThemeColours } from './ui/theme.js';
+import { createStudio } from './ui/studio.js';
+import { openBrandQuickEdit } from './ui/brand-quick.js';
+import { buildLogoSheet } from './ui/logo-sheet.js';
+import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
 import { createHub, goalText } from './ui/hub.js';
@@ -131,12 +135,32 @@ export async function loadGame(report, startedAt) {
     onMute: () => { changeSetting('muted', !settings.muted, true); if (!settings.muted) audio.play('ui_toggle'); },
     onDebug: debugOn ? () => debugTools.openPanel() : null,
   });
-  const hub = createHub({ store, onOpen: (id) => screens.show(id) });
+  let studio = null;
+  const hub = createHub({
+    store,
+    onOpen: (id) => screens.show(id),
+    // The sign's edit button: a quick rename or reroll while changes are free, the full studio once they cost.
+    onEditBrand: () => {
+      if (rebrandCost(store.get()) > 0) screens.show('brand');
+      else openBrandQuickEdit({ store, newSeed: freshSeed, onStudio: () => screens.show('brand') });
+    },
+  });
   const screens = createScreens({
     host, hub,
     onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; },
   });
   screens.register('kit', () => buildKitGallery(() => settings));
+  screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
+  screens.register('brand', () => {
+    studio = createStudio({
+      store,
+      newSeed: freshSeed,
+      // While the studio is open the interface wears the draft colours; leaving puts the saved ones back.
+      previewColours: (hexes) => { if (hexes) applyThemeColours(app, hexes); else retheme(); },
+      onLeft: () => { studio = null; },
+    });
+    return studio;
+  });
 
   app.append(topbar.el, host, overlay, toasts);
   const relayout = initLayout(app, () => settings);
@@ -149,6 +173,7 @@ export async function loadGame(report, startedAt) {
 
   debugTools = installDebug({
     store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: startNewGame, openSettings: showSettings, bootInfo,
+    getStudio: () => studio,
   });
 
   // ---- What happens when the state changes ----
@@ -159,6 +184,7 @@ export async function loadGame(report, startedAt) {
     if (action.type === 'setSpeed' || action.type === 'setPaused') audio.play('ui_speed');
 
     let worthSaving = null;
+    if (action.type === 'setBrand' || action.type === 'setFocus') worthSaving = 'brand';
     if (action.type !== 'replace') {
       for (const id of Object.keys(s.goalsDone)) {
         if (!(id in prev.goalsDone)) {

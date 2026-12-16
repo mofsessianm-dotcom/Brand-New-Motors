@@ -1,6 +1,7 @@
 // Goal checking. Pure.
 import { GOALS } from '../data/goals.js';
 import { BALANCE as B } from '../data/balance.js';
+import { meterValue } from './meters.js';
 
 export function goalsForLevel(level) {
   return GOALS.filter((g) => g.level === level);
@@ -10,6 +11,7 @@ export function goalsForLevel(level) {
 export function goalProgress(state, goal) {
   if (goal.flag) return { value: state.flags[goal.flag] ? 1 : 0, target: 1 };
   if (goal.cash) return { value: Math.max(0, state.cash), target: goal.target };
+  if (goal.meter) return { value: Math.floor(meterValue(state, goal.meter)), target: goal.target };
   return { value: state.stats[goal.stat] || 0, target: goal.target };
 }
 

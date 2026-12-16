@@ -3,6 +3,13 @@ import { BALANCE as B } from '../data/balance.js';
 import { FLAVOUR_NEWS } from '../data/news.js';
 import { next, nextInt } from './rng.js';
 import { applyGoals } from './goals.js';
+import { PALETTE } from '../data/palette.js';
+import { FOCUS_IDS } from '../data/focus.js';
+import { NAME_MAX, SLOGAN_MAX } from '../data/names.js';
+import { LOGO_LIMITS } from '../data/logo-parts.js';
+import { STAT_KEYS } from '../data/goals.js';
+import { checkText } from './text-filter.js';
+import { validateLogo, clampLayer } from './logo.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -51,6 +58,80 @@ export function effectiveSpeed(state) {
   return allowedSpeed(state, state.speed) ? state.speed : 1;
 }
 
+// What a rebrand would cost right now. Free up to the level set in the balance file.
+export function rebrandCost(state) {
+  return state.level > B.rebrandFreeUntilLevel ? B.rebrandFee : 0;
+}
+
+// Cleans up a brand the player has edited. Returns null if any part of it is not allowed.
+export function checkBrand(input) {
+  if (!input) return null;
+  const name = checkText(input.name, { max: NAME_MAX });
+  const slogan = checkText(input.slogan, { max: SLOGAN_MAX, allowEmpty: true });
+  if (!name.ok || !slogan.ok) return null;
+  if (!input.logo || !Array.isArray(input.logo.layers)) return null;
+  const logo = { layers: input.logo.layers.map((l) => (l.kind === 'text' ? { ...clampLayer(l), text: String(l.text || '').trim() } : clampLayer(l))) };
+  if (validateLogo(logo).length) return null;
+  const text = logo.layers.find((l) => l.kind === 'text');
+  if (text && !checkText(text.text, { max: LOGO_LIMITS.textMax }).ok) return null;
+  const colours = input.colours;
+  if (!Array.isArray(colours) || colours.length !== 2 || colours[0] === colours[1]
+    || !colours.every((id) => PALETTE.some((c) => c.id === id))) return null;
+  return { name: name.text, slogan: slogan.text, logo, colours: [...colours] };
+}
+
+function setBrand(state, input) {
+  const clean = checkBrand(input);
+  if (!clean) return state;
+  const before = state.brand;
+  const same = clean.name === before.name && clean.slogan === before.slogan
+    && JSON.stringify(clean.logo) === JSON.stringify(before.logo) && clean.colours.join() === before.colours.join();
+  if (same) return state;
+  const cost = rebrandCost(state);
+  if (cost > state.cash) return state;
+  let s = { ...state, brand: { ...before, ...clean } };
+  if (cost > 0) {
+    const keep = 1 - B.rebrandAwarenessLoss;
+    const awareness = Object.fromEntries(Object.entries(state.meters.awareness)
+      .map(([region, groups]) => [region, Object.fromEntries(Object.entries(groups).map(([g, v]) => [g, Math.round(v * keep * 100) / 100]))]));
+    s = { ...s, cash: state.cash - cost, meters: { ...state.meters, awareness } };
+    s = addNews(s, 'info', 'rebrand', { brand: clean.name, cost });
+  }
+  return s;
+}
+
+// Why a focus change is or is not allowed: { ok, first, cost, reason, weeksLeft }
+export function focusChange(state, focus) {
+  const valid = Array.isArray(focus) && focus.length === 2 && focus[0] !== focus[1] && focus.every((f) => FOCUS_IDS.includes(f));
+  if (!valid) return { ok: false, reason: 'invalid' };
+  if (state.stats.carsSold < 1) return { ok: false, reason: 'no_sale' };
+  const now = state.brand.focus;
+  if (now.length < 2) return { ok: true, first: true, cost: 0 };
+  const changed = focus.filter((f) => !now.includes(f)).length;
+  if (changed === 0) return { ok: false, reason: 'same' };
+  if (changed > 1) return { ok: false, reason: 'one_at_a_time' };
+  const last = state.brand.lastFocusSwapWeek;
+  if (last !== null && state.week - last < B.focusSwapGapWeeks) return { ok: false, reason: 'too_soon', weeksLeft: B.focusSwapGapWeeks - (state.week - last) };
+  if (state.cash < B.focusSwapFee) return { ok: false, reason: 'cash', cost: B.focusSwapFee };
+  return { ok: true, first: false, cost: B.focusSwapFee };
+}
+
+function setFocus(state, focus) {
+  const verdict = focusChange(state, focus);
+  if (!verdict.ok) return state;
+  if (verdict.first) {
+    const s = { ...state, brand: { ...state.brand, focus: [...focus] }, flags: { ...state.flags, brandIdentity: true } };
+    return addNews(s, 'good', 'focus_chosen', { a: focus[0], b: focus[1] });
+  }
+  const s = {
+    ...state,
+    cash: state.cash - verdict.cost,
+    brand: { ...state.brand, focus: [...focus], lastFocusSwapWeek: state.week },
+    meters: { ...state.meters, identity: Math.round(state.meters.identity * B.focusSwapIdentityKeep * 100) / 100 },
+  };
+  return addNews(s, 'info', 'focus_swapped', { a: focus[0], b: focus[1] });
+}
+
 export function reduce(state, action) {
   let s = state;
   switch (action.type) {
@@ -64,6 +145,18 @@ export function reduce(state, action) {
     case 'setPaused':
       if (state.paused === !!action.paused) return state;
       s = { ...state, paused: !!action.paused };
+      break;
+    case 'setBrand':
+      s = setBrand(state, action.brand);
+      if (s === state) return state;
+      break;
+    case 'setFocus':
+      s = setFocus(state, action.focus);
+      if (s === state) return state;
+      break;
+    case 'debugSetStat':
+      if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
+      s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };
       break;
     case 'debugAddCash':
       if (!Number.isFinite(action.amount)) return state;

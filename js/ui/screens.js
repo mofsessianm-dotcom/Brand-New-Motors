@@ -23,14 +23,22 @@ export function createScreens({ host, hub, onChange }) {
   const custom = new Map(); // extra screens registered by other modules, such as the interface kit
   let current = null;
 
-  function show(id) {
-    const sc = custom.has(id) ? { id, editor: false } : screenById(id);
+  let leaving = null; // the open screen's own "may I leave?" check, if it has one
+
+  function show(id, force) {
+    const known = SCREENS.find((s) => s.id === id);
+    const sc = known || { id: custom.has(id) ? id : 'hub', editor: false };
     if (current === sc.id) return;
+    if (leaving && !force && !leaving(() => show(id, true))) return;
+    leaving = null;
     current = sc.id;
     clear(host);
     if (sc.id === 'hub') host.append(hub.el);
-    else if (custom.has(sc.id)) host.append(custom.get(sc.id)());
-    else host.append(placeholder(sc));
+    else if (custom.has(sc.id)) {
+      const built = custom.get(sc.id)();
+      host.append(built.el || built);
+      leaving = built.leave || null;
+    } else host.append(placeholder(sc));
     setPauseReason('editor', !!sc.editor);
     if (sc.id === 'hub') { hub.render(); hub.redraw(); }
     onChange(sc.id);

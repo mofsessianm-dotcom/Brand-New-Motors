@@ -25,6 +25,17 @@ export const BALANCE = {
   goalRegions: 4,
   goalReviewScore4: 8,
 
+  // Brand
+  rebrandFreeUntilLevel: 1,   // name, logo, colours and slogan are free to change up to this level
+  rebrandFee: 2000,
+  rebrandAwarenessLoss: 0.1,  // share of Awareness lost by a rebrand
+  focusSwapFee: 5000,
+  focusSwapGapWeeks: 48,      // one focus area can be swapped at most this often
+  focusSwapIdentityKeep: 0.5, // share of Identity kept after a swap
+  startAwareness: 2,
+  startReputation: 8,
+  startIdentity: 0,
+
   // News feed
   newsMax: 30,
   flavourGapMin: 6,         // weeks between flavour lines

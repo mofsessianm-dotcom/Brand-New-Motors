@@ -61,7 +61,7 @@ export function tabs({ items, initial, onChange, className }) {
     const item = items.find((i) => i.id === id);
     clear(body).append(item.render());
     if (!quiet) play('ui_tab');
-    if (onChange) onChange(id);
+    if (onChange && !quiet) onChange(id);
   };
   for (const item of items) {
     const b = h('button.tab', { type: 'button', role: 'tab', on: { click: () => select(item.id) } },
@@ -121,7 +121,8 @@ export function field(label, control) {
 
 // ---- Rating bar: 0 to 100, tap to see why ----
 // why: [{ up: true|false, text }]
-export function ratingBar({ label, value, why = [] }) {
+// extra: optional function returning more content for the popover (such as a breakdown).
+export function ratingBar({ label, value, why = [], extra }) {
   const v = Math.max(0, Math.min(100, Math.round(value)));
   const row = h('button.rating', { type: 'button', 'aria-label': `${label} ${v}. ${STRINGS.why.title}` },
     h('span.rating-label', { text: label }),
@@ -136,7 +137,7 @@ export function ratingBar({ label, value, why = [] }) {
         icon(item.up ? 'plus' : 'minus'),
         h('span', null, h('span.sr', { text: `${item.up ? STRINGS.why.up : STRINGS.why.down}: ` }), item.text)));
     }
-    popover(row, `${label}: ${v}`, list);
+    popover(row, `${label}: ${v}`, extra ? h('div', null, list, extra()) : list);
   });
   return row;
 }

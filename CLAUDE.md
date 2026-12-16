@@ -97,7 +97,8 @@ All approved by the owner in session 3.
 - `js/data/`: content files, `balance.js` for every tunable number, `strings.js` for all player-facing text.
 - `assets/audio/`, `assets/art/`, `assets/fonts/`: files supplied against docs/ASSETS.md, each with its licence noted.
 - `tests/`: Node test scripts, named `*.test.mjs`. Run with `npm test`.
-- `tools/serve.mjs`: the local static server behind `npm start`. `tools/update-bridge.mjs`: refreshes the Bridge copy (`npm run bridge`). Neither is part of the game.
+- `js/core/`: store, clock, saving, audio, asset lookup, formatting. `js/platform/`: the only file that talks to the Bridge.
+- `tools/`: local server (`npm start`), Bridge refresh (`npm run bridge`), asset manifest (`npm run assets`), archive builder (`npm run pack`), `screenshots.mjs`, `browser-check.mjs`, `logo-sheet.html`. None of it is part of the game.
 - `docs/`: design, questions, assets list.
 
 ## How the owner sees a build
@@ -112,24 +113,35 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: session 3 (all open questions settled, Playgama draft created, Bridge copy added).
+Last updated: session 4 (foundation and Brand Studio built).
 
-Built:
-- Folder structure, git repository, README, local server (`npm start`), test command (`npm test`).
-- `docs/DESIGN.md` revision 3. Every question in `docs/QUESTIONS.md` (1 to 27 and S1 to S12) is answered and reflected.
-- `docs/ASSETS.md` with every audio and art slot, ranked by screen time, with the group required before submission marked.
-- `playgama-bridge.js` version 2.5.3 beside index.html, refreshed by `npm run bridge`. The page does not load it yet.
-- Draft game entry in the Playgama console (id above).
-- `index.html` is still a placeholder page, not the game.
+Built and checked:
+- Platform module (`js/platform/platform.js`): Bridge first, loading progress, game_ready, language, device type, pause and audio state, safe area, storage, `adBreak`.
+- Responsive layout (wide and tall arrangements, sized from the short side), screen manager, top bar, garage hub, seven placeholder screens.
+- Game state, actions and reducer, seeded random, weekly tick, goals, news feed. Save version 2 with a migration from version 1.
+- Saving through Bridge storage only: three versioned keys, one read at startup, yearly snapshot, background save, export and import.
+- Audio manager with all 63 slots wired. Every slot is silent until a file is supplied.
+- Interface kit, settings panel, debug tools (`?debug=1`) and hooks on `window.BNM`.
+- Brand Studio: layered logo maker, `renderLogo`, name and slogan with block lists, colours, focus areas, Brand Card, quick edit on the garage sign, rebrand fee from Level 2.
+- `npm test` (19 tests), `node tools/browser-check.mjs` (62 checks in a real browser), `node tools/screenshots.mjs` (every screen at the 15 matrix sizes with automatic layout checks).
+
+Rules that came out of this session:
+- Every logo anywhere in the game is drawn by `renderLogo` in `js/ui/logo.js`. Never draw a logo another way.
+- New screens are added to `VIEWS` in `tools/screenshots.mjs` and must pass at every size, in normal and large text (`LARGE=1`).
+- After changing anything under `assets/`, run `npm run assets`.
 
 Next:
-- The first playable slice: Bridge start-up, the garage, the guided first build and first sale (FIRST TWO MINUTES in the design), with the mute button, every Phase 1 sound slot wired, saving, both arrangements and the debug hooks.
-- A script that zips the game files for upload, and the first draft upload for the QA tool (tell the owner what it triggers first).
+- The guided first build: Car Designer, the local parts shop, pricing and the first sale (FIRST TWO MINUTES in the design). Until it exists, the first sale can only be faked with the test tools.
+- The rewarded ad, and calling `adBreak` at the three agreed pauses once those moments exist.
 
 Known bugs:
-- None. No game code exists yet.
+- None known.
 
 Unfinished or faked:
-- Everything in the design. The tests only check that the project files exist and that the title matches everywhere.
-- No audio or art files have been supplied, so every slot in docs/ASSETS.md is empty.
-- Uploading an archive from this cloud environment has not been tried yet, so it is not known whether Playgama's upload address is reachable from here.
+- Design, Parts, Factory, Market, Marketing, Research and Money are placeholder screens that say so.
+- Nothing in the game changes cash, sales, Awareness, Reputation or Identity yet, apart from rebranding and the test tools. The meters are stored and shown but nothing moves them.
+- The units setting is saved and applied, but the only place it shows is the interface kit page in the test tools.
+- No audio or art files have been supplied. All art on screen is the first code-drawn version, and the game is silent.
+- No interstitial has been seen: the local test platform reports ads as unsupported. `adBreak` has to be confirmed in the Playgama QA tool.
+- Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
+- Starting brand names and generator parts were checked against the list of real car makers by a test, not searched one by one against all real companies.

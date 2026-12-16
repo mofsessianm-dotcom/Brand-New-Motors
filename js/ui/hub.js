@@ -7,7 +7,7 @@ import { formatMoney, formatNumber, formatDate } from '../core/format.js';
 import { play } from '../core/audio.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { tabs, toast, progress } from './kit.js';
+import { tabs, toast, progress, button } from './kit.js';
 import { garageScene } from './scene-garage.js';
 
 export function goalText(goal) {
@@ -21,11 +21,16 @@ export function newsText(item) {
     const goal = GOALS.find((g) => g.id === params.goal);
     params.goalText = goal ? goalText(goal) : '';
   }
+  if (params.a && STRINGS.focus[params.a]) params.aName = STRINGS.focus[params.a].name;
+  if (params.b && STRINGS.focus[params.b]) params.bName = STRINGS.focus[params.b].name;
+  if (typeof params.cost === 'number') params.cost = formatMoney(params.cost);
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen }) {
-  const scene = h('div.hub-scene');
+export function createHub({ store, onOpen, onEditBrand }) {
+  const sceneArt = h('div.hub-scene-art');
+  const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
+  const scene = h('div.hub-scene', null, sceneArt, editBtn);
   const tiles = h('nav.hub-tiles');
   const goalsList = h('div.scroll.goal-list');
   const newsList = h('div.scroll.news-list');
@@ -61,10 +66,19 @@ export function createHub({ store, onOpen }) {
     const r = scene.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     const s = store.get();
-    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${s.brand.badge.shape}|${s.brand.badge.emblem}|${s.brand.colours}`;
+    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}`;
     if (key === sceneKey) return;
     sceneKey = key;
-    scene.innerHTML = garageScene(Math.round(r.width), Math.round(r.height), s);
+    const built = garageScene(Math.round(r.width), Math.round(r.height), s);
+    sceneArt.innerHTML = built.svg;
+    // The edit button sits beside the sign, or under its right end when there is no room beside it.
+    const size = editBtn.offsetWidth || 44;
+    const gap = 6;
+    let left = built.sign.x + built.sign.w + gap;
+    let top = built.sign.y + built.sign.h / 2 - size / 2;
+    if (left + size > r.width - gap) { left = Math.min(r.width - size - gap, built.sign.x + built.sign.w - size); top = built.sign.y + built.sign.h + gap; }
+    editBtn.style.left = `${Math.max(gap, left)}px`;
+    editBtn.style.top = `${Math.max(gap, Math.min(r.height - size - gap, top))}px`;
   }
   new ResizeObserver(drawScene).observe(scene);
 

@@ -1,5 +1,8 @@
 // How saves are wrapped, versioned and migrated. Pure: no storage and no DOM, so tests can run it.
 import { GAME_VERSION, validateState } from '../sim/state.js';
+import { newMeters } from '../sim/meters.js';
+import { makeLayer } from '../sim/logo.js';
+import { shapeById } from '../data/logo-parts.js';
 
 export const SAVE_KEYS = { game: 'bnm_game', settings: 'bnm_settings', snapshot: 'bnm_snapshot' };
 export const SETTINGS_VERSION = 1;
@@ -9,7 +12,28 @@ export const DEFAULT_SETTINGS = {
 };
 
 // Each entry upgrades data from that version to the next one. Add one whenever a shape changes.
-export const GAME_MIGRATIONS = {};
+export const GAME_MIGRATIONS = {
+  // Version 1 had a two-part badge and no brand meters. Version 2 has a layered logo and the three meters.
+  1: (d) => {
+    const badge = (d.brand && d.brand.badge) || { shape: 'shield', emblem: 'bolt' };
+    const shape = shapeById(badge.shape);
+    const { badge: dropped, ...brand } = d.brand;
+    void dropped;
+    const { reputation, ...stats } = d.stats || {};
+    void reputation;
+    return {
+      ...d,
+      brand: {
+        ...brand,
+        logo: { layers: [makeLayer('shape', shape.id, { c: 'b1' }), makeLayer('emblem', badge.emblem, { c: 'b2', s: shape.fit, y: shape.dy })] },
+        foundedWeek: 0,
+        lastFocusSwapWeek: null,
+      },
+      stats,
+      meters: newMeters(),
+    };
+  },
+};
 export const SETTINGS_MIGRATIONS = {};
 
 export function wrap(version, data) {
