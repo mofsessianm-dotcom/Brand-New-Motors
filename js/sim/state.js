@@ -10,11 +10,12 @@ import { newMeters, validateMeters } from './meters.js';
 import { validateDesign } from './car.js';
 import { BUYER_GROUPS } from '../data/buyers.js';
 import { validateEngine } from './engine.js';
+import { newFactory, validateFactory } from './factory.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 5;
+export const GAME_VERSION = 6;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -58,6 +59,7 @@ export function createNewGame(seedValue) {
     engines: [],
     engineSeq: 0,
     tech: B.engine.startTech,
+    factory: newFactory(),
   };
 }
 
@@ -110,7 +112,8 @@ export function validateState(s) {
   if (s.draft !== null && validateDesign(s.draft).length) p.push('draft');
   if (!Array.isArray(s.models) || !s.models.every((m) => isInt(m.id) && typeof m.name === 'string' && m.name && validateDesign(m.design).length === 0
     && isInt(m.price) && m.price > 0 && typeof m.onSale === 'boolean' && isInt(m.sold) && isNum(m.revenue) && isInt(m.launchedWeek) && isInt(m.lastBuiltWeek)
-    && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every((g) => BUYER_GROUPS.includes(g)))) p.push('models');
+    && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every((g) => BUYER_GROUPS.includes(g))
+    && isNum(m.hiddenFaults) && m.hiddenFaults >= 0 && m.hiddenFaults <= 1)) p.push('models');
   if (!isInt(s.modelSeq)) p.push('modelSeq');
   if (!s.garage || typeof s.garage.tools !== 'boolean' || typeof s.garage.helper !== 'boolean') p.push('garage');
   if (!s.flyers || !isInt(s.flyers.weeksLeft) || s.flyers.weeksLeft < 0) p.push('flyers');
@@ -123,6 +126,7 @@ export function validateState(s) {
   if (!Array.isArray(s.engines) || s.engines.length > B.engine.enginesMax || !s.engines.every((e) => isInt(e.id) && e.name && isInt(e.familyId) && validateEngine(e).length === 0)) p.push('engines');
   if (!isInt(s.engineSeq)) p.push('engineSeq');
   if (!isInt(s.tech) || s.tech < 1) p.push('tech');
+  if (!Array.isArray(s.models) || !validateFactory(s.factory, s.models)) p.push('factory');
   return p;
 }
 

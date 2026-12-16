@@ -57,6 +57,14 @@ const VIEWS = {
   'workshop-outputs': () => { BNM.workshopTab('outputs'); },
   'workshop-dyno': () => { BNM.workshopTab('dyno'); BNM.workshop().runDyno(); },
   'engine-picker': () => { BNM.workshopTab('design'); BNM.workshop().toolUp(); BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[2].click(); },
+  'factory-setup': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.goto('factory'); },
+  'factory-line': () => { BNM.factoryReady(8); BNM.dispatch({ type: 'setLineTarget', line: BNM.state().factory.lines[0].id, target: 5 }); BNM.skipWeeks(1); BNM.factoryTab('line'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'factory-parts': () => { BNM.factoryReady(8); BNM.factoryTab('parts'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'factory-stock': () => { BNM.factoryReady(8); BNM.factoryTab('stock'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'factory-report': () => { BNM.factoryReady(8); BNM.factoryTab('report'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'factory-station': () => { BNM.factoryReady(8); BNM.factoryTab('line'); setTimeout(() => { BNM.closeDialogs(); BNM.factory().openStation(1); }, 120); },
+  'factory-model': () => { BNM.factoryReady(8); BNM.factoryTab('line'); setTimeout(() => { BNM.closeDialogs(); BNM.factory().chooseModel(); }, 120); },
+  'factory-lines': () => { BNM.factoryReady(8); BNM.setLevel(4); BNM.addCash(900000); BNM.dispatch({ type: 'buyLine' }); BNM.goto('hub'); BNM.factoryTab('line'); setTimeout(() => BNM.closeDialogs(), 120); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
@@ -154,7 +162,7 @@ for (const [label, width, height, device] of MATRIX) {
   for (const view of wanted) {
     await page.evaluate(`(${VIEWS[view]})()`);
     await page.evaluate(() => BNM.clearToasts());
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(view.startsWith('factory') ? 400 : 250);
     const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
     await page.screenshot({ path: join(outDir, file) });
     const problems = [...await page.evaluate(audit), ...errors.splice(0)];

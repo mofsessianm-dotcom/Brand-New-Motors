@@ -47,7 +47,12 @@ export function verdict(ratings, price, buyer, awareness, reputation) {
 
 // Every group's verdict for a car at a price, using the brand's current Awareness and Reputation in Portside.
 export function verdicts(state, ratings, price) {
-  return BUYERS.map((buyer) => ({ buyer, ...verdict(ratings, price, buyer, awarenessOfGroup(state, buyer.id), state.meters.reputation[buyer.id]) }));
+  // A brand with a factory has cars ready to drive away, and more of the town comes looking.
+  const pull = state.factory && state.factory.lines.length ? M.factoryPull : 1;
+  return BUYERS.map((buyer) => {
+    const v = verdict(ratings, price, buyer, awarenessOfGroup(state, buyer.id), state.meters.reputation[buyer.id]);
+    return pull === 1 ? { buyer, ...v } : { buyer, ...v, perMonth: v.perMonth * pull };
+  });
 }
 
 export function monthlyDemand(state, ratings, price) {

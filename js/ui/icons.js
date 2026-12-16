@@ -50,6 +50,13 @@ const ICONS = {
   market: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.5-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.8.3 4.5 2.3 4.5 5.8"/>',
   marketing: '<path d="M4 10v4h3l8 4.5v-13L7 10z"/><path d="M18 9.3a3.8 3.8 0 0 1 0 5.4M7.5 14v4.5h2.5V15.5"/>',
   research: '<path d="M9 3.5h6M10 3.5v6L5.2 18a1.6 1.6 0 0 0 1.4 2.5h10.8a1.6 1.6 0 0 0 1.4-2.5L14 9.5v-6M7.8 15h8.4"/>',
+  station_body: '<path d="M3 16v-3.5l3-4.5h7.5l4 4.5H21V16"/><path d="M3 16h18M9.5 8v4.5h8"/>',
+  station_paint: '<path d="M4 6h9v4H4zM13 8h3M8.5 10v3.5h-2V19h5v-5.5h-1"/><path d="M19 5v.01M21 8v.01M19 11v.01"/>',
+  station_powertrain: '<path d="M6 9h9v8H8l-2-2zM9 9V6.5h4V9M7.5 6.5h7M15 11.5h3v4h-3M3.5 11v4M3.5 13H6"/>',
+  station_assembly: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/>',
+  station_inspection: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M7.8 10.6l1.9 1.9 3.3-3.6"/>',
+  worker: '<circle cx="12" cy="8" r="3"/><path d="M8 7h8M9.5 5a2.8 2.8 0 0 1 5 0M5.5 20c0-4 2.6-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/>',
+  robot: '<path d="M4 20h7M7.5 20v-4l4-6 5 2M16.5 12l2.5-2M16.5 12l3 1"/><circle cx="7.5" cy="16" r="1.4"/><circle cx="11.5" cy="10" r="1.4"/>',
   money: '<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
 };
 

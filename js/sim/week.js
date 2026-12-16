@@ -1,12 +1,15 @@
-// The weekly step of Level 1: orders arrive, cars are hand-built and delivered, cash moves. Pure.
+// The weekly step: orders arrive, cars are hand-built in the garage or built on a factory line,
+// cars are delivered, cash moves. Pure.
 import { BALANCE as B } from '../data/balance.js';
 import { BUYERS } from '../data/buyers.js';
 import { FOCUS_AREAS } from '../data/focus.js';
 import { carStats } from './car.js';
 import { verdicts } from './market.js';
 import { next } from './rng.js';
+import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost } from './factory.js';
 
 const G = B.garage;
+const F = B.factory;
 
 export function garageCapacity(state) {
   return state.garage.helper ? G.helperCapacity : state.garage.tools ? G.toolsCapacity : G.capacity;
@@ -42,6 +45,11 @@ export function runWeek(stateIn, addNews) {
   const year = { ...s.year, byModel: { ...s.year.byModel } };
   let cash = s.cash;
   let carsSold = s.stats.carsSold;
+  // The factory, if there is one. Models pointed at by a line are built there and sold from stock.
+  const hasFactory = s.factory.lines.length > 0 || Object.keys(s.factory.finished).length > 0;
+  const fac = hasFactory ? copyFactory(s.factory) : s.factory;
+  const onLine = new Set(fac.lines.map((l) => l.modelId));
+  const news = [];
 
   // Flyers lift Awareness for a few weeks.
   let flyers = s.flyers;
@@ -63,7 +71,63 @@ export function runWeek(stateIn, addNews) {
       let roll;
       [roll, rng] = next(rng);
       const orders = Math.floor(expected) + (roll < expected - Math.floor(expected) ? 1 : 0);
-      for (let i = 0; i < orders && m.queue.length < cap * G.queueWeeks; i += 1) m.queue.push(v.buyer.id);
+      if (onLine.has(m.id)) {
+        const waiting = fac.backlog[m.id] || (fac.backlog[m.id] = []);
+        for (let i = 0; i < orders && waiting.length < F.backlogMax; i += 1) waiting.push([v.buyer.id, s.week]);
+      } else for (let i = 0; i < orders && m.queue.length < cap * G.queueWeeks; i += 1) m.queue.push(v.buyer.id);
+    }
+  }
+
+  // What every sale does, however the car was built: money in, word of mouth, Reputation, Identity.
+  const sale = (m, group, st, fromLine) => {
+    week.income += m.price;
+    m.sold += 1; m.revenue += m.price;
+    carsSold += 1;
+    year.sold += 1; year.income += m.price;
+    year.byModel[m.id] = (year.byModel[m.id] || 0) + 1;
+    // Word of mouth: the buyer's group hears most, everyone hears a little.
+    for (const g of Object.keys(awareness.portside)) awareness.portside[g] = Math.min(100, awareness.portside[g] + (fromLine ? F.awarenessPerSale : B.awareness.perSale) * (g === group ? 1 : 0.35));
+    if (fromLine) {
+      // A factory car: each sale counts for less than a hand-built one, but every group hears a share of it.
+      const gain = ((st.ratings.reliability - B.reputation.neutral) / 50 + 0.4) * F.reputationPerSale + (st.ownEngine ? F.prestigePerSale : 0);
+      for (const g of Object.keys(reputation)) reputation[g] = Math.max(0, Math.min(100, reputation[g] + gain * (g === group ? 1 : F.reputationSpread)));
+    } else {
+      reputation[group] = Math.max(0, Math.min(100, reputation[group] + ((st.ratings.reliability - B.reputation.neutral) / 50) * B.reputation.perSale + B.reputation.perSale * 0.4));
+      if (st.ownEngine) reputation[group] = Math.min(100, reputation[group] + B.engine.prestigePerSale); // Prestige: made in-house
+    }
+    const fit = focusFit(s, st.ratings);
+    identity = Math.max(0, Math.min(100, identity + (fit > 0 ? B.identity.perFitSale : fit < 0 ? B.identity.perMisfitSale : 0)));
+  };
+
+  // The factory builds, then finished cars go to the buyers who have waited longest.
+  let builtOnLine = 0; let ownEngineBuilt = false;
+  const facWeek = { sold: 0, lost: 0 };
+  if (hasFactory) {
+    const made = produce(fac, models, s.level, s.week);
+    builtOnLine = made.built; ownEngineBuilt = made.ownEngine;
+    week.built += made.built;
+    for (const stop of made.stopped) news.push(['bad', 'line_stopped', stop]);
+    for (const m of models) {
+      if (!fac.finished[m.id]) continue;
+      const waiting = fac.backlog[m.id] || [];
+      const st = carStats(m.design, s.level);
+      while (fac.finished[m.id] && (waiting.length || m.queue.length)) {
+        const group = waiting.length ? waiting.shift()[0] : m.queue.shift();
+        addWarranty(fac, takeFinished(fac, m.id), st.numbers.cost);
+        cash += m.price;
+        sale(m, group, st, true);
+        facWeek.sold += 1;
+      }
+    }
+    // Buyers who have waited too long give up, and think a little less of the brand.
+    for (const id of Object.keys(fac.backlog)) {
+      const keep = fac.backlog[id].filter((o) => {
+        if (s.week - o[1] < F.backlogWeeks) return true;
+        reputation[o[0]] = Math.max(0, reputation[o[0]] - F.lostOrderReputation);
+        facWeek.lost += 1;
+        return false;
+      });
+      if (keep.length) fac.backlog[id] = keep; else delete fac.backlog[id];
     }
   }
 
@@ -71,7 +135,7 @@ export function runWeek(stateIn, addNews) {
   let slots = cap;
   let shortOfCash = false;
   while (slots > 0) {
-    const m = models.filter((x) => x.queue.length).sort((a, b) => a.lastBuiltWeek - b.lastBuiltWeek)[0];
+    const m = models.filter((x) => x.queue.length && !onLine.has(x.id)).sort((a, b) => a.lastBuiltWeek - b.lastBuiltWeek)[0];
     if (!m) break;
     const st = carStats(m.design, s.level);
     const cost = st.numbers.cost;
@@ -79,17 +143,10 @@ export function runWeek(stateIn, addNews) {
     if (cash + m.price < cost) { shortOfCash = true; break; }
     const group = m.queue.shift();
     cash += m.price - cost;
-    week.income += m.price; week.parts += cost; week.built += 1;
-    m.sold += 1; m.revenue += m.price; m.lastBuiltWeek = s.week;
-    carsSold += 1;
-    year.sold += 1; year.income += m.price; year.costs += cost;
-    year.byModel[m.id] = (year.byModel[m.id] || 0) + 1;
-    // Word of mouth: the buyer's group hears most, everyone hears a little.
-    for (const g of Object.keys(awareness.portside)) awareness.portside[g] = Math.min(100, awareness.portside[g] + B.awareness.perSale * (g === group ? 1 : 0.35));
-    reputation[group] = Math.max(0, Math.min(100, reputation[group] + ((st.ratings.reliability - B.reputation.neutral) / 50) * B.reputation.perSale + B.reputation.perSale * 0.4));
-    if (st.ownEngine) reputation[group] = Math.min(100, reputation[group] + B.engine.prestigePerSale); // Prestige: made in-house
-    const fit = focusFit(s, st.ratings);
-    identity = Math.max(0, Math.min(100, identity + (fit > 0 ? B.identity.perFitSale : fit < 0 ? B.identity.perMisfitSale : 0)));
+    week.parts += cost; week.built += 1;
+    m.lastBuiltWeek = s.week;
+    year.costs += cost;
+    sale(m, group, st, false);
     slots -= 1;
   }
 
@@ -110,11 +167,41 @@ export function runWeek(stateIn, addNews) {
   week.other = s.weekSpend.other;
   year.costs += fixed + s.weekSpend.marketing + s.weekSpend.other;
 
+  // The factory's own bills: wages, the lease, robot upkeep, storing unsold cars, warranty repairs
+  // and next week's parts. Until the overdraft arrives in a later phase, these wait like the
+  // landlord does when the till is empty.
+  if (hasFactory) {
+    const stock = Math.round(totalFinished(fac));
+    const storage = Math.max(0, stock - F.yardFree) * F.storageCost;
+    const running = factoryWeeklyCost({ factory: fac }) + storage;
+    let warranty = 0;
+    if (s.week % B.weeksPerMonth === 0) {
+      const month = warrantyMonth(fac);
+      warranty = month.cost;
+      if (month.exact > 0) for (const g of Object.keys(reputation)) reputation[g] = Math.max(0, Math.round((reputation[g] - month.exact * F.claimReputation) * 100) / 100);
+      if (month.claims >= 1) news.push(['bad', 'warranty_claims', { count: month.claims, cost: month.cost }]);
+      else if (warranty === 0 && carsSold > 0 && s.stats.carsBuiltOnLine > 0 && (s.week / B.weeksPerMonth) % F.cleanNewsEveryMonths === 0) news.push(['good', 'warranty_clean', {}]);
+    }
+    const due = running + warranty;
+    const paid = Math.max(0, Math.min(due, cash));
+    cash -= paid;
+    const parts = autoReorder(fac, models, s.level, cash) + (s.weekSpend.parts || 0);
+    cash -= parts - (s.weekSpend.parts || 0);
+    const paidWarranty = Math.max(0, paid - running);
+    week.fixed += paid - paidWarranty; week.parts += parts;
+    if (paidWarranty) week.warranty = paidWarranty;
+    year.costs += paid + parts;
+    const waitingNow = Object.values(fac.backlog).reduce((n, list) => n + list.length, 0);
+    const report = { w: s.week, built: builtOnLine, sold: facWeek.sold, lost: facWeek.lost, stock, backlog: waitingNow, storage, warranty: paidWarranty };
+    report.tip = suggestion(fac, models, report);
+    fac.report = report;
+  }
+
   // Books: recent weeks, and months summed from them.
   const weeks = [...s.ledger.weeks, week].slice(-B.ledgerWeeks);
   let months = s.ledger.months;
   const monthIndex = Math.floor((s.week - 1) / B.weeksPerMonth);
-  const cost = week.parts + week.fixed + week.marketing + week.other;
+  const cost = week.parts + week.fixed + week.marketing + week.other + (week.warranty || 0);
   const last = months[months.length - 1];
   months = last && last.m === monthIndex
     ? [...months.slice(0, -1), { m: monthIndex, income: last.income + week.income, costs: last.costs + cost, built: last.built + week.built }]
@@ -122,13 +209,16 @@ export function runWeek(stateIn, addNews) {
 
   s = {
     ...s, rng, cash: Math.round(cash), models, flyers, year,
-    stats: { ...s.stats, carsSold },
+    stats: builtOnLine ? { ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine } : { ...s.stats, carsSold },
+    flags: ownEngineBuilt && !s.flags.ownEngineFitted ? { ...s.flags, ownEngineFitted: true } : s.flags,
+    factory: fac,
     meters: { identity: Math.round(identity * 100) / 100, awareness, reputation },
     ledger: { weeks, months },
     weekSpend: { marketing: 0, other: 0 },
   };
   if (shortOfCash && !stateIn.cashWarned) s = addNews({ ...s, cashWarned: true }, 'bad', 'short_of_cash');
   else if (!shortOfCash && stateIn.cashWarned) s = { ...s, cashWarned: false };
+  for (const [kind, key, params] of news) s = addNews(s, kind, key, params);
   if (stateIn.stats.carsSold === 0 && carsSold > 0) s = addNews(s, 'good', 'first_sale', { model: models.find((m) => m.sold > 0).name });
   return s;
 }

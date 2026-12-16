@@ -1,10 +1,15 @@
-// Bots that play Level 1 through the same actions the interface sends.
-//   node tests/bot.js          prints how a sensible and a careless player get on
-// tests/run.js imports playLevel1 to keep the balance honest.
+// Bots that play Levels 1 and 2 through the same actions the interface sends.
+//   node tests/bot.js          prints how a sensible and a careless player get on at Level 1,
+//                              and how a sensible player runs a factory through Level 2
+// tests/run.js imports playLevel1 and playLevel2 to keep the balance honest.
 import { BALANCE as B } from '../js/data/balance.js';
 import { createNewGame } from '../js/sim/state.js';
-import { reduce, upgradeInfo, garageCapacity } from '../js/sim/reduce.js';
-import { carStats, newDesign } from '../js/sim/car.js';
+import { reduce, upgradeInfo, garageCapacity, buildCapacityPerMonth } from '../js/sim/reduce.js';
+import { carStats, newDesign, cleanDesign } from '../js/sim/car.js';
+import { newEngine, toolingFor } from '../js/sim/engine.js';
+import { nextLineInfo, stationOptions, trainingInfo, lineCapacity, bottleneck, finishedOf, backlogOf, STATIONS } from '../js/sim/factory.js';
+import { overallReputation } from '../js/sim/meters.js';
+import { goalsForLevel } from '../js/sim/goals.js';
 import { suggestPrice, monthlyDemand } from '../js/sim/market.js';
 import { fileURLToPath } from 'node:url';
 
@@ -60,6 +65,97 @@ export function playLevel1(kind, seed = 1, maxWeeks = 400) {
   return { kind, seed, weeks: s.week, reached: s.level >= 2, sold: s.stats.carsSold, cash: s.cash, lowest, cashByMonth: cash, state: s };
 }
 
+// ---------- Level 2: a sensible player with a factory ----------
+// Sets up the line as soon as the money is there, points it at the car that sells, keeps the
+// weekly target near what buyers want, fixes whatever the weekly report suggests, trains the
+// crew, improves inspection, and later tools up an engine of their own and builds it on the line.
+const RESERVE = 20000;
+const START_STOCK = 36000; // enough left after buying the line to fill it with parts
+const OWN_ENGINE = { ...newEngine(), name: 'Sprite', cylinders: 3, size: 0.2, tune: 0.05, quality: 0.7 };
+
+function factoryPlayer(s) {
+  if (s.flyers.weeksLeft === 0 && s.cash >= B.flyers.cost + 300) s = act(s, 'buyFlyers');
+  if (!s.factory.lines.length) {
+    const info = nextLineInfo(s);
+    if (!info.ok || s.cash < info.cost + START_STOCK) return sensible(s);
+    s = act(s, 'buyLine');
+    s = act(s, 'setLineModel', { line: s.factory.lines[0].id, model: s.models[0].id });
+  }
+  const line = s.factory.lines[0];
+  // Prices: whatever earns most with what can be built.
+  if (s.week % 4 === 0) {
+    for (const m of s.models.filter((x) => x.onSale)) {
+      const st = carStats(m.design, s.level);
+      s = act(s, 'setPrice', { id: m.id, price: suggestPrice(s, st.ratings, st.numbers.cost, buildCapacityPerMonth(s, m.id)).best });
+    }
+  }
+  // The weekly target follows demand, a little ahead when buyers are waiting and behind when cars pile up.
+  const model = s.models.find((m) => m.id === line.modelId);
+  const st = carStats(model.design, s.level);
+  const demand = monthlyDemand(s, st.ratings, model.price) / B.weeksPerMonth;
+  const stock = finishedOf(s, model.id); const waiting = backlogOf(s, model.id);
+  let target = Math.round(demand + (waiting > 0 ? 1 : 0) - (stock > B.factory.yardFree ? 1 : 0));
+  target = Math.max(1, Math.min(lineCapacity(line) + (waiting > 2 ? 1 : 0), target));
+  s = act(s, 'setLineTarget', { line: line.id, target });
+  if (line.downtime > 0) return s; // the line is being set up: wait and see what it earns
+  // One improvement a week, always keeping a reserve.
+  const can = (cost) => s.cash >= cost + RESERVE;
+  const tip = s.factory.report ? s.factory.report.tip : null;
+  if (tip && (tip.id === 'hire' || tip.id === 'upgrade')) {
+    const index = STATIONS.indexOf(tip.station);
+    const options = stationOptions(s, line, index);
+    if (options[tip.id].ok && can(options[tip.id].cost)) return act(s, 'changeStation', { line: line.id, station: index, what: tip.id });
+  }
+  const training = trainingInfo(s, line);
+  if (!training.max && line.training < 2 && can(training.cost)) return act(s, 'trainLine', { line: line.id });
+  const inspection = stationOptions(s, line, 4);
+  if (line.stations[4].level < 3 && inspection.upgrade.ok && can(inspection.upgrade.cost + 5000)) return act(s, 'changeStation', { line: line.id, station: 4, what: 'upgrade' });
+  // With money in the bank: finish the training, the best inspection, and robots where the crew is biggest.
+  if (!training.max && can(training.cost + 60000)) return act(s, 'trainLine', { line: line.id });
+  if (inspection.upgrade.ok && can(inspection.upgrade.cost + 80000)) return act(s, 'changeStation', { line: line.id, station: 4, what: 'upgrade' });
+  const crowded = line.stations.findIndex((x) => !x.robots && x.workers >= 3);
+  if (crowded >= 0 && can(B.factory.robotCost + 150000)) return act(s, 'changeStation', { line: line.id, station: crowded, what: 'robots' });
+  // An engine of their own, in a second model that takes over the line.
+  if (!s.engines.length && s.models.length < 2 && can(toolingFor(OWN_ENGINE, s.engines).cost + B.factory.toolingCost + 12000)) {
+    s = act(s, 'saveEngine', { engine: OWN_ENGINE });
+    const base = s.models[0].design;
+    const design = cleanDesign({ ...base, id: null, name: 'Finch S', parts: { ...base.parts, powertrain: 'own' }, ownEngine: s.engines[0] });
+    const stats = carStats(design, s.level);
+    s = act(s, 'launchModel', { design, price: suggestPrice(s, stats.ratings, stats.numbers.cost, lineCapacity(line) * B.weeksPerMonth).best });
+    return act(s, 'setLineModel', { line: line.id, model: s.models[s.models.length - 1].id });
+  }
+  return s;
+}
+
+// Plays on from the end of Level 1. Returns when the three Level 2 goals that can be met today
+// (cars built on the line, an engine of the player's own, Reputation) are done.
+// STAND-IN: the fourth goal needs a review score, and reviews are not built yet. Once the other
+// three are done this function sets the review stat through the debug action, exactly as the
+// test tools would, so that the level-up itself is exercised. This is not a review system.
+export function playLevel2(seed = 1, maxWeeks = 900) {
+  let s = playLevel1('sensible', seed).state;
+  const start = s.week;
+  const cash = [];
+  let lowest = s.cash; let valid = true;
+  const real = goalsForLevel(2).filter((g) => g.id !== 'review_7');
+  let goalsMetWeek = null; let lineWeek = null;
+  while (s.level < 3 && s.week < maxWeeks) {
+    s = factoryPlayer(s);
+    s = act(s, 'tick');
+    if (s.report) s = act(s, 'closeReport');
+    if (lineWeek === null && s.factory.lines.length) lineWeek = s.week;
+    lowest = Math.min(lowest, s.cash);
+    if (s.week % B.weeksPerYear === 0) cash.push(s.cash);
+    if (goalsMetWeek === null && real.every((g) => g.id in s.goalsDone)) {
+      goalsMetWeek = s.week;
+      s = act(s, 'debugSetStat', { key: 'bestReview', value: B.goalReviewScore2 }); // STAND-IN for the missing review system
+    }
+    void valid;
+  }
+  return { seed, start, weeks: s.week, goalsMetWeek, lineWeek, reached: s.level >= 3, lowest, cash: s.cash, cashByYear: cash, state: s,
+    goalWeeks: s.goalsDone, reputation: overallReputation(s), built: s.stats.carsBuiltOnLine, sold: s.stats.carsSold };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const kind of ['sensible', 'careless']) {
     const runs = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playLevel1(kind, seed));
@@ -70,4 +166,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const s = runs[0].state;
     console.log(`  seed 1 ends with: tools ${s.garage.tools}, helper ${s.garage.helper}, awareness ${Math.round(Object.values(s.meters.awareness.portside).reduce((a, b) => a + b, 0) / 8)}, goals ${Object.keys(s.goalsDone).join(' ')}`);
   }
+  const runs2 = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => playLevel2(seed));
+  const met = runs2.map((r) => r.goalsMetWeek);
+  console.log(`\nfactory: the three Level 2 goals that exist are met at week ${met.join(', ')}  (average ${Math.round(met.reduce((a, b) => a + b, 0) / met.length)})`);
+  console.log('  (the review goal is a stand-in: the bot sets the review stat once the other three are done)');
+  console.log(`  lowest cash in any run: ${Math.min(...runs2.map((r) => r.lowest))}, cars built on the line: ${runs2.map((r) => r.built).join(', ')}`);
+  const r = runs2[0];
+  console.log(`  seed 1: line set up in week ${r.lineWeek}; goals done in week: line_100 ${r.goalWeeks.line_100}, own_engine ${r.goalWeeks.own_engine}, reputation_40 ${r.goalWeeks.reputation_40}`);
+  console.log(`  seed 1 cash at each year end: ${r.cashByYear.join(' ')}`);
+  const l = r.state.factory.lines[0];
+  console.log(`  seed 1 line at the end: levels ${l.stations.map((x) => x.level).join('')}, workers ${l.stations.map((x) => x.workers).join('')}, training ${l.training}, target ${l.target}, bottleneck ${STATIONS[bottleneck(l).index]}`);
 }

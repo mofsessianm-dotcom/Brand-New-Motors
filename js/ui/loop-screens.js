@@ -28,7 +28,7 @@ export function createMoney({ store }) {
   const render = (mode) => {
     const s = store.get();
     const rows = mode === 'weeks'
-      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: w.parts + w.fixed + w.marketing + (w.other || 0), built: w.built }))
+      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: w.parts + w.fixed + w.marketing + (w.other || 0) + (w.warranty || 0), built: w.built }))
       : s.ledger.months.slice(-12).map((m) => ({ label: t('money.monthLabel', { year: Math.floor(m.m / 12) + 1, month: (m.m % 12) + 1 }), income: m.income, costs: m.costs, built: m.built }));
     for (const r of rows) r.profit = r.income - r.costs;
     if (!rows.length) return h('p.hint', { text: M.empty });
@@ -46,7 +46,7 @@ export function createMoney({ store }) {
   const el = h('div.screen.money', null, head('money', 'money'),
     h('div.stat-grid.money-tiles', null,
       statTile({ label: M.cash, value: formatMoney(s.cash), iconName: 'cash' }),
-      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0)) : formatMoney(0) }),
+      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0) - (last.warranty || 0)) : formatMoney(0) }),
       statTile({ label: M.thisMonth, value: month ? formatMoney(month.income - month.costs) : formatMoney(0) })),
     tabs({ className: 'panel money-tabs', items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }] }),
     h('p.hint', { text: t('money.rentNote', { rent: formatMoney(B.garage.rent) }) }));

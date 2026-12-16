@@ -4,7 +4,7 @@ import { STRINGS, t } from '../data/strings.js';
 import { brandHexes } from '../sim/state.js';
 import { carStats } from '../sim/car.js';
 import { verdicts, suggestPrice } from '../sim/market.js';
-import { priceLimits, garageCapacity, modelsOnSale, modelsMax } from '../sim/reduce.js';
+import { priceLimits, buildCapacityPerMonth, modelsOnSale, modelsMax } from '../sim/reduce.js';
 import { formatMoney } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
@@ -33,7 +33,7 @@ export function createPricing({ store, target, onDone }) {
   const stats = carStats(design, state().level);
   const cost = stats.numbers.cost;
   const limits = priceLimits(cost);
-  const capMonth = () => garageCapacity(state()) * B.weeksPerMonth;
+  const capMonth = () => buildCapacityPerMonth(state(), target.modelId || null);
   const suggestion = () => suggestPrice(state(), stats.ratings, cost, capMonth());
   let price = model() ? model().price : suggestion().best;
 

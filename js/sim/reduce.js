@@ -15,6 +15,7 @@ import { runWeek, garageCapacity } from './week.js';
 import { verdicts, suggestPrice } from './market.js';
 import { emptyYear } from './state.js';
 import { cleanEngine, toolingFor } from './engine.js';
+import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -171,7 +172,8 @@ function launchModel(state, designIn, priceIn) {
     const keen = verdicts(state, stats.ratings, price).sort((a, b) => b.appeal - a.appeal)[0];
     queue.push(keen.buyer.id);
   }
-  const model = { id, name, design: { ...design, name }, price, onSale: true, launchedWeek: state.week, sold: 0, revenue: 0, queue, lastBuiltWeek: state.week };
+  // hiddenFaults: the share of cars with a fault the design itself causes. The test track will set it; until then it is 0.
+  const model = { id, name, design: { ...design, name }, price, onSale: true, launchedWeek: state.week, sold: 0, revenue: 0, queue, lastBuiltWeek: state.week, hiddenFaults: 0 };
   return addNews({ ...state, modelSeq: id, models: [...state.models, model] }, 'good', 'launch', { model: name });
 }
 
@@ -198,6 +200,12 @@ function nextGuide(s) {
 }
 
 export { garageCapacity, suggestPrice };
+
+// Cars a month that can be built of one model: its line if it is on one, the garage if not.
+export function buildCapacityPerMonth(state, modelId) {
+  const line = modelId == null ? null : lineCapacityOfModel(state, modelId);
+  return (line === null ? garageCapacity(state) : line) * B.weeksPerMonth;
+}
 
 export function reduce(state, action) {
   let s = state;
@@ -261,6 +269,36 @@ export function reduce(state, action) {
     case 'setOnSale':
       if (action.onSale && modelsOnSale(state) >= modelsMax()) return state;
       s = patchModel(state, action.id, (m) => (m.onSale === !!action.onSale ? m : { ...m, onSale: !!action.onSale, queue: action.onSale ? m.queue : [] }));
+      if (s === state) return state;
+      if (!action.onSale) s = clearModel(s, action.id, addNews);
+      break;
+    // ---------- The factory ----------
+    case 'buyLine':
+      s = buyLine(state, addNews);
+      if (s === state) return state;
+      break;
+    case 'setLineModel':
+      s = setLineModel(state, action.line, action.model, addNews);
+      if (s === state) return state;
+      break;
+    case 'setLineTarget':
+      s = setLineTarget(state, action.line, Number(action.target));
+      if (s === state) return state;
+      break;
+    case 'changeStation':
+      s = changeStation(state, action.line, action.station, action.what, addNews);
+      if (s === state) return state;
+      break;
+    case 'trainLine':
+      s = trainLine(state, action.line);
+      if (s === state) return state;
+      break;
+    case 'orderParts':
+      s = orderParts(state, action.line, action.slot == null ? null : action.slot, Number(action.count));
+      if (s === state) return state;
+      break;
+    case 'setAutoReorder':
+      s = setAutoReorder(state, action.line, action.on);
       if (s === state) return state;
       break;
     case 'buyUpgrade': {

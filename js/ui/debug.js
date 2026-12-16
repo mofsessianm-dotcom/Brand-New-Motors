@@ -5,6 +5,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { SCREENS } from '../data/screens.js';
 import { STRINGS } from '../data/strings.js';
 import { validateState } from '../sim/state.js';
+import { newDesign } from '../sim/car.js';
 import * as save from '../core/save.js';
 import * as platform from '../platform/platform.js';
 import { frameStats } from '../core/clock.js';
@@ -15,7 +16,7 @@ import { button, dialog, tabs, toast, closeAllDialogs, clearToasts, dialogCount 
 import { getLayout } from './layout.js';
 
 export function installDebug(game) {
-  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner, getPricing, openPricing, getWorkshop } = game;
+  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner, getPricing, openPricing, getWorkshop, getFactory } = game;
 
   const api = {
     state: () => store.get(),
@@ -31,6 +32,25 @@ export function installDebug(game) {
     designer: () => (getDesigner() ? getDesigner().debug : null),
     pricing: () => (getPricing() ? getPricing().debug : null),
     workshop: () => (getWorkshop() ? getWorkshop().debug : null),
+    factory: () => (getFactory() ? getFactory().debug : null),
+    // Jumps to a running factory: Level 2, money, a car on sale, a line building it, a few weeks in.
+    factoryReady(weeks = 6) {
+      if (store.get().level < 2) api.setLevel(2);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().cash < 150000) api.addCash(150000);
+      if (!store.get().models.length) {
+        if (!store.get().designs.length) api.dispatch({ type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
+        api.dispatch({ type: 'launchModel', design: store.get().designs[0], price: 8000 });
+      }
+      if (!store.get().factory.lines.length) api.dispatch({ type: 'buyLine' });
+      const line = store.get().factory.lines[0];
+      if (line.modelId === null) api.dispatch({ type: 'setLineModel', line: line.id, model: store.get().models[0].id });
+      api.skipWeeks(weeks);
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      return store.get().factory.lines[0];
+    },
+    factoryTab(id) { api.goto('factory'); return getFactory().debug.setTab(id); },
     workshopTab(id) { api.goto('engines'); return getWorkshop().debug.setTab(id); },
     openPricing: (target) => openPricing(target),
     dispatch: (action) => { store.dispatch(action); return true; },

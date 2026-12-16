@@ -75,6 +75,7 @@ export const BALANCE = {
     thumbs: [0.12, 0.38, 0.64],
     suggestKeep: 0.88,       // the suggested range keeps at least this share of the best monthly profit
     priceStep: 50, priceMaxShare: 3.2,
+    factoryPull: 3,          // once the brand has a factory, this many times more buyers come looking
   },
 
   // Level 1: hand-building in the garage
@@ -118,6 +119,46 @@ export const BALANCE = {
     motorTorque: 2.6, motorWeightBase: 45, motorWeightPerKw: 0.35, batteryWeightPerKwh: 6.2, kwhPerKm: 0.16,
     cellCostPerKwh: 140, motorCostPerKw: 9, chargerCostPerKw: 6, electricTooling: 30000, electricToolingPerKw: 60,
     hybridKwPerKwh: 6, hybridThirstCut: 0.035, hybridToolingExtra: 9000,
+  },
+
+  // The factory (Level 2). Capacities are cars a week.
+  factory: {
+    unlockLevel: 2, linesMax: 3, extraLinesLevel: 4,
+    lineCost: [30000, 400000, 900000],   // setting up the first, second and third line
+    leasePerLine: 250,                   // a week
+    levelMax: 5,
+    levelCapacity: [3, 5, 8, 11, 15],    // what a station's machines can handle at levels 1 to 5
+    upgradeCost: [8000, 20000, 50000, 120000], // to reach levels 2 to 5
+    perWorker: 3,                        // cars a week one worker can handle
+    workersMax: 5, hireCost: 600,
+    wage: 300, wageStep: 0.5,            // a week, at a level 1 station; each station level adds this share (better machines need skilled hands)
+    robotCost: 60000, robotUpkeep: 250, robotBoost: 1.4, // upkeep is a week per station level; // robots run a station this much faster than its machines' rating
+    trainingMax: 3, trainingCost: [5000, 12000, 30000],
+    // Quality. Each of the four build stations adds faults; inspection catches a share of them.
+    faultWorker: 0.04, faultRobot: 0.01,
+    trainingCut: [0, 0.25, 0.45, 0.6],   // share of worker faults removed by training levels 0 to 3
+    inspectionCatch: [0.3, 0.5, 0.65, 0.78, 0.88], inspectionRobotBonus: 0.06,
+    // Switching a line to another model
+    toolingCost: 6000, toolingWeeks: 2, setupWeeks: 1, partsReturnShare: 0.5,
+    // Targets, stock and orders
+    targetStart: 2, targetMax: 21,
+    yardFree: 4, yardMax: 60, storageCost: 60, // cars stored free, the most the yard holds, cost per extra car a week
+    backlogMax: 40, backlogWeeks: 4, lostOrderReputation: 0.15,
+    clearanceShare: 0.7,                 // stock of a model taken off sale is sold to a trader at this share of its cost
+    // Parts
+    reorderWeeks: 1.5,                   // auto-reorder keeps this many weeks of parts on hand and on the way
+    creditCars: 3,                       // with an empty till, the supplier still sends parts on account for this many waiting buyers
+    // Sales from stock
+    // A factory sells far more cars than a garage, so each sale moves Reputation less than a hand-built one,
+    // but its cars are seen all over town, so every buyer group hears a share of it.
+    reputationPerSale: 0.028, reputationSpread: 0.3, prestigePerSale: 0.005,
+    awarenessPerSale: 0.2,               // a hand-built sale spreads the word by 0.6
+    // Warranty
+    warrantyMonths: 6,                   // a faulty car's claim lands some time in the next few months
+    claimCostShare: 0.14,                // repair bill as a share of the car's build cost
+    claimReputation: 0.15,               // Reputation lost with every buyer group per claim
+    cleanNewsEveryMonths: 6,
+    qualityTipAt: 0.06,                  // the weekly report suggests better quality above this defect rate
   },
 
   // News feed

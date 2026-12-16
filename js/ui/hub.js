@@ -13,6 +13,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { brandHexes } from '../sim/state.js';
 import { garageCapacity, upgradeInfo } from '../sim/reduce.js';
 import { renderCar } from './car.js';
+import { lineOfModel, finishedOf, backlogOf } from '../sim/factory.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -28,6 +29,9 @@ export function newsText(item) {
   if (params.a && STRINGS.focus[params.a]) params.aName = STRINGS.focus[params.a].name;
   if (params.b && STRINGS.focus[params.b]) params.bName = STRINGS.focus[params.b].name;
   if (typeof params.cost === 'number') params.cost = formatMoney(params.cost);
+  if (typeof params.cash === 'number') params.cash = formatMoney(params.cash);
+  if (params.station && STRINGS.factory.stations[params.station]) params.stationName = STRINGS.factory.stations[params.station];
+  if (params.slot && STRINGS.slots[params.slot]) params.slotName = STRINGS.slots[params.slot].toLowerCase();
   return t(`news.${item.key}`, params);
 }
 
@@ -111,7 +115,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
         h('span.shelf-art', { html: renderCar(m.design, { colours: brandHexes(s), logo: s.brand.logo, fit: true, ground: false }) }),
         h('span.shelf-main', null, h('strong.shelf-name', { text: m.name }),
           h('span.shelf-sub', { text: `${formatMoney(m.price)} · ${t('showroom.sold', { count: m.sold })}` }),
-          h('span.shelf-sub', { text: m.onSale ? t('showroom.waiting', { count: m.queue.length }) : R.offSale })),
+          h('span.shelf-sub', { text: !m.onSale ? R.offSale : lineOfModel(s, m.id) ? t('showroom.lineStock', { stock: finishedOf(s, m.id), waiting: backlogOf(s, m.id) }) : t('showroom.waiting', { count: m.queue.length }) })),
         icon('next'));
       b.addEventListener('click', () => { play('ui_tap'); onOpenModel(m.id); });
       carsList.append(b);
@@ -179,7 +183,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
     const goalsKey = `${s.level}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
-    const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}`;
+    const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}`;
     if (carsKey !== lastCars) { lastCars = carsKey; renderCars(s); }
     drawScene();
   }

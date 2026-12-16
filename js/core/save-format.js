@@ -1,6 +1,7 @@
 // How saves are wrapped, versioned and migrated. Pure: no storage and no DOM, so tests can run it.
 import { GAME_VERSION, validateState } from '../sim/state.js';
 import { newMeters } from '../sim/meters.js';
+import { newFactory } from '../sim/factory.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -45,6 +46,8 @@ export const GAME_MIGRATIONS = {
   }),
   // Version 5 adds in-house engines and the brand's tech level.
   4: (d) => ({ ...d, engines: [], engineSeq: 0, tech: 1 }),
+  // Version 6 adds the factory, and a place on every model for faults the test track will find.
+  5: (d) => ({ ...d, factory: newFactory(), models: (d.models || []).map((m) => ({ hiddenFaults: 0, ...m })) }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

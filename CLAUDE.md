@@ -113,44 +113,73 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: session 5 (Car Designer, Level 1 loop, Engine Workshop).
+Last updated: end of session 5. The factory phase was started by a helper session that ran out of usage partway through. Its work is committed as it stood, checked as described below, but not finished.
 
-Built and checked:
-- Foundation: platform module, responsive layout, screen manager, top bar, saving through Bridge storage (save version 5, migrations from 1), audio manager, interface kit, settings, debug tools.
-- Brand Studio and `renderLogo`.
-- Car Designer: `renderCar`, nine body types, styling, 61 parts from five suppliers, the stats model with reasons and fit warnings, saved designs with duplicate and compare.
-- Level 1 loop: eight buyer groups, the appeal model, pricing with verdict cards, hand-building to order, garage upgrades, flyers, the books and Money screen, Market and Marketing screens, the showroom shelf, year-end report (ad break after it from Year 2), first-sale and level-up moments, a basic guided first build.
-- Engine Workshop (Level 2): engine model, drawn engine, dyno with curve and rev counter, coach, tooling and families, make or buy, in-house engines in cars, Prestige.
-- `npm test` (37 tests, including bots that play Level 1), `node tools/browser-check.mjs` (91 checks in a real browser), `node tools/screenshots.mjs` (every screen at 15 sizes, normal and `LARGE=1`).
-- `node tests/bot.js` prints how a sensible and a careless player get through Level 1.
+### Phases
 
-Rules that came out of the build:
-- Every logo is drawn by `renderLogo`, every car by `renderCar`, every engine by `renderEngine`. Never draw one another way.
-- New screens are added to `VIEWS` in `tools/screenshots.mjs` and must pass at every size, in normal and large text.
-- After changing anything under `assets/`, run `npm run assets`.
-- After changing a number in `js/data/balance.js` that touches Level 1, run `node tests/bot.js`. The sensible bot should reach Level 2 around week 60 and the careless one must never run out of cash.
+| Phase | State |
+| --- | --- |
+| Project setup, Playgama rules, design revisions 1 to 3 | Built |
+| Foundation (platform, layout, saving, audio, kit, settings, debug tools) | Built |
+| Brand Studio and `renderLogo` | Built |
+| Car Designer, `renderCar`, parts catalogue, car stats model | Built |
+| Level 1 loop (buyers, pricing, hand-building, sales, money, flyers, year-end report, guide) | Built. The guided first build is basic. |
+| Engine Workshop | Built. Hybrid and electric units can be designed but not fitted to cars. The tech level is fixed at 1. |
+| Factory (Level 2) | Partly built. See below. |
+| Test Track, prototypes, hidden faults, launch reveal, reviews, press clippings | Not built |
+| Overdraft and rescue deals, rewarded ad | Not built. Until then the landlord waits for rent when the till is empty, so cash cannot go below zero. |
+| Suppliers with contracts and delivery, research, staff, rivals, regions after Portside, marketing beyond flyers, Levels 3 to 5 features | Not built |
 
-Next:
-- Level 2 proper: the factory, suppliers with contracts and delivery times, reviews and the test track, research (which raises the tech level).
-- The overdraft and rescue deals, the rewarded ad, and polishing the guided first build.
+### Factory: what exists and what does not
 
-Playgama uploads:
-- `brand-new-motors-0.1.0` (archive id `cmxpj8mpe15x5op0hmo5ltd80`): draft for the QA tool only. Build check passed.
-- `brand-new-motors-0.2.0` (archive id `cmxpmn1191efcop0ht2lzmshe`): draft for the QA tool only. Adds the Car Designer, the Level 1 loop and the Engine Workshop.
+Exists (written by the helper; the numbers below were measured by the main session):
+- `js/sim/factory.js`: five stations with levels, workers or robots, training, a weekly target, the bottleneck rule, parts stock with auto-reorder, finished-car stock, an order backlog, defects, warranty spread over the following months, up to three lines, and a weekly suggestion.
+- `js/ui/factory.js` and `js/ui/scene-factory.js`: the Factory screen with Line, Parts, Stock and Report tabs, and a factory scene with cars drawn by `renderCar`, workers, the slowest station highlighted and a sign with the brand badge.
+- Save version 6, with a migration from version 5.
+- A factory bot in `tests/bot.js`.
 
-Known bugs:
-- None known.
+Not finished, or not checked:
+- No factory tests were added to `tests/run.js`. The suite is still the 37 tests from before. The tests the owner asked for (bottleneck, upgrades raising output, parts running out, auto-reorder, defects, robots, switching model, storage cost, lost buyers, warranty) do not exist yet.
+- No factory checks were added to `tools/browser-check.mjs`.
+- Frame time on the factory screen has not been measured. Whether the scene animates smoothly, and whether a queue visibly builds behind the slowest station, has not been checked by anyone.
+- Switching model (tooling and downtime), line stops when a part runs out, storage costs, lost buyers, warranty news and the second and third lines exist in code but have not been checked by a test or by eye.
+- `docs/DESIGN.md` (FACTORY section) and `docs/ASSETS.md` were not updated for the factory.
+- Balance: in the factory bot's seed 1, cash grows from about 37,000 at the end of Year 1 to about 3.4 million at the end of Year 5. Money is far too easy once the line runs. The lowest cash in any factory bot run is 169, which is too tight early on.
 
-Unfinished or faked:
-- Level 2 can be reached, but most of what it promises is not built: Factory and Research are placeholder screens. What works at Level 2 is the three extra body types, the Level 2 parts, 4x speed and the Engine Workshop. Cars are still hand-built at Level 2.
-- Hybrid and electric units can be designed (from Levels 3 and 4) but cannot be fitted to cars.
-- The tech level is a fixed 1. Nothing raises it yet.
-- There is no overdraft or rescue deal. Cash cannot go below zero at Level 1 because the landlord waits for rent. This is a stand-in.
-- Reputation only moves with sales (and Prestige). Reviews, defects and ads that overclaim do not exist yet.
-- The guided first build is basic: one line from the mechanic and a highlighted target per step.
-- Supplier names are shown on parts, but there are no supplier relationships, contracts or delivery times.
-- No audio or art files have been supplied. All art is the first code-drawn version, and the game is silent. The dyno says so when it runs silent.
+Known bug:
+- At 800x450 the factory suggestion line runs off the bottom of the screen on the Line, Parts, Stock, Report and Lines views. Every other size passes.
+
+### Stand-in for the review-score goal
+
+Level 2 has four goals. One of them, "launch a car that scores 7 out of 10 or better", needs reviews, which are not built. The factory bot in `tests/bot.js` meets the other three goals for real, then sets the review stat itself with the existing `debugSetStat` action so it can reach Level 3. A real player cannot reach Level 3 until the review system exists.
+
+### Where hidden faults plug in
+
+Every model on sale has a `hiddenFaults` number: the share of cars with a fault the design itself causes, from 0 to 1. It is created as 0 in `launchModel` in `js/sim/reduce.js`. The factory adds it to the line's defect rate (`js/sim/factory.js`, where each line's capacity and defect rate are worked out, and again where finished cars are counted as good or faulty), so faulty cars flow into the warranty bills. The Test Track phase should set `hiddenFaults` when a model launches with faults still undiscovered.
+
+### Last measured results (end of session 5)
+
+- `npm test`: 37 tests, 37 pass, 0 fail.
+- `node tools/browser-check.mjs`: 91 of 91 checks pass.
+- `node tools/screenshots.mjs`: eight factory views at 15 sizes: 115 screenshots, 5 problems (the 800x450 bug above). Four existing screens (hub, designer, pricing, workshop) at 15 sizes: 60 screenshots, 0 problems. Large text was not re-checked for the factory.
+- `node tests/bot.js`: Level 1 sensible bot reaches Level 2 at week 60 on average (40 to 77 over eight seeds). The careless bot averages week 142 and never goes below 3,680 cash. The factory bot meets the three real Level 2 goals at week 346 on average (273 to 391).
+
+### Playgama uploads
+
+- `brand-new-motors-0.1.0` (archive `cmxpj8mpe15x5op0hmo5ltd80`): foundation and Brand Studio. Build check passed.
+- `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed. QA link: https://developer.playgama.com/qa-tool/cmxpmn1191efcop0ht2lzmshe (ask the Playgama connection for a fresh link rather than reusing this one).
+- Nothing with the factory has been uploaded.
+
+### Still true from earlier sessions
+
+- No audio or art files have been supplied. All art is the first code-drawn version and the game is silent.
 - No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
 - Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
-- Invented names (brand names, name parts, five suppliers) were checked against the list of real car makers by a test, not searched one by one against all real companies.
-- The Playgama requirements were re-read in full in session 4. In session 5 only the self-check page was re-read (unchanged).
+- Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies.
+- The project has no GitHub repository yet, so nothing has been pushed. The owner needs to create a private repository called `brand-new-motors`.
+
+### Next session, in order
+
+1. Push to GitHub once the repository exists.
+2. Finish the factory: its tests, its browser checks, the 800x450 bug, large-text check, frame time, DESIGN.md and ASSETS.md, and the money balance.
+3. Then the Test Track and review system (the owner's prompt for it is in the session 5 conversation; it was never started).
