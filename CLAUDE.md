@@ -134,6 +134,9 @@ Next:
 - The guided first build: Car Designer, the local parts shop, pricing and the first sale (FIRST TWO MINUTES in the design). Until it exists, the first sale can only be faked with the test tools.
 - The rewarded ad, and calling `adBreak` at the three agreed pauses once those moments exist.
 
+Playgama uploads:
+- `brand-new-motors-0.1.0` (archive id `cmxpj8mpe15x5op0hmo5ltd80`): draft for the QA tool only. Automatic build check passed, Bridge 2.5.3 found. Uploading from this cloud environment works.
+
 Known bugs:
 - None known.
 
