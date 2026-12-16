@@ -1,6 +1,6 @@
 # DESIGN
 
-Revision 2. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
+Revision 3. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements, and updated in session 3 with the answers to questions S1 to S12. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
 
 ## GAME
 
@@ -28,6 +28,8 @@ It earns from ads only. There are no purchases, leaderboards, multiplayer or sig
 Interstitial ads are requested at three natural pauses: when the year-end report closes, after a level-up celebration closes, and after a launch review closes. They are never requested during the guided first build or in the middle of designing. The Bridge decides how often an ad actually shows, and the game adds no timers of its own.
 
 There is one rewarded offer, an investor grant on the year-end report. Its button says that an ad will play and what the reward is. It is hidden where rewarded ads are not supported, the player can always decline it, and it pays out only when the ad is watched to the end.
+
+An interstitial never directly follows a rewarded ad. On a year-end report where the player has just watched the rewarded ad, no interstitial is requested when the report closes.
 
 Time, input and sound stop during every full-screen ad and resume where they were.
 
@@ -81,11 +83,11 @@ A dyno test shows a power curve and plays a recorded engine loop for that engine
 
 A brand has a name, a slogan, a logo built in a layered logo maker, two brand colours, and two focus areas chosen from: Speed, Safety, Eco, Luxury, Tough, Value, Style, Reliability. Portside is always the home region.
 
-The game never asks for any of this before play. It opens with a randomly generated brand name and badge already in place, with the two brand colours taken from that badge. An edit button on the garage sign renames the brand or rerolls the badge at any time. After the first sale the mechanic invites the player into the Brand Studio to choose two focus areas, a slogan, colours and a proper logo. Doing so is a Level 1 goal.
+The game never asks for any of this before play. It opens with a randomly generated brand name and badge already in place, with the two brand colours taken from that badge. An edit button on the garage sign renames the brand or rerolls the badge. After the first sale the mechanic invites the player into the Brand Studio to choose two focus areas, a slogan, colours and a proper logo. Doing so is a Level 1 goal.
 
 Colours come from a curated palette of about 24, dark ones included. The first brand colour is the interface accent. For the interface only, it is brightened automatically when its contrast against the background is too low. Cars, the logo and the factory always show the true colour.
 
-Logo, colours and slogan are free to change during Level 1, and cost cash and a little Awareness afterwards.
+Renaming, rerolling the badge and editing the logo, colours or slogan are all free during Level 1. From Level 2 the edit button on the garage sign opens the Brand Studio, and any of those changes costs the same rebrand fee and a small Awareness loss.
 
 Focus areas give no bonus until chosen. Once chosen, each one makes matching research cheaper and matching buyers keener. One focus area can be swapped at most once per game year, for cash and half the Identity score.
 
@@ -102,7 +104,7 @@ Ratings describe a car. Focus areas describe a brand promise. The link is shown 
 | Reliability | Reliability | 10% off Engines and 10% off Manufacturing |
 | Value | Price compared with similar cars | 20% off Manufacturing |
 
-Typed text (brand name, slogan, model names, engine names) is free typing with block lists for rude words and real car makers. A blocked entry gets a friendly message and a suggested alternative. Names are limited to 16 characters. Nothing typed is ever shared with other players.
+Typed text (brand name, slogan, model names, engine names) is free typing with block lists for rude words and real car makers. A blocked entry gets a friendly message and a suggested alternative. Brand, model and engine names are limited to 16 characters. Slogans can be up to 40. Nothing typed is ever shared with other players.
 
 ## BRAND METERS
 
@@ -110,11 +112,11 @@ The player sees three brand meters:
 
 - Awareness: how many people know the brand. Simulated per buyer group and region.
 - Reputation: what they think of it. Simulated per buyer group only. Loyalty is part of Reputation, not a separate number. Prestige is a named Reputation bonus earned by in-house parts, not a meter.
-- Identity: how clearly the brand stands for its focus areas. Building cars that fit the focus grows Identity, which strengthens Reputation. Cars that contradict it confuse fans and lower it.
+- Identity: how clearly the brand stands for its focus areas. Building cars that fit the focus grows Identity. Cars that contradict it confuse fans and lower it. The higher the Identity, the faster Reputation grows with buyer groups that care about the brand's focus areas.
 
 Awareness and Reputation each show one overall number, with a breakdown by buyer group.
 
-Hype exists only on an upcoming model's launch card. Brand value is one money figure on the Money screen, used for the loan size, share buy-back prices and the Brand Rankings.
+Hype exists only on an upcoming model's launch card. It boosts the new model's sales for about its first 12 weeks, fading week by week, and a share of it turns into lasting Awareness. Brand value is one money figure on the Money screen, used for the loan size, share buy-back prices and the Brand Rankings.
 
 ## BUYERS, REGIONS, RIVALS
 
@@ -129,7 +131,7 @@ Four invented regions open one at a time, never two at once:
 
 Six invented rival brands with distinct personalities launch cars over time. Before Level 3 they are visible but harmless: they appear in the yearly Brand Rankings and the news feed, and sell only in regions the player has not entered. Until then, Portside buyers compare the player's cars with a used-car baseline. At Level 3 an event announces that the big brands have noticed the player. From then on rivals sell in Portside and Highlands, compete directly, and react to the player's prices.
 
-Weekly sales of each model come from how well its ratings fit each group, price fit, Awareness, Reputation, the launch hype it built before going on sale, dealer coverage, and how it compares with rival cars or the used-car baseline.
+Weekly sales of each model come from how well its ratings fit each group, price fit, Awareness, Reputation, launch hype during about its first 12 weeks, dealer coverage, and how it compares with rival cars or the used-car baseline.
 
 ## FACTORY
 
@@ -164,7 +166,11 @@ Going broke: when cash drops below zero, an event pauses the game and explains a
 - An investor takes 10% of profits. This can happen up to three times, 30% in total. Shares can be bought back at any time for a price based on brand value.
 - Sell equipment.
 - Reload the last yearly snapshot, if one exists.
-- Back to the garage. This one is always available when no other rescue is. The bank takes the factory and clears the debt. The player keeps the brand, logo, designs, research, museum and most Reputation, and restarts hand-building with a small grant.
+- Back to the garage. This one is always available when no other rescue is. The bank takes the factory and clears the debt, and the player restarts hand-building with a small grant.
+  - Kept: the brand, logo, brand level, unlocked regions, research, designs, the museum and most Reputation.
+  - The factory is gone and can be leased again at a discount.
+  - Dealerships are mothballed. They cost nothing while closed and reopen for half their original price.
+  - Weekly fixed costs after the reset are low enough that the player cannot slide straight back into the red.
 
 There is no game over screen.
 
@@ -191,7 +197,7 @@ Every level mixes volume goals with goals that speed cannot rush.
 
 Reaching Level 5 is the win. It triggers the Legend ceremony, a short ending that tells the brand's story from its real history (first car, best review, biggest seller, awards), then offers to keep playing with endless challenges.
 
-Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, that is roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
+Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Week 60 for Level 2 is roughly 10 minutes of real time, because Level 1 is different from later levels: a new player is paused more than half the time (guided build, Brand Studio) and plays mostly at 1x. From Level 2 on, assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, the targets are roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
 
 Features named above but not yet described (events, test track, dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
 
@@ -203,7 +209,7 @@ There is no start screen and no setup step. The game opens directly in the garag
 
 All saving goes through the Bridge storage module and nothing else. The save lives in a few versioned keys, read in one call at startup before the first frame of gameplay, with a migration path for older versions. Missing or unreadable data is treated as a new player.
 
-The game writes only at meaningful moments: a car launch, a one-off purchase or upgrade, a level-up, a completed goal, a settings change, each year end, before any ad, and when the page is hidden. It never saves on every tick or every action. Routine weekly orders and hand-building a car do not trigger a write on their own.
+The game writes only at meaningful moments: a car launch, a one-off purchase or upgrade, a level-up, a completed goal, a settings change, each year end, before any ad, and when the page is hidden. It never saves on every tick or every action. Routine weekly orders and hand-building a car do not trigger a write on their own. Instead, a background save runs at most once a minute while time is running and something has changed.
 
 One yearly snapshot is kept inside the save for the rescue option.
 
@@ -211,7 +217,7 @@ The save stays compact: designs are stored as their settings, and old history is
 
 ## SOUND
 
-The game has music and sound effects, and every sound is a recorded or produced audio file supplied by the owner. A sound slot with no file yet stays silent. A mute button sits in the top bar from the first build.
+The game has music and sound effects, and every sound is a recorded or produced audio file supplied by the owner, as MP3 with OGG optional alongside. Music and engine loops play through decoded audio buffers so loops have no gap. Every slot is wired from the first build, so a file dropped into the right folder plays without code changes. A slot with no file yet stays silent, which is fine during development: building never waits for audio, but nothing goes to moderation until every sound required so far exists. A mute button sits in the top bar from the first build.
 
 One volume controller owns the master volume. The game is audible only when none of these applies: the player's mute, the platform's mute, a platform pause, an open ad, a hidden page.
 
@@ -219,6 +225,14 @@ One volume controller owns the master volume. The game is audible only when none
 
 Bold flat vector art with thick dark outlines and soft highlights. A deep navy and charcoal interface with the player's own brand colour as the accent. One consistent icon set, never emoji. A confident, slightly cheeky voice, short sentences, and no jargon without a tooltip.
 
-Cars, logos, the engine drawing and charts are always drawn in code, because the player designs them. Everything else (interface frames and buttons, icons, backgrounds, characters, factory scenery) sits behind named art slots listed in `docs/ASSETS.md`: a first version is drawn in code, and a supplied file replaces it whenever one exists.
+Cars, logos, the engine drawing and charts are always drawn in code, because the player designs them. Everything else (interface frames and buttons, icons, backgrounds, characters, factory scenery) sits behind named art slots listed in `docs/ASSETS.md`: a first version is drawn in code, and a supplied file replaces it whenever one exists. Files are SVG where possible, with WebP or PNG accepted. Art files never contain words, so translation stays cheap. The game is not submitted until the owner has replaced or refined the art the player sees most, which `docs/ASSETS.md` marks as required.
 
 The game fills the window at every size, shape and orientation, with no bars. Each screen has a wide arrangement and a tall arrangement. Every editor is built as tabs or steps with about eight controls in view at most, and text is never shrunk to fit.
+
+## LATER
+
+Not in the first release. Each of these opens more partner platforms.
+
+- A Russian translation.
+- A brand-value leaderboard.
+- A share button.

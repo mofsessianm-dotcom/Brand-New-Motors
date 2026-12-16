@@ -6,6 +6,7 @@
   "description": "Car-brand tycoon browser game. No dependencies, no build step.",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "bridge": "node tools/update-bridge.mjs"
   }
 }

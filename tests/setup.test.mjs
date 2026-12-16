@@ -12,7 +12,7 @@ const read = (p) => readFileSync(path(p), 'utf8');
 
 test('project skeleton exists', () => {
   for (const p of ['index.html', 'CLAUDE.md', 'README.md', 'docs/DESIGN.md', 'docs/QUESTIONS.md', 'docs/ASSETS.md',
-    'js/sim', 'js/ui', 'js/data/strings.js', 'css', 'assets/fonts', 'assets/audio', 'assets/art']) {
+    'playgama-bridge.js', 'tools/bridge-version.txt', 'js/sim', 'js/ui', 'js/data/strings.js', 'css', 'assets/fonts', 'assets/audio', 'assets/art']) {
     assert.ok(existsSync(path(p)), `missing: ${p}`);
   }
 });

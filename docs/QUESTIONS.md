@@ -1,6 +1,6 @@
 # Open design questions
 
-Questions 1 to 27 were raised in session 1 and answered by the owner in session 2. DESIGN.md revision 2 reflects every answer. New questions from session 2 are at the end and are still open. When the owner answers, record the answer under the question and update DESIGN.md in the same session.
+Questions 1 to 27 were raised in session 1 and answered by the owner in session 2. DESIGN.md revision 2 reflects every answer. Questions S1 to S12 were raised in session 2 and answered in session 3. DESIGN.md revision 3 reflects every answer. Nothing is open. When the owner answers, record the answer under the question and update DESIGN.md in the same session.
 
 The owner also changed two things in session 2: the game is named Brand New Motors, and it is built specifically for Playgama, whose Game Requirements outrank the design and these answers.
 
@@ -70,27 +70,49 @@ The owner also changed two things in session 2: the game is named Brand New Moto
 27. **Imperial units.** In imperial the acceleration figure becomes 0-60 mph, which is a slightly different test from 0-100 km/h, not a conversion. Fine to show 0-60 mph as its own number?
     - **Answer (session 2):** Units. Metric by default, with imperial as a setting. Do not read the browser's locale. Imperial shows 0-60 mph as its own number from the same acceleration model, and fuel use in miles per gallon (US gallons).
 
-## E. Session 2: open questions
+## E. Session 2 questions
 
-Raised after reading the Playgama requirements and rewriting the design. Not yet answered.
+Raised after reading the Playgama requirements and rewriting the design. All answered in session 3.
 
 ### Blocking the first build
 
 - **S1. How the Bridge script is included.** Two of the rules pull apart. "Nothing loads from outside the archive" says ship a local copy. "Exactly as its setup page describes" points at Playgama's own recommendation, which is to load the Bridge from Playgama's address so it is always the current version (item 1.1.1). The setup page allows both. Proposal: load the Bridge from Playgama's address as the one written exception, because that is what Playgama recommends. If so, this cloud environment must be allowed to reach `bridge.playgama.com` for testing.
+    - **Answer (session 3):** Bridge script. Use the self-contained option the setup page documents: install the Bridge package from npm and ship its playgama-bridge.js beside index.html, loaded first. That keeps the build self-contained and lets you test here, where the Playgama address is blocked. Add a script that refreshes the copy to the latest stable version, run it before every upload, and tell me if the build check or a moderator ever asks for the CDN version instead.
 - **S2. First audio files.** Item 3.3.1 means a build with empty sound slots cannot be uploaded. The Phase 1 list in docs/ASSETS.md is 2 music tracks, 11 interface sounds, 13 action sounds, 4 celebration sounds and 1 engine loop. When will they arrive, and should the first build wait for them?
+    - **Answer (session 3):** Silence (3.3.1). Agreed. Building does not wait for audio, and empty slots stay silent in development. Nothing goes to moderation until every sound required so far exists. First audio. Do not wait. Build Phase 1 silent, with every slot wired so that a file dropped into the right folder plays without code changes.
 - **S3. MP3 as well as OGG.** Section E allows "OGG or MP3". Older iPhones cannot play OGG, and item 1.7.3 requires Safari on iOS. docs/ASSETS.md therefore asks for MP3 always, with OGG optional alongside. Agreed?
+    - **Answer (session 3):** Audio format. Agreed: MP3 for every slot, with OGG optional alongside. Play music and engine loops through decoded Web Audio buffers so loops have no gap, and say in ASSETS.md that loop files must start and end cleanly.
 
 ### Contradictions between answers
 
 - **S4. Level 2 timing.** Answer 12 puts Level 2 at about week 60. With its own assumptions (40% of time paused, 1.5x average) that is about 5.5 minutes, not the 10 minutes in the original design. The other three levels match. Which wins: week 60, or 10 minutes (about week 110)?
+    - **Answer (session 3):** Level 2 timing. Week 60 wins. Level 1 uses different assumptions from later levels: a new player is paused more than half the time (guided build, Brand Studio) and plays mostly at 1x, which puts week 60 at roughly 10 minutes. Note that in DESIGN.md.
 - **S5. Slogan length.** Answer 14 gives a 16-character limit and says the same filter covers slogans. 16 characters is too short for a slogan ("Built to go far." is exactly 16). Is the limit 16 for names only, with slogans allowed about 40?
+    - **Answer (session 3):** Lengths. 16 characters for brand, model and engine names. Slogans can be up to 40.
 - **S6. Renaming after Level 1.** Answer 3 says the garage sign renames the brand or rerolls the badge "at any time", and also that logo changes cost cash and Awareness after Level 1. Is a rename or reroll after Level 1 charged the same way?
+    - **Answer (session 3):** Renaming. Renaming, rerolling the badge and editing the logo, colours or slogan are all free during Level 1. From Level 2 the edit button on the garage sign opens the Brand Studio, and any of those changes costs the same rebrand fee and small Awareness loss.
 - **S7. Saving on "a purchase".** At Level 1 the player buys parts every week, so saving on every purchase would be saving on every action, which the self-check warns about. DESIGN.md now says one-off purchases and upgrades trigger a save, and routine part orders and hand-builds do not. Agreed?
+    - **Answer (session 3):** Saving too often. Agreed: one-off purchases and upgrades save, and routine part orders do not. Add a background save at most once a minute while time is running and something has changed, which the saving guide allows for games whose state changes constantly. Keep the saves before ads and when the page is hidden.
 
 ### Gaps
 
 - **S8. Back to the garage.** Does the player keep their brand level, unlocked regions and dealerships, or only what answer 9 lists? Assumed for now: level and unlocks are kept, the factory must be bought again.
+    - **Answer (session 3):** Back to the garage. The player keeps brand level, unlocked regions, research, designs, the museum and most Reputation. The factory is gone and can be leased again at a discount. Dealerships are mothballed: they cost nothing while closed and reopen for half their original price. Weekly fixed costs after the reset must be low enough that the player cannot slide straight back into the red.
 - **S9. Ad after ad.** If the player watches the rewarded ad on the year-end report, closing that report would request an interstitial straight away. Proposal: skip the interstitial request on a report where the rewarded ad was watched. This is a choice of where, not a timer.
+    - **Answer (session 3):** Ad after ad. Agreed: no interstitial is requested on a report where the player has just watched the rewarded ad. Make it a general rule that an interstitial never directly follows a rewarded ad.
 - **S10. Languages and partner platforms.** English only keeps the game off Playhop and Yandex, which require Russian. No purchases, leaderboards or multiplayer keeps it off Facebook and Discord. Accepted for now?
+    - **Answer (session 3):** Partner platforms. English only, with no purchases, leaderboards or multiplayer, is fine for the first release. Keep a Later list in DESIGN.md with a Russian translation, a brand-value leaderboard and a share button. Keep text out of art files so translation stays cheap.
 - **S11. Playgama application.** No game entry exists in the Playgama console for Brand New Motors yet. Should the next session create one, so the title is registered and the local QA tool can be used?
+    - **Answer (session 3):** Playgama game entry. Yes, create the draft now, as above. Publish nothing and declare no features without asking me. (Done in session 3: application id cmxpdxsdl0vzpop0hkqosh8cj.)
 - **S12. Two wordings I chose.** In DESIGN.md, Identity "strengthens Reputation" (loyalty was merged into Reputation), and launch hype feeds a model's sales. Please confirm both read as you meant.
+    - **Answer (session 3):** Wordings. Identity strengthens Reputation like this: the higher the Identity, the faster Reputation grows with buyer groups that care about the brand's focus areas. Launch hype boosts a new model's sales for about its first 12 weeks, fading week by week, and a share of it turns into lasting Awareness. If either differs from what you wrote, change DESIGN.md to this.
+
+## F. Other decisions from session 3
+
+- **AI-made visuals (4.3.1).** Agreed, and I accept the consequence: the game is not submitted until I have replaced or refined the art the player sees most. Rank the art slots in ASSETS.md by how much screen time each gets, and mark the top group as required before submission.
+- **Storage size.** Agreed: a 200 KB budget checked by a test.
+- **Upload gate.** Before any build goes to moderation or is published: every sound required so far exists, the required art slots are no longer first code-drawn versions, and the game self-check has been run. Only I can waive the gate. Uploading a draft archive purely so I can test it in the QA tool is allowed, but tell me what an upload triggers before the first one.
+- **Awards night at Level 4.** Confirmed.
+- **Art formats.** Confirmed: SVG preferred, WebP or PNG accepted.
+- **Claude's own decisions.** All five are approved: long lists scroll inside their own panel, a TV counts as desktop, the extreme test sizes are 360x840 and 840x360, art that shows brand colours is SVG with marker colours, and there are seven engine loops with electric as its own.
+- **Seeing the game.** The project lives in a cloud session, so a game served there cannot be reached from my browser. Work out the simplest way for me to play each build in my own browser, in the Playgama QA tool where possible, and write the steps into the README. (Done: see "Playing a build" in the README.)

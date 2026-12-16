@@ -4,23 +4,38 @@ A single-player car-brand tycoon game for the browser, built for Playgama.
 
 Status: project set up, no game yet. The page currently shows a placeholder.
 
-## What you need
+## Playing a build
 
-Node.js version 18 or newer. It is free: download the "LTS" installer from nodejs.org and click through it. Nothing else needs installing.
+The game is built in a cloud session that your browser cannot reach, so there are two ways to play it.
 
-## Run the game
+### 1. In the Playgama QA tool (the usual way, nothing to install)
 
-1. Open a terminal in this folder.
+After each build session, Claude uploads a draft copy of the game to the Brand New Motors entry in your Playgama developer console and gives you a link.
+
+1. Sign in to your Playgama developer account in your browser.
+2. Open the link Claude gives you. It opens the game in the Playgama QA tool, with the real Playgama Bridge around it, and preset window sizes including phone, tablet and square.
+3. To try it on your phone, open the same link there while signed in.
+
+What a draft upload does: it adds the build to the game's entry, Playgama unpacks it and runs its automatic build check, and the files become reachable at a public address used for testing. It does not publish the game and does not send it to moderation. Only you can do that, in the console.
+
+### 2. On your own computer (the fallback, works offline)
+
+You need Node.js version 18 or newer. It is free: download the "LTS" installer from nodejs.org and click through it.
+
+1. Open the project's page on GitHub while signed in, click the green Code button, then Download ZIP, and unzip it.
+2. Open a terminal in the unzipped folder.
    - Windows: open the folder in File Explorer, click the address bar, type `cmd`, press Enter.
    - Mac: right-click the folder in Finder and choose "New Terminal at Folder".
-2. Type this and press Enter:
+3. Type this and press Enter:
 
    ```bash
    npm start
    ```
 
-3. Open the address it prints, `http://localhost:8080`, in Chrome, Edge, Firefox or Safari.
-4. To stop the server, click the terminal and press Ctrl+C.
+4. Open the address it prints, `http://localhost:8080`, in Chrome, Edge, Firefox or Safari.
+5. To stop the server, click the terminal and press Ctrl+C.
+
+While the server is running you can also ask Claude for a "local QA tool link". It opens the Playgama QA tool around the copy running on your computer.
 
 Double-clicking `index.html` will not work. Browsers block the game's script files unless they come from a server, which is what `npm start` provides.
 
@@ -32,6 +47,14 @@ npm test
 
 This runs the game's rules without a browser and prints a pass or fail line for each check.
 
+## Refresh the Playgama Bridge
+
+```bash
+npm run bridge
+```
+
+This replaces `playgama-bridge.js` with the latest stable version. Claude runs it before every upload.
+
 ## Where things are
 
 | Folder | What is in it |
@@ -42,8 +65,8 @@ This runs the game's rules without a browser and prints a pass or fail line for 
 | `CLAUDE.md` | Working rules and the current status of the build. |
 | `index.html`, `css/`, `js/`, `assets/` | The game itself. |
 | `tests/` | Automatic checks. |
-| `tools/` | The small local server. Not part of the game. |
+| `tools/` | The local server and the Bridge refresh script. Not part of the game. |
 
-## Uploading to Playgama
+## Submitting to Playgama
 
-Not yet. The build must first pass every item of the Playgama game self-check. When it does, the upload is a zip of `index.html`, the Bridge config file, `css`, `js` and `assets`. The other folders are not part of the game.
+Not yet. A build goes to moderation only after it passes the upload gate in `CLAUDE.md`: every required sound exists, the required art has been refined, and the Playgama game self-check has been run. When it does, the upload is a zip of `index.html`, `playgama-bridge.js`, the Bridge config file, `css`, `js` and `assets`. The other folders are not part of the game.
