@@ -83,11 +83,12 @@ try {
   check('coming back resumes', (await page.evaluate(() => BNM.metrics().pauseReasons.length)) === 0);
 
   // Goals, year end, saving
-  await page.evaluate(() => { BNM.setLevel(1); BNM.addCash(20000); });
+  await page.evaluate(() => { BNM.setLevel(1); BNM.addCash(60000); });
   check('a goal ticks off from state', await page.evaluate(() => 'factory_deposit' in BNM.state().goalsDone && BNM.state().news.some((n) => n.key === 'goal_done')));
   const before = await page.evaluate(() => BNM.metrics().storage.storageWrites);
   await page.evaluate(() => BNM.skipWeeks(480));
   await page.waitForTimeout(400);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.clearToasts(); });
   const after = await page.evaluate(() => BNM.metrics());
   check('skipping 10 years writes only a few times', after.storage.storageWrites - before <= 3, `${after.storage.storageWrites - before} writes for 480 weeks`);
   check('a yearly snapshot is kept', after.saves.some((s) => s.keys >= 2));
@@ -145,11 +146,14 @@ try {
   check('undo and redo step through the changes', made.has(afterUndo) && afterUndo !== [...made][3] && (await draftOf()) === [...made][3]);
   const emblem = page.locator('.stage [data-layer]').last();
   const box = await emblem.boundingBox();
-  const layerBefore = await page.evaluate(() => BNM.studio().draft().logo.layers.at(-1));
+  const where = (l) => l.map((x) => `${x.x},${x.y}`).join(' ');
+  const layersBefore = await page.evaluate(() => BNM.studio().draft().logo.layers);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2 - 20, { steps: 4 }); await page.mouse.up();
-  const layerAfter = await page.evaluate(() => BNM.studio().draft().logo.layers.at(-1));
-  check('dragging a layer moves it', layerAfter.x > layerBefore.x && layerAfter.y < layerBefore.y, `x ${layerBefore.x} -> ${layerAfter.x}, y ${layerBefore.y} -> ${layerAfter.y}`);
+  const layersAfter = await page.evaluate(() => BNM.studio().draft().logo.layers);
+  // Whichever layer was under the pointer should have moved right and up.
+  const moved = layersAfter.filter((l, i) => l.x > layersBefore[i].x && l.y < layersBefore[i].y).length;
+  check('dragging a layer moves it', moved === 1, `${where(layersBefore)} -> ${where(layersAfter)}`);
   await page.locator('.layer-add').first().click();
   await page.waitForSelector('.stage text', { state: 'attached', timeout: 2000 }).catch(() => {});
   check('text can be added to a logo', await page.evaluate(() => BNM.studio().draft().logo.layers.some((l) => l.kind === 'text') && !!document.querySelector('.stage text')));
@@ -176,7 +180,10 @@ try {
   await page.locator('.studio-foot .btn-primary').click();
   check('Save brand stores the draft, free at Level 1', await page.evaluate((d) => { const b = BNM.state().brand; const x = JSON.parse(d); return b.name === 'Halcyon Vale' && JSON.stringify(b.logo) === JSON.stringify(x.logo) && b.colours.join() === x.colours.join() && BNM.state().cash === 5000 && !BNM.studio().dirty(); }, draftSaved));
   check('focus areas are locked before the first sale', await page.evaluate(() => { BNM.studioTab('focus'); return document.querySelectorAll('button.focus-card').length === 0 && !!document.querySelector('.focus-lock'); }));
-  await page.evaluate(() => { BNM.setStat('carsSold', 1); BNM.goto('hub'); BNM.studioTab('focus'); BNM.clearToasts(); });
+  await page.evaluate(() => { BNM.setStat('carsSold', 1); });
+  await page.waitForTimeout(150);
+  check('the first sale gets a celebration', await page.evaluate(() => document.querySelector('.dialog-title')?.textContent === 'Your first sale!'));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); BNM.studioTab('focus'); BNM.clearToasts(); });
   await page.locator('button.focus-card').nth(0).click(); await page.locator('button.focus-card').nth(2).click();
   await page.locator('.focus-head .btn-primary').click();
   check('choosing two focus areas completes the Level 1 goal', await page.evaluate(() => BNM.state().brand.focus.join() === 'speed,eco' && 'brand_identity' in BNM.state().goalsDone));

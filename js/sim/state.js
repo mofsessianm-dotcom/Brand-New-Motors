@@ -8,8 +8,12 @@ import { nextInt, pick, seedFrom } from './rng.js';
 import { randomLogo, validateLogo } from './logo.js';
 import { newMeters, validateMeters } from './meters.js';
 import { validateDesign } from './car.js';
+import { BUYER_GROUPS } from '../data/buyers.js';
 
-export const GAME_VERSION = 3;
+export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
+export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
+
+export const GAME_VERSION = 4;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -40,6 +44,16 @@ export function createNewGame(seedValue) {
     designs: [],
     designSeq: 0,
     draft: null,
+    models: [],
+    modelSeq: 0,
+    garage: { tools: false, helper: false },
+    flyers: { weeksLeft: 0 },
+    ledger: { weeks: [], months: [] },
+    year: emptyYear(),
+    weekSpend: { marketing: 0, other: 0 },
+    report: null,
+    guide: 'design',
+    cashWarned: false,
   };
 }
 
@@ -90,6 +104,18 @@ export function validateState(s) {
     || new Set(s.designs.map((d) => d.id)).size !== s.designs.length) p.push('designs');
   if (!isInt(s.designSeq)) p.push('designSeq');
   if (s.draft !== null && validateDesign(s.draft).length) p.push('draft');
+  if (!Array.isArray(s.models) || !s.models.every((m) => isInt(m.id) && typeof m.name === 'string' && m.name && validateDesign(m.design).length === 0
+    && isInt(m.price) && m.price > 0 && typeof m.onSale === 'boolean' && isInt(m.sold) && isNum(m.revenue) && isInt(m.launchedWeek) && isInt(m.lastBuiltWeek)
+    && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every((g) => BUYER_GROUPS.includes(g)))) p.push('models');
+  if (!isInt(s.modelSeq)) p.push('modelSeq');
+  if (!s.garage || typeof s.garage.tools !== 'boolean' || typeof s.garage.helper !== 'boolean') p.push('garage');
+  if (!s.flyers || !isInt(s.flyers.weeksLeft) || s.flyers.weeksLeft < 0) p.push('flyers');
+  if (!s.ledger || !Array.isArray(s.ledger.weeks) || !Array.isArray(s.ledger.months) || s.ledger.weeks.length > B.ledgerWeeks || s.ledger.months.length > B.ledgerMonths) p.push('ledger');
+  if (!s.year || !isInt(s.year.sold) || !isNum(s.year.income) || !isNum(s.year.costs) || typeof s.year.byModel !== 'object') p.push('year');
+  if (!s.weekSpend || !isNum(s.weekSpend.marketing) || !isNum(s.weekSpend.other)) p.push('weekSpend');
+  if (s.report !== null && (typeof s.report !== 'object' || !isInt(s.report.year))) p.push('report');
+  if (!GUIDE_STEPS.includes(s.guide)) p.push('guide');
+  if (typeof s.cashWarned !== 'boolean') p.push('cashWarned');
   return p;
 }
 

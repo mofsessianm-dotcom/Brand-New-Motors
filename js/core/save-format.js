@@ -35,6 +35,14 @@ export const GAME_MIGRATIONS = {
   },
   // Version 3 adds saved car designs and the design being worked on.
   2: (d) => ({ ...d, designs: [], designSeq: 0, draft: null }),
+  // Version 4 adds models on sale, the garage, flyers, the books, the year-end report and the guided start.
+  3: (d) => ({
+    ...d,
+    models: [], modelSeq: 0, garage: { tools: false, helper: false }, flyers: { weeksLeft: 0 },
+    ledger: { weeks: [], months: [] }, year: { sold: 0, income: 0, costs: 0, byModel: {} }, weekSpend: { marketing: 0, other: 0 },
+    report: null, cashWarned: false,
+    guide: d.brand && d.brand.focus && d.brand.focus.length === 2 ? 'done' : d.stats && d.stats.carsSold > 0 ? 'brand' : d.designs && d.designs.length ? 'price' : 'design',
+  }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

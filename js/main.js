@@ -21,6 +21,10 @@ import { buildLogoSheet } from './ui/logo-sheet.js';
 import { createDesigner } from './ui/designer.js';
 import { buildCarSheet } from './ui/car-sheet.js';
 import { brandHexes } from './sim/state.js';
+import { createPricing } from './ui/pricing.js';
+import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js';
+import { createGuide } from './ui/guide.js';
+import { openYearReport, openLevelUp, openFirstSale } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -140,9 +144,13 @@ export async function loadGame(report, startedAt) {
   });
   let studio = null;
   let designer = null;
+  let pricing = null;
+  let priceTarget = null;
+  const openPricing = (target) => { priceTarget = target; if (screens.current() === 'price') screens.show('hub', true); screens.show('price'); };
   const hub = createHub({
     store,
     onOpen: (id) => screens.show(id),
+    onOpenModel: (id) => openPricing({ modelId: id }),
     // The sign's edit button: a quick rename or reroll while changes are free, the full studio once they cost.
     onEditBrand: () => {
       if (rebrandCost(store.get()) > 0) screens.show('brand');
@@ -151,13 +159,24 @@ export async function loadGame(report, startedAt) {
   });
   const screens = createScreens({
     host, hub,
-    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; },
+    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; if (guide) guide.render(); },
   });
   screens.register('kit', () => buildKitGallery(() => settings));
   screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
+  screens.register('price', () => {
+    if (!priceTarget) return h('div.screen');
+    pricing = createPricing({ store, target: priceTarget, onDone: () => screens.show('hub') });
+    return pricing;
+  });
+  screens.register('money', () => createMoney({ store }));
+  screens.register('marketing', () => createMarketing({ store }));
+  screens.register('market', () => createMarket({ store }));
   screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
   screens.register('design', () => {
-    designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed });
+    designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed, onSell: (design) => {
+      const same = store.get().models.find((m) => JSON.stringify({ ...m.design, name: '' }) === JSON.stringify({ ...design, name: '' }));
+      openPricing(same ? { modelId: same.id } : { design });
+    } });
     const leave = designer.leave;
     designer.leave = () => { const ok = leave(); designer = null; return ok; };
     return designer;
@@ -173,7 +192,8 @@ export async function loadGame(report, startedAt) {
     return studio;
   });
 
-  app.append(topbar.el, host, overlay, toasts);
+  const guide = createGuide({ store, getScreen: () => screens.current(), root: app });
+  app.append(topbar.el, guide.el, host, overlay, toasts);
   const relayout = initLayout(app, () => settings);
   new ResizeObserver(() => app.style.setProperty('--topbar-h', `${topbar.el.offsetHeight}px`)).observe(topbar.el);
   onLayout(() => { topbar.render(); hub.render(); });
@@ -186,6 +206,8 @@ export async function loadGame(report, startedAt) {
     store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: startNewGame, openSettings: showSettings, bootInfo,
     getStudio: () => studio,
     getDesigner: () => designer,
+    getPricing: () => pricing,
+    openPricing,
   });
 
   // ---- What happens when the state changes ----
@@ -210,6 +232,9 @@ export async function loadGame(report, startedAt) {
         toast(t('levelUpToast', { level: s.level, name: STRINGS.levelNames[s.level] }), 'good');
         audio.play('celebrate_big');
         worthSaving = 'level_up';
+        const reached = s.level;
+        // The celebration, then an ad break once it is closed.
+        if (action.type !== 'debugSetLevel') setTimeout(() => openLevelUp(reached, () => platform.adBreak('level_up')), 50);
       } else if (s.level !== prev.level) worthSaving = 'level';
       if (s.history.length > prev.history.length) {
         save.takeSnapshot();
@@ -219,10 +244,31 @@ export async function loadGame(report, startedAt) {
         audio.play('event_alert');
       }
     }
+    if (action.type !== 'replace' && prev.stats.carsSold === 0 && s.stats.carsSold > 0) {
+      audio.play('celebrate_small'); audio.play('confetti_pop');
+      worthSaving = 'first_sale';
+      setTimeout(() => openFirstSale(s.models.find((m) => m.sold > 0), brandHexes(s), s.brand.logo), 50);
+    } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) audio.play('cash_in');
+    if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide'].includes(action.type)) worthSaving = worthSaving || action.type;
+    if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();
     if (screens.current() === 'hub') hub.render();
+    if (s.guide !== prev.guide || action.type === 'replace') guide.render();
   });
+
+  // The year-end report pauses the game. An ad break follows it, except in the first game year.
+  let reportOpen = false;
+  function showReport() {
+    const r = store.get().report;
+    if (!r || reportOpen) return;
+    reportOpen = true;
+    openYearReport(store.get(), () => {
+      reportOpen = false;
+      store.dispatch({ type: 'closeReport' });
+      if (r.year > 1 && store.get().guide === 'done') platform.adBreak('year_end');
+    });
+  }
 
   // ---- Reasons to stop time and sound ----
   const syncPlatform = () => {
@@ -274,6 +320,8 @@ export async function loadGame(report, startedAt) {
   onPauseChange(() => topbar.render());
   screens.show('hub');
   topbar.render();
+  guide.render();
+  if (store.get().report) setTimeout(showReport, 400);
   report(95);
   await nextFrame();
   await nextFrame();

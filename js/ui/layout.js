@@ -35,11 +35,13 @@ export function initLayout(root, getSettings) {
       compact: shape === 'wide' && height / rem < 30,  // little height: phone on its side
       narrow: shape === 'tall' && width / rem < 30,    // little width: phone upright
       roomy: shape === 'wide' && width / rem >= 62,
+      short: shape === 'tall' && height / rem < 40,    // tall arrangement without much height: a square window, or large text
     };
     root.dataset.shape = shape;
     root.dataset.compact = next.compact ? '1' : '0';
     root.dataset.narrow = next.narrow ? '1' : '0';
     root.dataset.roomy = next.roomy ? '1' : '0';
+    root.dataset.short = next.short ? '1' : '0';
     const changed = JSON.stringify(next) !== JSON.stringify(current);
     current = next;
     if (changed) for (const fn of listeners) fn(current);

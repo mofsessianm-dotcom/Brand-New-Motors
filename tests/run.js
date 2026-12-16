@@ -23,6 +23,10 @@ import { STYLING, STYLING_KEYS, CAR_PAINTS, PAINT_TYPES } from '../js/data/styli
 import { carStats, newDesign, cleanDesign, validateDesign, randomDesign } from '../js/sim/car.js';
 import { renderCar, carGeometry, geometryProblems } from '../js/ui/car.js';
 import { whyList } from '../js/core/car-text.js';
+import { BUYERS } from '../js/data/buyers.js';
+import { verdict, verdicts, suggestPrice, monthlyDemand, ratingFit } from '../js/sim/market.js';
+import { garageCapacity, upgradeInfo, priceLimits } from '../js/sim/reduce.js';
+import { playLevel1 } from './bot.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
@@ -126,6 +130,8 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
   assert.equal('badge' in old.brand, false);
   assert.deepEqual(validateState(old), []);
   assert.deepEqual(old.designs, []);
+  assert.deepEqual(old.models, []);
+  assert.equal(old.guide, 'design');
   assert.equal(old.draft, null);
   for (const bad of [null, undefined, '', 'not json', '{"v":1}', '{"v":99,"data":{}}', 42, '[]', wrap(GAME_VERSION, { week: 'x' })]) {
     assert.equal(readGame(bad), null);
@@ -486,4 +492,129 @@ test('designs can be saved, renamed, duplicated and deleted', () => {
   assert.deepEqual(validateState(s), []);
   assert.deepEqual(validateDesign(cleanDesign({ body: 'nope', parts: { tyres: 'en_v8_46' } })), []);
   assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes);
+});
+
+// ---------------- The Level 1 loop ----------------
+
+test('buyers: eight groups, each with a budget and three favourite ratings', () => {
+  assert.equal(BUYERS.length, 8);
+  for (const b of BUYERS) {
+    assert.ok(b.budget[0] < b.budget[1] && b.portside > 0, b.id);
+    assert.equal(b.likes.length, 3);
+    for (const r of b.likes) assert.ok(RATINGS.includes(r));
+    assert.equal(typeof STRINGS.buyers[b.id], 'string');
+  }
+  for (const id of ['used', 'budget', 'love_pricey', 'want_pricey', 'pricey', 'love_want', 'love', 'love_bargain', 'want', 'fair', 'fair_bargain']) assert.equal(typeof STRINGS.pricing.reasons[id], 'string', id);
+});
+
+test('appeal: a dearer car never sells better, and better ratings, awareness and reputation never sell worse', () => {
+  const base = carStats(newDesign('hatchback')).ratings;
+  for (const b of BUYERS) {
+    let last = Infinity;
+    for (let price = 4000; price <= 26000; price += 250) {
+      const v = verdict(base, price, b, 30, 30);
+      assert.ok(v.perMonth <= last + 1e-9, `${b.id} at ${price}`);
+      assert.ok(v.appeal >= 0 && v.appeal <= 1 && v.thumbs >= 0 && v.thumbs <= 3);
+      assert.equal(typeof STRINGS.pricing.reasons[v.reason.id], 'string');
+      last = v.perMonth;
+    }
+    const better = Object.fromEntries(RATINGS.map((r) => [r, Math.min(100, base[r] + 20)]));
+    assert.ok(ratingFit(better, b) > ratingFit(base, b));
+    assert.ok(verdict(better, 8000, b, 30, 30).perMonth >= verdict(base, 8000, b, 30, 30).perMonth);
+    assert.ok(verdict(base, 8000, b, 60, 30).perMonth >= verdict(base, 8000, b, 30, 30).perMonth);
+    assert.ok(verdict(base, 8000, b, 30, 70).perMonth >= verdict(base, 8000, b, 30, 30).perMonth);
+    assert.equal(verdict(base, b.budget[1] * 1.5, b, 100, 100).perMonth, 0, 'nobody pays far over budget');
+  }
+  const junk = Object.fromEntries(RATINGS.map((r) => [r, 15]));
+  assert.ok(verdicts(createNewGame(1), junk, 5000).every((v) => v.reason.id === 'used' && v.perMonth === 0), 'a poor car loses to a used one');
+});
+
+test('the suggested price pays, and sits inside the allowed range', () => {
+  const s = createNewGame(4);
+  for (const body of ['hatchback', 'pickup', 'coupe']) {
+    const st = carStats(newDesign(body), 1);
+    const sp = suggestPrice(s, st.ratings, st.numbers.cost, 4);
+    const lim = priceLimits(st.numbers.cost);
+    assert.ok(sp.low <= sp.best && sp.best <= sp.high && sp.low >= lim.min && sp.high <= lim.max, body);
+    assert.ok(sp.none || sp.best > st.numbers.cost, `${body} suggestion makes a profit`);
+    assert.ok(monthlyDemand(s, st.ratings, sp.best) > 0);
+  }
+});
+
+test('the weekly step: orders, hand-building, cash, the books, flyers and upgrades', () => {
+  let s = createNewGame(9);
+  s = reduce(s, { type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
+  assert.equal(s.guide, 'price');
+  const cost = carStats(s.designs[0], 1).numbers.cost;
+  assert.equal(reduce(s, { type: 'launchModel', design: { ...s.designs[0], parts: { ...s.designs[0].parts, powertrain: 'en_v8_46' } }, price: 9000 }), s, 'a car that cannot be built cannot be launched');
+  s = reduce(s, { type: 'launchModel', design: s.designs[0], price: 7900 });
+  assert.equal(s.models.length, 1);
+  assert.equal(s.models[0].queue.length, 1, 'a neighbour orders the first car');
+  assert.equal(s.guide, 'sell');
+  const cashBefore = s.cash;
+  s = reduce(s, { type: 'tick' });
+  assert.equal(s.stats.carsSold, 1);
+  assert.equal(s.cash, cashBefore + 7900 - cost - B.garage.rent);
+  assert.ok('first_sale' in s.goalsDone);
+  assert.equal(s.guide, 'brand');
+  assert.deepEqual(s.ledger.weeks[0], { w: 1, income: 7900, parts: cost, fixed: B.garage.rent, marketing: 0, built: 1, other: 0 });
+  // Price changes are clamped, and a second launch works up to the limit.
+  s = reduce(s, { type: 'setPrice', id: 1, price: 1 });
+  assert.equal(s.models[0].price, priceLimits(cost).min);
+  s = reduce(s, { type: 'setPrice', id: 1, price: 7900 });
+  s = reduce(s, { type: 'launchModel', design: { ...newDesign('pickup'), name: 'Ox' }, price: 9500 });
+  assert.equal(s.models.length, 2);
+  assert.equal(reduce(s, { type: 'launchModel', design: newDesign('coupe'), price: 9500 }), s, 'two models at once at Level 1');
+  s = reduce(s, { type: 'setOnSale', id: 2, onSale: false });
+  assert.equal(s.models[1].onSale, false);
+  // Flyers
+  const aware = s.meters.awareness.portside.families;
+  s = reduce(s, { type: 'buyFlyers' });
+  assert.equal(s.flyers.weeksLeft, B.flyers.weeks);
+  assert.equal(reduce(s, { type: 'buyFlyers' }), s, 'one flyer run at a time');
+  for (let i = 0; i < B.flyers.weeks; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.meters.awareness.portside.families > aware + 1.5);
+  assert.equal(s.flyers.weeksLeft, 0);
+  assert.ok(s.ledger.weeks.some((w) => w.marketing === B.flyers.cost));
+  // Upgrades
+  assert.equal(garageCapacity(s), 1);
+  assert.equal(reduce(s, { type: 'buyUpgrade', id: 'helper' }), s, 'the helper needs the tools first');
+  s = reduce(s, { type: 'debugAddCash', amount: 5000 });
+  s = reduce(s, { type: 'buyUpgrade', id: 'tools' });
+  assert.equal(garageCapacity(s), 2);
+  s = reduce(s, { type: 'buyUpgrade', id: 'helper' });
+  assert.equal(garageCapacity(s), 3);
+  assert.equal(upgradeInfo(s, 'helper').owned, true);
+  // A full year: the report appears, and the books stay inside their limits.
+  for (let i = s.week; i < 48; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.report && s.report.year === 1 && s.report.sold === s.stats.carsSold && s.report.best.name === 'Finch');
+  assert.equal(s.report.profit, s.report.income - s.report.costs);
+  s = reduce(s, { type: 'closeReport' });
+  assert.equal(s.report, null);
+  for (let i = 0; i < 200; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.ledger.weeks.length <= B.ledgerWeeks && s.ledger.months.length <= B.ledgerMonths);
+  assert.deepEqual(validateState(s), []);
+  assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes);
+});
+
+test('a careless start never goes below zero', () => {
+  let s = createNewGame(2);
+  s = reduce(s, { type: 'launchModel', design: { ...newDesign('coupe'), name: 'Dear' }, price: 25000 });
+  for (let i = 0; i < 150; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.cash >= 0, `cash ${s.cash}`);
+  assert.deepEqual(validateState(s), []);
+});
+
+test('bots: a sensible player reaches Level 2 around week 60, a careless one gets there without going broke', () => {
+  const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+  const good = seeds.map((seed) => playLevel1('sensible', seed));
+  const average = good.reduce((n, r) => n + r.weeks, 0) / good.length;
+  assert.ok(good.every((r) => r.reached), 'the sensible bot always reaches Level 2');
+  assert.ok(average >= 48 && average <= 72, `sensible average is week ${average}`);
+  assert.ok(good.every((r) => r.weeks >= 30 && r.weeks <= 110), `sensible range ${good.map((r) => r.weeks)}`);
+  const sloppy = seeds.map((seed) => playLevel1('careless', seed));
+  assert.ok(sloppy.every((r) => r.reached), `the careless bot reaches Level 2: ${sloppy.map((r) => r.weeks)}`);
+  assert.ok(sloppy.every((r) => r.lowest >= 0), 'the careless bot never goes broke');
+  assert.ok(sloppy.reduce((n, r) => n + r.weeks, 0) / 8 > average, 'careless play is slower');
+  for (const r of [...good, ...sloppy]) assert.deepEqual(validateState(r.state), []);
 });

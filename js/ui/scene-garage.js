@@ -156,5 +156,5 @@ export function garageScene(pxW, pxH, state) {
 
   const svg = `<svg viewBox="0 0 ${W.toFixed(2)} 100" width="${pxW}" height="${pxH}" preserveAspectRatio="none" role="img" aria-label="${esc(state.brand.name)}">${parts.join('')}</svg>`;
   // Where the sign sits, in pixels, so the edit button can be placed beside it.
-  return { svg, sign: { x: (cx - signW / 2) * u, y: signY * u, w: signW * u, h: signH * u } };
+  return { svg, sign: { x: (cx - signW / 2) * u, y: signY * u, w: signW * u, h: signH * u }, lift: { x: (cx - liftW / 2) * u, top: (floorY - 0.5) * u, w: liftW * u } };
 }

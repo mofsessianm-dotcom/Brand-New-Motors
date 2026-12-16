@@ -15,7 +15,7 @@ import { button, dialog, tabs, toast, closeAllDialogs, clearToasts, dialogCount 
 import { getLayout } from './layout.js';
 
 export function installDebug(game) {
-  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner } = game;
+  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner, getPricing, openPricing } = game;
 
   const api = {
     state: () => store.get(),
@@ -29,6 +29,9 @@ export function installDebug(game) {
     setStat(key, value) { store.dispatch({ type: 'debugSetStat', key, value: Number(value) }); return store.get().stats[key]; },
     studio: () => (getStudio() ? getStudio().debug : null),
     designer: () => (getDesigner() ? getDesigner().debug : null),
+    pricing: () => (getPricing() ? getPricing().debug : null),
+    openPricing: (target) => openPricing(target),
+    dispatch: (action) => { store.dispatch(action); return true; },
     designerTab(id) { api.goto('design'); return getDesigner().debug.setTab(id); },
     studioTab(id) { api.goto('brand'); getStudio().selectTab(id); return id; },
     setLevel(level) { store.dispatch({ type: 'debugSetLevel', level: Number(level) }); return store.get().level; },

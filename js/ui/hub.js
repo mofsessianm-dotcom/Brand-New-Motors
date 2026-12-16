@@ -9,6 +9,10 @@ import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { tabs, toast, progress, button } from './kit.js';
 import { garageScene } from './scene-garage.js';
+import { BALANCE as B } from '../data/balance.js';
+import { brandHexes } from '../sim/state.js';
+import { garageCapacity, upgradeInfo } from '../sim/reduce.js';
+import { renderCar } from './car.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -27,19 +31,23 @@ export function newsText(item) {
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen, onEditBrand }) {
+export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
   const sceneArt = h('div.hub-scene-art');
   const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
-  const scene = h('div.hub-scene', null, sceneArt, editBtn);
+  const liftCar = h('div.hub-lift-car', { hidden: true });
+  const scene = h('div.hub-scene', null, sceneArt, liftCar, editBtn);
   const tiles = h('nav.hub-tiles');
   const goalsList = h('div.scroll.goal-list');
   const newsList = h('div.scroll.news-list');
+  const carsList = h('div.scroll.cars-list');
   const side = tabs({
     className: 'hub-side panel',
     items: [
+      { id: 'cars', label: STRINGS.showroom.tab, iconName: 'car_designer', render: () => carsList },
       { id: 'goals', label: STRINGS.hub.goals, iconName: 'goal', render: () => goalsList },
       { id: 'news', label: STRINGS.hub.news, iconName: 'news', render: () => newsList },
     ],
+    initial: 'goals',
   });
   const el = h('div.screen.hub', null, scene, tiles, side);
 
@@ -47,7 +55,7 @@ export function createHub({ store, onOpen, onEditBrand }) {
   for (const sc of SCREENS) {
     if (sc.id === 'hub') continue;
     const lockIcon = icon('lock', 'tile-lock');
-    const b = h('button.tile', { type: 'button' }, icon(sc.icon, 'tile-icon'), h('span.tile-label', { text: STRINGS.screens[sc.id].name }), lockIcon);
+    const b = h('button.tile', { type: 'button', data: { screen: sc.id } }, icon(sc.icon, 'tile-icon'), h('span.tile-label', { text: STRINGS.screens[sc.id].name }), lockIcon);
     b.addEventListener('click', () => {
       if (store.get().level < sc.level) {
         play('ui_denied');
@@ -66,7 +74,8 @@ export function createHub({ store, onOpen, onEditBrand }) {
     const r = scene.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
     const s = store.get();
-    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}`;
+    const working = s.models.find((m) => m.queue.length) || s.models[s.models.length - 1] || null;
+    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${working ? JSON.stringify(working.design) : ''}`;
     if (key === sceneKey) return;
     sceneKey = key;
     const built = garageScene(Math.round(r.width), Math.round(r.height), s);
@@ -79,8 +88,49 @@ export function createHub({ store, onOpen, onEditBrand }) {
     if (left + size > r.width - gap) { left = Math.min(r.width - size - gap, built.sign.x + built.sign.w - size); top = built.sign.y + built.sign.h + gap; }
     editBtn.style.left = `${Math.max(gap, left)}px`;
     editBtn.style.top = `${Math.max(gap, Math.min(r.height - size - gap, top))}px`;
+    // The car being built, or the latest model, sits on the lift.
+    liftCar.hidden = !working;
+    if (working) {
+      const w = Math.min(built.lift.w * 1.08, r.width * 0.55);
+      liftCar.style.width = `${w}px`;
+      liftCar.style.left = `${built.lift.x + built.lift.w / 2 - w / 2}px`;
+      liftCar.style.bottom = `${r.height - built.lift.top}px`;
+      liftCar.innerHTML = renderCar(working.design, { colours: brandHexes(s), logo: s.brand.logo, fit: true, ground: false, title: working.name });
+    }
   }
   new ResizeObserver(drawScene).observe(scene);
+
+  // The showroom shelf: every model launched, and what the garage can build.
+  let lastCars = null;
+  function renderCars(s) {
+    clear(carsList);
+    const R = STRINGS.showroom;
+    if (!s.models.length) carsList.append(h('p.list-head', { text: R.empty }));
+    for (const m of s.models) {
+      const b = h(`button.shelf-car${m.onSale ? '' : '.is-off'}`, { type: 'button' },
+        h('span.shelf-art', { html: renderCar(m.design, { colours: brandHexes(s), logo: s.brand.logo, fit: true, ground: false }) }),
+        h('span.shelf-main', null, h('strong.shelf-name', { text: m.name }),
+          h('span.shelf-sub', { text: `${formatMoney(m.price)} · ${t('showroom.sold', { count: m.sold })}` }),
+          h('span.shelf-sub', { text: m.onSale ? t('showroom.waiting', { count: m.queue.length }) : R.offSale })),
+        icon('next'));
+      b.addEventListener('click', () => { play('ui_tap'); onOpenModel(m.id); });
+      carsList.append(b);
+    }
+    const cap = garageCapacity(s);
+    carsList.append(h('p.list-head.garage-line', { text: cap === 1 ? R.garageOne : t('showroom.garage', { count: cap }) }));
+    for (const id of ['tools', 'helper']) {
+      const u = upgradeInfo(s, id);
+      const label = u.owned ? R.owned : t(id === 'tools' ? 'showroom.buy' : 'showroom.hire', { cost: formatMoney(u.cost) });
+      carsList.append(h(`div.upgrade${u.owned ? '.is-owned' : ''}`, null,
+        h('span.shelf-main', null, h('strong', { text: R[id] }), h('span.shelf-sub', { text: id === 'tools' ? R.toolsText : t('showroom.helperText', { wage: formatMoney(B.garage.helperWage) }) })),
+        button({ label, variant: u.owned ? 'secondary' : 'primary', locked: u.owned || !u.ready || s.cash < u.cost, sound: 'cash_big', className: `upgrade-${id}`, onClick: () => {
+          if (u.owned) return;
+          if (!u.ready) { toast(R.helperNeedsTools, 'warn'); return; }
+          if (store.get().cash < u.cost) { toast(t('showroom.cannotAfford', { cost: formatMoney(u.cost) }), 'warn'); return; }
+          store.dispatch({ type: 'buyUpgrade', id });
+        } })));
+    }
+  }
 
   let lastGoals = null;
   let lastNews = null;
@@ -129,6 +179,8 @@ export function createHub({ store, onOpen, onEditBrand }) {
     const goalsKey = `${s.level}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
+    const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}`;
+    if (carsKey !== lastCars) { lastCars = carsKey; renderCars(s); }
     drawScene();
   }
 

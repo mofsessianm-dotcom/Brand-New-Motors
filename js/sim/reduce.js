@@ -10,7 +10,10 @@ import { LOGO_LIMITS } from '../data/logo-parts.js';
 import { STAT_KEYS } from '../data/goals.js';
 import { checkText } from './text-filter.js';
 import { validateLogo, clampLayer } from './logo.js';
-import { cleanDesign, freeDesignName } from './car.js';
+import { cleanDesign, freeDesignName, carStats } from './car.js';
+import { runWeek, garageCapacity } from './week.js';
+import { verdicts, suggestPrice } from './market.js';
+import { emptyYear } from './state.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -38,11 +41,19 @@ function tickWeek(state) {
   }
   s.rng = rng;
 
+  s = runWeek(s, addNews);
+
   if (s.week % B.weeksPerYear === 0) {
     const year = s.week / B.weeksPerYear; // the year that just ended
     const history = [...s.history, { year, cash: Math.round(s.cash), level: s.level, sold: s.stats.carsSold }]
       .slice(-B.historyMaxYears);
-    s = addNews({ ...s, history }, 'info', 'year_begins', { year: year + 1 });
+    // The year-end report: what sold, what it earned, and the best seller.
+    const y = s.year;
+    const bestId = Object.keys(y.byModel).sort((a, b) => y.byModel[b] - y.byModel[a])[0];
+    const best = bestId ? s.models.find((m) => String(m.id) === bestId) : null;
+    const report = { year, sold: y.sold, income: Math.round(y.income), costs: Math.round(y.costs), profit: Math.round(y.income - y.costs),
+      best: best ? { id: best.id, name: best.name, sold: y.byModel[bestId] } : null };
+    s = addNews({ ...s, history, report, year: emptyYear() }, 'info', 'year_begins', { year: year + 1 });
   }
   return s;
 }
@@ -133,6 +144,60 @@ function setFocus(state, focus) {
   return addNews(s, 'info', 'focus_swapped', { a: focus[0], b: focus[1] });
 }
 
+// ---------- Level 1: models, the garage, flyers ----------
+export function priceLimits(cost) {
+  const step = B.market.priceStep;
+  return { min: Math.ceil((cost * 0.9) / step) * step, max: Math.ceil((cost * B.market.priceMaxShare) / step) * step };
+}
+const cleanPrice = (price, cost) => {
+  const { min, max } = priceLimits(cost);
+  return Number.isFinite(price) ? Math.max(min, Math.min(max, Math.round(price / B.market.priceStep) * B.market.priceStep)) : null;
+};
+export const modelsOnSale = (state) => state.models.filter((m) => m.onSale).length;
+export const modelsMax = () => B.garage.modelsMax;
+
+function launchModel(state, designIn, priceIn) {
+  const design = cleanDesign(designIn);
+  const stats = carStats(design, state.level);
+  if (!stats.buildable || modelsOnSale(state) >= modelsMax()) return state;
+  const price = cleanPrice(priceIn, stats.numbers.cost);
+  if (price === null) return state;
+  const id = state.modelSeq + 1;
+  const name = freeDesignName(state.models, checkText(design.name, { max: NAME_MAX }).ok ? design.name : '');
+  const queue = [];
+  // The very first car: a neighbour orders one straight away, as long as the price is not silly.
+  if (state.stats.carsSold === 0 && !state.models.length && price <= stats.numbers.cost * B.garage.firstOrderMaxShare) {
+    const keen = verdicts(state, stats.ratings, price).sort((a, b) => b.appeal - a.appeal)[0];
+    queue.push(keen.buyer.id);
+  }
+  const model = { id, name, design: { ...design, name }, price, onSale: true, launchedWeek: state.week, sold: 0, revenue: 0, queue, lastBuiltWeek: state.week };
+  return addNews({ ...state, modelSeq: id, models: [...state.models, model] }, 'good', 'launch', { model: name });
+}
+
+function patchModel(state, id, patch) {
+  const m = state.models.find((x) => x.id === id);
+  if (!m) return state;
+  const next = patch(m);
+  return next === m ? state : { ...state, models: state.models.map((x) => (x.id === id ? next : x)) };
+}
+
+export function upgradeInfo(state, id) {
+  const G = B.garage;
+  if (id === 'tools') return { cost: G.toolsCost, owned: state.garage.tools, ready: true, capacity: G.toolsCapacity };
+  return { cost: G.helperCost, owned: state.garage.helper, ready: state.garage.tools, capacity: G.helperCapacity, wage: G.helperWage };
+}
+
+function nextGuide(s) {
+  let g = s.guide;
+  if (g === 'design' && s.designs.length) g = 'price';
+  if (g === 'price' && s.models.length) g = 'sell';
+  if (g === 'sell' && s.stats.carsSold >= 1) g = 'brand';
+  if (g === 'brand' && s.brand.focus.length === 2) g = 'done';
+  return g === s.guide ? s : { ...s, guide: g };
+}
+
+export { garageCapacity, suggestPrice };
+
 export function reduce(state, action) {
   let s = state;
   switch (action.type) {
@@ -181,6 +246,42 @@ export function reduce(state, action) {
       s = { ...state, draft: d };
       break;
     }
+    case 'launchModel':
+      s = launchModel(state, action.design, action.price);
+      if (s === state) return state;
+      break;
+    case 'setPrice':
+      s = patchModel(state, action.id, (m) => {
+        const price = cleanPrice(action.price, carStats(m.design, state.level).numbers.cost);
+        return price === null || price === m.price ? m : { ...m, price };
+      });
+      if (s === state) return state;
+      break;
+    case 'setOnSale':
+      if (action.onSale && modelsOnSale(state) >= modelsMax()) return state;
+      s = patchModel(state, action.id, (m) => (m.onSale === !!action.onSale ? m : { ...m, onSale: !!action.onSale, queue: action.onSale ? m.queue : [] }));
+      if (s === state) return state;
+      break;
+    case 'buyUpgrade': {
+      const info = upgradeInfo(state, action.id === 'tools' ? 'tools' : 'helper');
+      if (info.owned || !info.ready || state.cash < info.cost) return state;
+      s = { ...state, cash: state.cash - info.cost, garage: { ...state.garage, [action.id === 'tools' ? 'tools' : 'helper']: true }, weekSpend: { ...state.weekSpend, other: state.weekSpend.other + info.cost } };
+      s = addNews(s, 'good', action.id === 'tools' ? 'bought_tools' : 'hired_helper');
+      break;
+    }
+    case 'buyFlyers':
+      if (state.flyers.weeksLeft > 0 || state.cash < B.flyers.cost) return state;
+      s = { ...state, cash: state.cash - B.flyers.cost, flyers: { weeksLeft: B.flyers.weeks }, weekSpend: { ...state.weekSpend, marketing: state.weekSpend.marketing + B.flyers.cost } };
+      s = addNews(s, 'info', 'flyers_out');
+      break;
+    case 'closeReport':
+      if (!state.report) return state;
+      s = { ...state, report: null };
+      break;
+    case 'skipGuide':
+      if (state.guide === 'done') return state;
+      s = { ...state, guide: 'done' };
+      break;
     case 'debugSetStat':
       if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
       s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };
@@ -199,5 +300,5 @@ export function reduce(state, action) {
     default:
       return state;
   }
-  return applyGoals(s, addNews);
+  return nextGuide(applyGoals(s, addNews));
 }

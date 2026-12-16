@@ -15,7 +15,7 @@ export const BALANCE = {
   // Goals (starting values to tune)
   goalFirstSale: 1,
   goalLevel1Sales: 12,
-  factoryDeposit: 20000,
+  factoryDeposit: 50000,
   goalLineBuilds: 100,
   goalReviewScore2: 7,
   goalReputation2: 40,
@@ -58,6 +58,40 @@ export const BALANCE = {
     whyMin: 1,            // contributions smaller than this are not worth mentioning
     heavyPart: 1.3,       // a part this many times the ordinary weight is called heavy
   },
+
+  // Buyers. With no rivals yet, every car is compared with a used car.
+  market: {
+    likeWeights: [0.45, 0.33, 0.22], // how much each of a group's three favourite ratings counts
+    usedCarFit: 34,          // a car has to beat this to be worth buying new
+    fitFull: 72,             // a fit this high is as tempting as it gets
+    payLowShare: 0.85,       // a barely-good-enough car is worth this share of the low budget
+    priceCheap: 0.8,         // at this share of what it is worth, everyone who likes it buys
+    priceDear: 1.25,         // at this share, nobody does
+    budgetStretch: 1.1,      // nobody pays more than this share of their top budget
+    reachBase: 0.04,         // passers-by: the share of a group that finds the garage on its own
+    reachPerPoint: 0.006,    // extra share reached per point of Awareness
+    reputationBase: 0.6, reputationGain: 0.008,
+    loveAt: 58, wantAt: 46,  // ratings above and below these get a mention
+    thumbs: [0.12, 0.38, 0.64],
+    suggestKeep: 0.88,       // the suggested range keeps at least this share of the best monthly profit
+    priceStep: 50, priceMaxShare: 3.2,
+  },
+
+  // Level 1: hand-building in the garage
+  garage: {
+    capacity: 1,             // cars a week by hand
+    toolsCost: 2400, toolsCapacity: 2,
+    helperCost: 1200, helperWage: 260, helperCapacity: 3,
+    rent: 60,               // a week
+    modelsMax: 2,            // models on sale at once at Level 1
+    queueWeeks: 5,           // buyers will not wait longer than this
+    firstOrderMaxShare: 1.35, // the neighbour's first order comes only if the price is within this share of the cost
+  },
+  flyers: { cost: 220, weeks: 4, awarenessPerWeek: 0.8 },
+  awareness: { perSale: 0.6, decay: 0.025, floor: 2 },
+  reputation: { perSale: 0.5, neutral: 50 },
+  identity: { perFitSale: 0.5, perMisfitSale: -0.3, fitAt: 55, misfitAt: 38 },
+  ledgerWeeks: 24, ledgerMonths: 24,
 
   // News feed
   newsMax: 30,

@@ -32,7 +32,7 @@ const VIEWS = {
   'studio-logo': () => { BNM.studioTab('logo'); },
   'studio-name': () => { BNM.studioTab('name'); },
   'studio-colours': () => { BNM.studioTab('colours'); },
-  'studio-focus': () => { BNM.setStat('carsSold', 1); BNM.studioTab('focus'); },
+  'studio-focus': () => { BNM.dispatch({ type: 'skipGuide' }); BNM.state().stats.carsSold || BNM.setStat('carsSold', 1); BNM.studioTab('focus'); setTimeout(() => BNM.closeDialogs(), 120); },
   'studio-card': () => { BNM.studioTab('card'); },
   picker: () => { BNM.studioTab('logo'); document.querySelector('.studio-controls .btn-wide').click(); },
   'quick-edit': () => { BNM.goto('hub'); document.querySelector('.sign-edit').click(); },
@@ -46,6 +46,13 @@ const VIEWS = {
   designs: () => { BNM.designerTab('body'); BNM.designer().save(); document.querySelector('.dz-designs').click(); },
   compare: () => { BNM.designerTab('body'); BNM.designer().save(); const id = BNM.state().designs[0].id; const d = BNM.designer().draft(); d.body = 'pickup'; d.parts.powertrain = 'en_v8_46'; BNM.designer().set(d); BNM.designer().compareWith(id); },
   cars: () => { BNM.goto('cars'); },
+  pricing: () => { BNM.designerTab('body'); document.querySelector('.dz-sell').click(); },
+  'hub-noguide': () => { BNM.dispatch({ type: 'skipGuide' }); BNM.goto('design'); BNM.goto('hub'); },
+  'hub-cars': () => { BNM.designerTab('body'); BNM.designer().save(); BNM.dispatch({ type: 'launchModel', design: BNM.state().designs[0], price: 8000 }); BNM.goto('hub'); BNM.skipWeeks(30); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); document.querySelector('.hub-side .tab').click(); },
+  money: () => { BNM.goto('money'); },
+  marketing: () => { BNM.goto('marketing'); },
+  market: () => { BNM.goto('market'); },
+  report: () => { BNM.goto('hub'); BNM.skipWeeks(48 - (BNM.state().week % 48)); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
@@ -111,6 +118,9 @@ function audit() {
       if (ox > 1 && oy > 1) problems.push(`overlap: ${name(a)} and ${name(b)}`);
     }
   }
+  // The screen must use the room it has: nothing may collapse into a corner.
+  const host = app.querySelector('.screen-host');
+  if (host) { const r = host.getBoundingClientRect(); if (r.height < vh * 0.45) problems.push(`the screen area is only ${Math.round(r.height)}px of ${vh}px high`); }
   // Main blocks of the hub must each have a usable size
   for (const sel of ['.hub-scene', '.hub-side .tabs-body']) {
     const e = app.querySelector(sel);

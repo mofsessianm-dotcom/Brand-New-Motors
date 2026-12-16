@@ -24,7 +24,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 const D = STRINGS.designer;
 const DRAFT_SAVE_MS = 1500;
 
-export function createDesigner({ store, getSettings, newSeed }) {
+export function createDesigner({ store, getSettings, newSeed, onSell }) {
   const level = () => store.get().level;
   const firstBody = () => BODIES.find((b) => b.level <= level()).id;
   const startNew = (bodyId) => ({ ...newDesign(bodyId), name: freeDesignName(store.get().designs, '') });
@@ -353,7 +353,12 @@ export function createDesigner({ store, getSettings, newSeed }) {
     controlsHost = tabs({ className: 'dz-controls', items: ids.map((id) => ({ id, label: D.tabs[id], render: () => h('span') })), initial: tab, onChange: (id) => { tab = id; renderControls(); } });
     const head = h('div.dz-head', null, nameBtn, dirtyChip, costTile,
       button({ label: D.save, variant: 'primary', sound: 'ui_confirm', onClick: save, className: 'dz-save' }),
-      button({ label: D.designs, onClick: designsDialog, className: 'dz-designs' }));
+      button({ label: D.designs, onClick: designsDialog, className: 'dz-designs' }),
+      button({ label: STRINGS.pricing.sell, iconName: 'cash', className: 'dz-sell', onClick: () => {
+        if (!stats.buildable) { toast(STRINGS.pricing.notBuildable, 'warn'); return; }
+        if ((isDirty() || draft.id === null) && !save()) return;
+        onSell(copy(draft));
+      } }));
     numbersUnderCar = wide && getLayout().height / getLayout().rem >= 38;
     const car = h('section.dz-car', null, head, stage, hints, numbersUnderCar ? numbersBox : null);
     clear(el);
