@@ -206,7 +206,7 @@ Folder: `assets/art/icons/`. One file per icon, named `<name>.svg`. Design size 
 
 | Group | Phase | Names |
 | --- | --- | --- |
-| Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`. Later: `ad_reward` |
+| Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`, `thumb_up`, `thumb_down`. Later: `ad_reward` |
 | Screens | 1 to 5 | `car_designer`, `brand_studio`, `parts_shop`, `market`, `marketing`, `money` (1); `factory`, `engine_workshop`, `suppliers`, `research`, `test_track` (2); `staff`, `dealers`, `rankings`, `materials` (3); `motorsport`, `auto_show`, `awards` (4); `museum`, `challenges` (5) |
 | Car ratings | 1 | `rating_performance`, `rating_handling`, `rating_comfort`, `rating_safety`, `rating_reliability`, `rating_efficiency`, `rating_utility`, `rating_style` |
 | Brand meters | 1 | `meter_awareness`, `meter_reputation`, `meter_identity` |

@@ -9,11 +9,12 @@ import { randomLogo, validateLogo } from './logo.js';
 import { newMeters, validateMeters } from './meters.js';
 import { validateDesign } from './car.js';
 import { BUYER_GROUPS } from '../data/buyers.js';
+import { validateEngine } from './engine.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 4;
+export const GAME_VERSION = 5;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -54,6 +55,9 @@ export function createNewGame(seedValue) {
     report: null,
     guide: 'design',
     cashWarned: false,
+    engines: [],
+    engineSeq: 0,
+    tech: B.engine.startTech,
   };
 }
 
@@ -116,6 +120,9 @@ export function validateState(s) {
   if (s.report !== null && (typeof s.report !== 'object' || !isInt(s.report.year))) p.push('report');
   if (!GUIDE_STEPS.includes(s.guide)) p.push('guide');
   if (typeof s.cashWarned !== 'boolean') p.push('cashWarned');
+  if (!Array.isArray(s.engines) || s.engines.length > B.engine.enginesMax || !s.engines.every((e) => isInt(e.id) && e.name && isInt(e.familyId) && validateEngine(e).length === 0)) p.push('engines');
+  if (!isInt(s.engineSeq)) p.push('engineSeq');
+  if (!isInt(s.tech) || s.tech < 1) p.push('tech');
   return p;
 }
 

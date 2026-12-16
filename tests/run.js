@@ -27,6 +27,7 @@ import { BUYERS } from '../js/data/buyers.js';
 import { verdict, verdicts, suggestPrice, monthlyDemand, ratingFit } from '../js/sim/market.js';
 import { garageCapacity, upgradeInfo, priceLimits } from '../js/sim/reduce.js';
 import { playLevel1 } from './bot.js';
+import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
@@ -131,6 +132,8 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
   assert.deepEqual(validateState(old), []);
   assert.deepEqual(old.designs, []);
   assert.deepEqual(old.models, []);
+  assert.deepEqual(old.engines, []);
+  assert.equal(old.tech, 1);
   assert.equal(old.guide, 'design');
   assert.equal(old.draft, null);
   for (const bad of [null, undefined, '', 'not json', '{"v":1}', '{"v":99,"data":{}}', 42, '[]', wrap(GAME_VERSION, { week: 'x' })]) {
@@ -617,4 +620,138 @@ test('bots: a sensible player reaches Level 2 around week 60, a careless one get
   assert.ok(sloppy.every((r) => r.lowest >= 0), 'the careless bot never goes broke');
   assert.ok(sloppy.reduce((n, r) => n + r.weeks, 0) / 8 > average, 'careless play is slower');
   for (const r of [...good, ...sloppy]) assert.deepEqual(validateState(r.state), []);
+});
+
+// ---------------- Engines ----------------
+const EB = B.engine;
+const engineOf = (over) => cleanEngine({ ...newEngine(), ...over });
+// The slider position that gives a set number of litres for a cylinder count, or null if out of range.
+const sizeFor = (cylinders, l) => { const [lo, hi] = EB.sizeRange[cylinders]; return l < lo - 1e-9 || l > hi + 1e-9 ? null : (l - lo) / (hi - lo); };
+
+test('engines: more cylinders or more size never reduce power, all else equal', () => {
+  for (const fuel of ['petrol', 'diesel']) for (const induction of ['none', 'turbo', 'super']) for (const tune of [0, 0.5, 1]) {
+    for (const cylinders of EB.cylinders) {
+      let last = 0;
+      for (let t = 0; t <= 1.0001; t += 0.05) {
+        const s = engineStats(engineOf({ fuel, induction, tune, cylinders, layout: layoutsFor(cylinders)[0], size: t }));
+        assert.ok(s.power >= last, `${cylinders} cyl at ${t}: ${s.power} < ${last}`);
+        last = s.power;
+      }
+    }
+    // The same litres with more cylinders.
+    for (let l = 0.8; l <= 7.4; l += 0.2) {
+      let last = 0;
+      for (const cylinders of EB.cylinders) {
+        const size = sizeFor(cylinders, l);
+        if (size === null) continue;
+        const power = engineStats(engineOf({ fuel, induction, tune, cylinders, layout: layoutsFor(cylinders)[0], size })).power;
+        assert.ok(power >= last - 1, `${l.toFixed(1)} L with ${cylinders} cylinders: ${power} < ${last}`);
+        last = power;
+      }
+    }
+  }
+});
+
+test('engines: reliability falls as stress rises, and costs are always positive', () => {
+  for (const cylinders of EB.cylinders) for (const fuel of ['petrol', 'diesel']) for (const block of ['iron', 'alu']) for (const quality of [0, 0.5, 1]) {
+    for (const induction of ['none', 'turbo', 'super']) {
+      let lastStress = -1; let lastRel = 101;
+      for (let tune = 0; tune <= 1.0001; tune += 0.1) {
+        const s = engineStats(engineOf({ cylinders, layout: layoutsFor(cylinders)[0], fuel, block, quality, induction, tune, tech: 3 }));
+        assert.ok(s.stress >= lastStress - 1e-9 && s.reliability <= lastRel, `tune ${tune}: stress ${s.stress}, reliability ${s.reliability}`);
+        assert.ok(s.unitCost > 0 && s.tooling > 0 && s.materials > 0 && s.weight > 0 && s.power > 0 && s.torque > 0 && s.thirst > 0);
+        assert.ok(s.reliability >= 0 && s.reliability <= 100 && s.smoothness >= 0 && s.smoothness <= 100 && s.bulk >= 1 && s.bulk <= 5);
+        lastStress = s.stress; lastRel = s.reliability;
+      }
+    }
+    const calm = engineStats(engineOf({ cylinders, layout: layoutsFor(cylinders)[0], fuel, block, quality, tune: 0.8, tech: 3 }));
+    const boosted = engineStats(engineOf({ cylinders, layout: layoutsFor(cylinders)[0], fuel, block, quality, tune: 0.8, tech: 3, induction: 'turbo' }));
+    assert.ok(boosted.stress > calm.stress && boosted.reliability < calm.reliability && boosted.power > calm.power);
+  }
+  const careful = engineStats(engineOf({ quality: 1 })); const quick = engineStats(engineOf({ quality: 0 }));
+  assert.ok(careful.reliability > quick.reliability && careful.unitCost > quick.unitCost);
+  for (const kind of ['hybrid', 'electric']) { const s = engineStats(engineOf({ kind })); assert.ok(s.unitCost > 0 && s.tooling > 0 && s.power > 0 && s.weight > 0, kind); }
+  assert.ok(engineStats(engineOf({ kind: 'electric', battery: 1 })).range > engineStats(engineOf({ kind: 'electric', battery: 0 })).range);
+});
+
+test('engines: tech level caps power, three characters differ, and the coach names the weak spot', () => {
+  const hot = { cylinders: 4, size: 0.5, tune: 1, induction: 'turbo' };
+  const t1 = engineStats(engineOf({ ...hot, tech: 1 })); const t4 = engineStats(engineOf({ ...hot, tech: 4 }));
+  assert.ok(t1.capped && t4.power > t1.power, 'a higher tech level allows more power per litre');
+  const thrifty = engineOf({ cylinders: 3, size: 0.2, tune: 0.05, quality: 0.7 });
+  const balanced = engineOf({ cylinders: 4, size: 0.5, tune: 0.5, quality: 0.6, block: 'alu' });
+  const wild = engineOf({ cylinders: 8, layout: 'vee', size: 0.6, tune: 1, induction: 'super', quality: 0.3 });
+  const [a, b, c] = [thrifty, balanced, wild].map(engineStats);
+  assert.ok(a.power < b.power && b.power < c.power && c.power > a.power * 4);
+  assert.ok(a.thirst < b.thirst && b.thirst < c.thirst && a.reliability > c.reliability && c.smoothness > a.smoothness);
+  assert.notEqual(soundSlot(thrifty), soundSlot(wild));
+  for (const d of [thrifty, balanced, wild, engineOf({ fuel: 'diesel' }), engineOf({ kind: 'electric' }), engineOf({ cylinders: 12, layout: 'vee' }), engineOf({ cylinders: 6 })]) {
+    assert.ok(AUDIO_SLOTS.some((x) => x.name === soundSlot(d)), soundSlot(d));
+    assert.equal(typeof STRINGS.workshop.coach[coachTip(d).id], 'string', coachTip(d).id);
+    const curve = dynoCurve(d);
+    assert.ok(curve.length > 10 && curve.every((p) => p.power >= 0 && p.torque >= 0 && Number.isFinite(p.rpm)));
+    const s = engineStats(d);
+    assert.equal(Math.max(...curve.map((p) => p.power)), s.power);
+    assert.equal(Math.max(...curve.map((p) => p.torque)), s.torque);
+    for (const r of ['reliability', 'smoothness']) for (const w of s.why[r]) assert.ok(STRINGS.workshop.why[w.id], `why text for ${w.id}`);
+    assert.deepEqual(validateEngine(d), []);
+  }
+  assert.equal(coachTip(wild).id, 'thirsty');
+  assert.equal(coachTip(engineOf({ cylinders: 4, size: 0.3, tune: 1, induction: 'turbo', quality: 0 })).id, 'stressed');
+  assert.equal(litres(engineOf({ cylinders: 4, size: 0 })), 1);
+});
+
+test('engines: tooling, families, make or buy, and fitting to cars', () => {
+  let s = createNewGame(31);
+  const base = { ...newEngine(), name: 'Sprite', cylinders: 3, size: 0.2, tune: 0.05, quality: 0.7 };
+  assert.equal(reduce(s, { type: 'saveEngine', engine: base }), s, 'the workshop is closed at Level 1');
+  s = reduce(s, { type: 'debugSetLevel', level: 2 });
+  assert.equal(reduce(s, { type: 'saveEngine', engine: base }), s, 'tooling has to be paid for');
+  s = reduce(s, { type: 'debugAddCash', amount: 200000 });
+  const cash = s.cash;
+  const full = toolingFor(base, s.engines);
+  assert.equal(full.variantOf, null);
+  s = reduce(s, { type: 'saveEngine', engine: base });
+  assert.equal(s.engines.length, 1);
+  assert.equal(s.cash, cash - full.cost);
+  assert.equal(s.engines[0].familyId, s.engines[0].id);
+  // A tuned variant of the same family costs much less.
+  const variant = { ...base, name: 'Sprite S', tune: 0.9, induction: 'turbo' };
+  const cheap = toolingFor(variant, s.engines);
+  assert.ok(cheap.variantOf && cheap.cost < full.cost * 0.6, `variant ${cheap.cost} against ${full.cost}`);
+  s = reduce(s, { type: 'saveEngine', engine: variant });
+  assert.equal(s.engines[1].familyId, s.engines[0].familyId);
+  assert.equal(toolingFor({ ...base, cylinders: 8, layout: 'vee' }, s.engines).variantOf, null, 'a different layout is a new family');
+  assert.equal(reduce(s, { type: 'saveEngine', engine: { ...base, kind: 'hybrid' } }), s, 'hybrids are locked until Level 3');
+  assert.equal(reduce(s, { type: 'saveEngine', engine: { ...base, kind: 'electric' } }), s, 'electric is locked until Level 4');
+  s = reduce(s, { type: 'renameEngine', id: 1, name: 'Toyota' });
+  assert.equal(s.engines[0].name, 'Sprite');
+  s = reduce(s, { type: 'renameEngine', id: 1, name: 'Sprite One' });
+  assert.equal(s.engines[0].name, 'Sprite One');
+  assert.deepEqual(validateState(s), []);
+  // Make or buy
+  const mb = makeOrBuy(base, [], 2, 6);
+  assert.ok(mb.cars > 0 && mb.months > 0 && mb.saving > 0 && mb.rival.kw >= engineStats(base).power * 0.85);
+  assert.equal(makeOrBuy({ ...base, cylinders: 12, layout: 'vee', quality: 1, tune: 1, size: 1 }, [], 2, 6).matched, false, 'nobody sells anything as strong as a big V12');
+  // Fitting: the car carries the engine, its ratings change, and it must fit the engine bay.
+  const car = cleanDesign({ ...newDesign('hatchback'), parts: { ...newDesign('hatchback').parts, powertrain: 'own' }, ownEngine: s.engines[0] });
+  assert.equal(car.parts.powertrain, 'own');
+  assert.deepEqual(validateDesign(car), []);
+  const withOwn = carStats(car, 2); const stock = carStats(newDesign('hatchback'), 2);
+  assert.ok(withOwn.ownEngine && withOwn.ratings.efficiency > stock.ratings.efficiency && withOwn.ratings.performance < stock.ratings.performance);
+  assert.equal(enginePart(s.engines[0]).cost, engineStats(s.engines[0]).unitCost);
+  assert.ok(withOwn.numbers.cost < stock.numbers.cost, 'an in-house engine costs less per car');
+  assert.ok(whyList(withOwn, 'efficiency', 'hatchback').some((x) => /Sprite One/.test(x.text)), 'the engine is named in the reasons');
+  const big = cleanDesign({ ...newDesign('city'), parts: { ...newDesign('city').parts, powertrain: 'own' }, ownEngine: engineOf({ id: 9, familyId: 9, name: 'Brute', cylinders: 12, layout: 'vee' }) });
+  assert.ok(carStats(big, 2).warnings.some((w) => w.id === 'engine_fit'));
+  assert.equal(cleanDesign({ ...car, ownEngine: null }).parts.powertrain, 'en_i4_14', 'no engine data, no in-house engine');
+  // Buyers notice: the thrifty engine moves the verdicts of people who care about running costs.
+  const eco = BUYERS.find((x) => x.id === 'eco');
+  assert.ok(verdict(withOwn.ratings, 8000, eco, 40, 40).perMonth > verdict(stock.ratings, 8000, eco, 40, 40).perMonth);
+  // A sale with an in-house engine earns a little extra Reputation.
+  let a = reduce(reduce(createNewGame(5), { type: 'debugSetLevel', level: 2 }), { type: 'launchModel', design: { ...car, name: 'Own' }, price: 7000 });
+  let b2 = reduce(reduce(createNewGame(5), { type: 'debugSetLevel', level: 2 }), { type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Own' }, price: 7000 });
+  a = reduce(a, { type: 'tick' }); b2 = reduce(b2, { type: 'tick' });
+  const group = Object.keys(a.meters.reputation).find((g) => a.meters.reputation[g] !== B.startReputation);
+  assert.ok(a.stats.carsSold === 1 && a.meters.reputation[group] > b2.meters.reputation[group], 'prestige');
 });

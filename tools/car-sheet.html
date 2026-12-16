@@ -13,6 +13,8 @@ import { BODIES, presetShape, SHAPE_KEYS } from '../js/data/bodies.js';
 import { DEFAULT_STYLE, STYLING } from '../js/data/styling.js';
 import { randomLogo } from '../js/sim/logo.js';
 import { renderCar } from '../js/ui/car.js';
+import { randomDesign } from '../js/sim/car.js';
+import { STRINGS } from '../js/data/strings.js';
 const q = new URLSearchParams(location.search);
 const show = q.get('show') || 'presets';
 const [logo] = randomLogo(77, 'N');
@@ -31,5 +33,6 @@ if (show === 'styling') {
   for (const t of ['solid', 'metallic', 'twotone']) for (const p of ['brand1', 'silver', 'navy']) cells.push(cell(renderCar(base('sedan', {}, { paintType: t, paint: p, paint2: 'black', wheels: 'mesh' }), { ...opts, fit: true }), `${t} ${p}`));
   section('Styling options', cells, 6);
 }
+if (show === 'random') { let rng = 1000; const cells = []; for (let i = 1; i <= 30; i += 1) { let d; [d, rng] = randomDesign(rng); cells.push(cell(renderCar(d, opts), `${i} · ${STRINGS.bodies[d.body]}`)); } section('Thirty random valid cars', cells, 5); }
 if (show === 'small') section('Small sizes', BODIES.map((b) => cell(renderCar(base(b.id, {}, { wheels: 'five' }), { ...opts, fit: true }), b.id)), 9, 'tiny');
 </script></body></html>

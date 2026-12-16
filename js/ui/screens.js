@@ -32,14 +32,16 @@ export function createScreens({ host, hub, onChange }) {
     if (leaving && !force && !leaving(() => show(id, true))) return;
     leaving = null;
     current = sc.id;
+    let editorScreen = false;
     clear(host);
     if (sc.id === 'hub') host.append(hub.el);
     else if (custom.has(sc.id)) {
       const built = custom.get(sc.id)();
       host.append(built.el || built);
       leaving = built.leave || null;
+      editorScreen = !!built.editor;
     } else host.append(placeholder(sc));
-    setPauseReason('editor', !!sc.editor);
+    setPauseReason('editor', !!sc.editor || !!editorScreen);
     if (sc.id === 'hub') { hub.render(); hub.redraw(); }
     onChange(sc.id);
   }

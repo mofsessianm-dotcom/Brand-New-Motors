@@ -53,6 +53,10 @@ const VIEWS = {
   marketing: () => { BNM.goto('marketing'); },
   market: () => { BNM.goto('market'); },
   report: () => { BNM.goto('hub'); BNM.skipWeeks(48 - (BNM.state().week % 48)); },
+  'workshop-design': () => { BNM.setLevel(2); BNM.addCash(80000); BNM.workshopTab('design'); },
+  'workshop-outputs': () => { BNM.workshopTab('outputs'); },
+  'workshop-dyno': () => { BNM.workshopTab('dyno'); BNM.workshop().runDyno(); },
+  'engine-picker': () => { BNM.workshopTab('design'); BNM.workshop().toolUp(); BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[2].click(); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

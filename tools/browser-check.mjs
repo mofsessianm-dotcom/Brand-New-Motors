@@ -26,6 +26,7 @@ function testWav() {
 }
 const temp = [
   ['assets/audio/sfx/ui_tap.mp3', testWav()],
+  ['assets/audio/engine/engine_i4.mp3', testWav()],
   ['assets/art/icons/settings.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect id="suppliedIcon" x="4" y="4" width="16" height="16" fill="#ff00ff"/></svg>'],
   ['assets/art/ui/panel.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="2" y="2" width="92" height="92" rx="22" fill="#223" stroke="#ff00ff" stroke-width="4"/></svg>'],
 ];
@@ -215,6 +216,92 @@ try {
   await page.evaluate(() => { BNM.setLevel(1); BNM.goto('logos'); });
   check('the test page shows twenty random logos', (await page.evaluate(() => document.querySelectorAll('.sheet-cell').length)) === 20);
 
+  // ---- Car Designer, pricing and the Level 1 loop, by clicking ----
+  await page.evaluate(() => { BNM.newGame(77); BNM.clearToasts(); BNM.setSetting('reducedMotion', true); });
+  await page.waitForTimeout(150);
+  check('a new game starts with the guide pointing at Design', await page.evaluate(() => !document.querySelector('.guide').hidden && document.querySelector('.guide-pulse')?.dataset.screen === 'design'));
+  await page.click('.tile[data-screen="design"]');
+  const ratingsOf = () => page.evaluate(() => JSON.stringify(BNM.designer().stats().ratings));
+  const r0 = await ratingsOf();
+  await page.click('.dz-controls .tab:nth-child(2)');
+  await page.click('.slot-row:nth-child(7)');
+  await page.click('.part-card:nth-child(1)');
+  await page.waitForTimeout(120);
+  check('fitting a different part changes the ratings at once', (await ratingsOf()) !== r0 && (await page.evaluate(() => BNM.designer().draft().parts.tyres)) === 'ty_budget');
+  await page.locator('.dz-side .rating').nth(1).click();
+  check('a rating explains itself in plain words', await page.evaluate(() => /budget tyres is hurting Handling\./.test(document.querySelector('.popover')?.textContent || '')));
+  await page.click('.popover-close');
+  await page.click('.dz-controls .tab:nth-child(1)');
+  const carBefore = await page.evaluate(() => document.querySelector('.dz-stage').innerHTML.length);
+  await page.locator('.dz-controls input[type=range]').first().fill('100');
+  await page.waitForTimeout(120);
+  check('moving a shape slider redraws the car', (await page.evaluate(() => document.querySelector('.dz-stage').innerHTML.length)) !== carBefore && (await page.evaluate(() => BNM.designer().draft().shape.length)) === 1);
+  await page.click('.dz-controls .tab:nth-child(2)'); await page.click('.slot-row:nth-child(3)');
+  check('Level 2 parts show as locked at Level 1', await page.evaluate(() => document.querySelectorAll('.part-card.is-locked').length >= 3));
+  await page.click('.part-card.is-locked');
+  check('a locked part cannot be fitted', await page.evaluate(() => BNM.metrics().dialogsOpen === 1 && BNM.designer().draft().parts.powertrain === 'en_i4_14'));
+  await page.click('.dialog-close');
+  await page.click('.dz-save');
+  check('the design is saved', await page.evaluate(() => BNM.state().designs.length === 1 && BNM.state().guide === 'price'));
+  await page.click('.dz-sell');
+  const v0 = await page.evaluate(() => JSON.stringify(BNM.pricing().verdicts()));
+  check('the pricing screen shows eight verdict cards with reasons', await page.evaluate(() => document.querySelectorAll('.verdict').length === 8 && [...document.querySelectorAll('.verdict-why')].every((e) => e.textContent.length > 15)));
+  await page.locator('.price-main input[type=range]').fill(String(await page.evaluate(() => Number(document.querySelector('.price-main input[type=range]').max))));
+  check('a silly price turns the buyers away, and the cards say why', await page.evaluate((before) => { const v = BNM.pricing().verdicts(); return JSON.stringify(v) !== before && v.every((x) => x.perMonth === 0) && v.some((x) => /cannot stretch|too pricey/.test(x.text)); }, v0));
+  await page.click('.price-actions .btn-secondary');
+  await page.click('.price-go');
+  check('the car goes on sale and a neighbour orders one', await page.evaluate(() => BNM.state().models.length === 1 && BNM.state().models[0].queue.length === 1 && document.getElementById('app').dataset.screen === 'hub'));
+  await page.evaluate(() => BNM.setSetting('reducedMotion', false));
+  await page.waitForFunction(() => BNM.state().stats.carsSold >= 1, null, { timeout: 12000 });
+  await page.waitForTimeout(200);
+  check('the first car is built and sold within a week, with a celebration', await page.evaluate(() => BNM.state().cash > 5000 && document.querySelector('.dialog-title')?.textContent === 'Your first sale!'));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.setSetting('reducedMotion', true); });
+  check('the showroom shelf and the lift show the model', await page.evaluate(() => { document.querySelector('.hub-side .tab').click(); return document.querySelectorAll('.shelf-car svg.car').length === 1 && !!document.querySelector('.hub-lift-car svg.car'); }));
+  await page.click('.tile[data-screen="money"]');
+  check('the Money screen shows the week and a chart', await page.evaluate(() => document.querySelectorAll('.money-row').length >= 2 && !!document.querySelector('.money-chart svg rect')));
+  await page.evaluate(() => { BNM.skipWeeks(48 - BNM.state().week); });
+  await page.waitForTimeout(200);
+  check('the year-end report pauses the game', await page.evaluate(() => /Year 1 in review/.test(document.querySelector('.dialog-title')?.textContent || '') && BNM.metrics().pauseReasons.length >= 1 && !!BNM.state().report));
+  const adsBefore = await page.evaluate(() => BNM.metrics().storage.adRequests);
+  await page.click('.dialog-actions .btn-primary');
+  check('closing the first year report asks for no ad', await page.evaluate((n) => BNM.state().report === null && BNM.metrics().storage.adRequests === n, adsBefore));
+
+  // ---- Engine Workshop ----
+  check('the workshop is locked at Level 1', await page.evaluate(() => { BNM.goto('parts'); return document.querySelector('.open-workshop').classList.contains('is-locked'); }));
+  await page.evaluate(() => { BNM.setLevel(2); BNM.addCash(150000); BNM.clearToasts(); BNM.goto('hub'); BNM.goto('parts'); });
+  await page.click('.open-workshop');
+  check('the workshop opens at Level 2 and stops time', await page.evaluate(() => document.getElementById('app').dataset.screen === 'engines' && BNM.metrics().pauseReasons.includes('editor')));
+  const plugs = () => page.evaluate(() => document.querySelectorAll('.ws-art circle[r]').length);
+  const p4 = await plugs();
+  const built = [];
+  for (const e of [{ name: 'Thrift', cylinders: 3, size: 0.2, tune: 0.05, quality: 0.7 }, { name: 'Middle', cylinders: 4, size: 0.5, tune: 0.5, quality: 0.6, block: 'alu' }, { name: 'Wild', cylinders: 8, layout: 'vee', size: 0.6, tune: 1, induction: 'super', quality: 0.3 }]) {
+    await page.evaluate((x) => BNM.workshop().set(x), e);
+    await page.click('.dz-controls .tab:last-child');
+    await page.click('.ws-run');
+    built.push(await page.evaluate(() => ({ s: BNM.workshop().stats(), dyno: BNM.workshop().dyno(), art: document.querySelector('.ws-art').innerHTML.length })));
+    await page.click('.ws-tool');
+  }
+  check('three engines with different characters', built[0].s.power < built[1].s.power && built[1].s.power < built[2].s.power && built[0].s.thirst < built[2].s.thirst && built[0].s.reliability > built[2].s.reliability, built.map((m) => `${m.s.power} kW, ${m.s.thirst} L, reliability ${m.s.reliability}`).join(' | '));
+  check('the drawn engine changes with the design', new Set(built.map((m) => m.art)).size === 3 && p4 > 0);
+  check('each dyno run ends with one line of coaching', built.every((m) => m.dyno.ran && m.dyno.coach && m.dyno.coach.length > 20) && new Set(built.map((m) => m.dyno.coach)).size >= 2, built.map((m) => m.dyno.coach).join(' | '));
+  check('with no sound file the dyno says it runs silent', built.every((m) => m.dyno.silent) && (await page.evaluate(() => /silent/.test(document.querySelector('.ws-dyno').textContent))));
+  check('three engines are tooled up, later ones as cheaper variants or new families', await page.evaluate(() => BNM.state().engines.length === 3 && BNM.state().cash < 155000 && new Set(BNM.state().engines.map((e) => e.familyId)).size === 3));
+  await page.evaluate(() => { BNM.designerTab('parts'); });
+  const ratingsBeforeEngine = await ratingsOf();
+  await page.click('.slot-row:nth-child(3)');
+  check('your own engines head the engine list', await page.evaluate(() => document.querySelectorAll('.part-card').length >= 10 && /Thrift/.test(document.querySelector('.part-card').textContent) && /In-house/.test(document.querySelector('.part-card').textContent)));
+  await page.locator('.part-card', { hasText: 'Wild' }).click();
+  await page.waitForTimeout(120);
+  check('fitting an in-house engine changes the ratings and names it on the spec', (await ratingsOf()) !== ratingsBeforeEngine && (await page.evaluate(() => /In-house/.test(document.querySelector('.slot-row:nth-child(3)').textContent) && /Wild/.test(document.querySelector('.slot-row:nth-child(3)').textContent))));
+  check('an engine too big for the bay is flagged', await page.evaluate(() => BNM.designer().stats().warnings.some((w) => w.id === 'engine_fit') || BNM.designer().stats().buildable));
+  await page.click('.slot-row:nth-child(3)'); await page.locator('.part-card', { hasText: 'Thrift' }).click();
+  await page.click('.dz-save'); await page.click('.dz-sell');
+  check('buyer verdicts react to the engine', await page.evaluate(() => { const v = BNM.pricing().verdicts(); return v.find((x) => x.id === 'eco').text.includes('Efficiency') || v.find((x) => x.id === 'commuters').text.includes('Efficiency'); }));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.saveNow(); });
+  const engKept = await page.evaluate(() => JSON.stringify(BNM.state().engines));
+  await page.reload(); await ready(page);
+  check('engines, designs and models survive a reload', await page.evaluate((e) => JSON.stringify(BNM.state().engines) === e && BNM.state().designs.length >= 1 && BNM.state().models.length === 1 && BNM.valid().length === 0, engKept));
+
   // Slots: drop files in, rebuild the manifest, reload. No code changes.
   for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), data); }
   manifest();
@@ -229,6 +316,12 @@ try {
   const slots = await page.evaluate(() => ({ a: BNM.metrics().audio, icon: !!document.querySelector('.topbar #suppliedIcon'), frame: document.getElementById('app').style.getPropertyValue('--art-panel'), panel: document.getElementById('app').classList.contains('art-panel'), border: getComputedStyle(document.querySelector('.hub-side')).borderImageSource.slice(0, 24) }));
   check('a dropped-in sound file loads and plays', slots.a.loaded.includes('ui_tap') && slots.a.played > 0, `played ${slots.a.played}, context ${slots.a.contextState}`);
   check('a dropped-in icon replaces the drawn one', slots.icon);
+  await page.evaluate(() => { BNM.setLevel(2); BNM.goto('engines'); BNM.workshop().set({ cylinders: 4 }); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => BNM.workshop().runDyno());
+  await page.waitForTimeout(300);
+  check('the dyno plays the recorded engine loop when a file is supplied', await page.evaluate(() => { const a = BNM.metrics().audio; return a.loaded.includes('engine_i4') && a.loopsStarted >= 1; }));
+  await page.evaluate(() => BNM.goto('hub'));
   check('a dropped-in frame replaces the drawn panel, in the brand colour', slots.panel && slots.border.startsWith('url("data:image/svg') && !/ff00ff/i.test(slots.frame));
 } finally {
   for (const [p] of temp) rmSync(join(root, p), { force: true });

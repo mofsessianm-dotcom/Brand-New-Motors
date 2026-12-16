@@ -14,6 +14,7 @@ import { cleanDesign, freeDesignName, carStats } from './car.js';
 import { runWeek, garageCapacity } from './week.js';
 import { verdicts, suggestPrice } from './market.js';
 import { emptyYear } from './state.js';
+import { cleanEngine, toolingFor } from './engine.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -273,6 +274,32 @@ export function reduce(state, action) {
       if (state.flyers.weeksLeft > 0 || state.cash < B.flyers.cost) return state;
       s = { ...state, cash: state.cash - B.flyers.cost, flyers: { weeksLeft: B.flyers.weeks }, weekSpend: { ...state.weekSpend, marketing: state.weekSpend.marketing + B.flyers.cost } };
       s = addNews(s, 'info', 'flyers_out');
+      break;
+    case 'saveEngine': {
+      // Tooling up a new engine, or a cheaper variant of one the brand already makes.
+      if (state.level < B.engine.unlockLevel || state.engines.length >= B.engine.enginesMax) return state;
+      const e = cleanEngine({ ...action.engine, id: null, tech: state.tech });
+      if ((e.kind === 'hybrid' && state.level < B.engine.hybridLevel) || (e.kind === 'electric' && state.level < B.engine.electricLevel)) return state;
+      const tool = toolingFor(e, state.engines);
+      if (state.cash < tool.cost) return state;
+      const named = checkText(e.name, { max: NAME_MAX });
+      const id = state.engineSeq + 1;
+      const name = freeDesignName(state.engines, named.ok ? named.text : 'Engine');
+      const engine = { ...e, id, name, familyId: tool.variantOf ? tool.variantOf.familyId : id };
+      s = { ...state, engineSeq: id, engines: [...state.engines, engine], cash: state.cash - tool.cost, weekSpend: { ...state.weekSpend, other: state.weekSpend.other + tool.cost } };
+      s = addNews(s, 'good', tool.variantOf ? 'engine_variant' : 'engine_tooled', { engine: name });
+      break;
+    }
+    case 'renameEngine': {
+      const named = checkText(action.name, { max: NAME_MAX });
+      const e = state.engines.find((x) => x.id === action.id);
+      if (!e || !named.ok || named.text === e.name || state.engines.some((x) => x.name === named.text)) return state;
+      s = { ...state, engines: state.engines.map((x) => (x.id === action.id ? { ...x, name: named.text } : x)) };
+      break;
+    }
+    case 'deleteEngine':
+      if (!state.engines.some((x) => x.id === action.id)) return state;
+      s = { ...state, engines: state.engines.filter((x) => x.id !== action.id) };
       break;
     case 'closeReport':
       if (!state.report) return state;

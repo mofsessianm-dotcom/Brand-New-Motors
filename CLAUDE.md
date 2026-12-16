@@ -113,38 +113,44 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: session 4 (foundation and Brand Studio built).
+Last updated: session 5 (Car Designer, Level 1 loop, Engine Workshop).
 
 Built and checked:
-- Platform module (`js/platform/platform.js`): Bridge first, loading progress, game_ready, language, device type, pause and audio state, safe area, storage, `adBreak`.
-- Responsive layout (wide and tall arrangements, sized from the short side), screen manager, top bar, garage hub, seven placeholder screens.
-- Game state, actions and reducer, seeded random, weekly tick, goals, news feed. Save version 2 with a migration from version 1.
-- Saving through Bridge storage only: three versioned keys, one read at startup, yearly snapshot, background save, export and import.
-- Audio manager with all 63 slots wired. Every slot is silent until a file is supplied.
-- Interface kit, settings panel, debug tools (`?debug=1`) and hooks on `window.BNM`.
-- Brand Studio: layered logo maker, `renderLogo`, name and slogan with block lists, colours, focus areas, Brand Card, quick edit on the garage sign, rebrand fee from Level 2.
-- `npm test` (19 tests), `node tools/browser-check.mjs` (62 checks in a real browser), `node tools/screenshots.mjs` (every screen at the 15 matrix sizes with automatic layout checks).
+- Foundation: platform module, responsive layout, screen manager, top bar, saving through Bridge storage (save version 5, migrations from 1), audio manager, interface kit, settings, debug tools.
+- Brand Studio and `renderLogo`.
+- Car Designer: `renderCar`, nine body types, styling, 61 parts from five suppliers, the stats model with reasons and fit warnings, saved designs with duplicate and compare.
+- Level 1 loop: eight buyer groups, the appeal model, pricing with verdict cards, hand-building to order, garage upgrades, flyers, the books and Money screen, Market and Marketing screens, the showroom shelf, year-end report (ad break after it from Year 2), first-sale and level-up moments, a basic guided first build.
+- Engine Workshop (Level 2): engine model, drawn engine, dyno with curve and rev counter, coach, tooling and families, make or buy, in-house engines in cars, Prestige.
+- `npm test` (37 tests, including bots that play Level 1), `node tools/browser-check.mjs` (91 checks in a real browser), `node tools/screenshots.mjs` (every screen at 15 sizes, normal and `LARGE=1`).
+- `node tests/bot.js` prints how a sensible and a careless player get through Level 1.
 
-Rules that came out of this session:
-- Every logo anywhere in the game is drawn by `renderLogo` in `js/ui/logo.js`. Never draw a logo another way.
-- New screens are added to `VIEWS` in `tools/screenshots.mjs` and must pass at every size, in normal and large text (`LARGE=1`).
+Rules that came out of the build:
+- Every logo is drawn by `renderLogo`, every car by `renderCar`, every engine by `renderEngine`. Never draw one another way.
+- New screens are added to `VIEWS` in `tools/screenshots.mjs` and must pass at every size, in normal and large text.
 - After changing anything under `assets/`, run `npm run assets`.
+- After changing a number in `js/data/balance.js` that touches Level 1, run `node tests/bot.js`. The sensible bot should reach Level 2 around week 60 and the careless one must never run out of cash.
 
 Next:
-- The guided first build: Car Designer, the local parts shop, pricing and the first sale (FIRST TWO MINUTES in the design). Until it exists, the first sale can only be faked with the test tools.
-- The rewarded ad, and calling `adBreak` at the three agreed pauses once those moments exist.
+- Level 2 proper: the factory, suppliers with contracts and delivery times, reviews and the test track, research (which raises the tech level).
+- The overdraft and rescue deals, the rewarded ad, and polishing the guided first build.
 
 Playgama uploads:
-- `brand-new-motors-0.1.0` (archive id `cmxpj8mpe15x5op0hmo5ltd80`): draft for the QA tool only. Automatic build check passed, Bridge 2.5.3 found. Uploading from this cloud environment works.
+- `brand-new-motors-0.1.0` (archive id `cmxpj8mpe15x5op0hmo5ltd80`): draft for the QA tool only. Build check passed.
+- `brand-new-motors-0.2.0` (archive id `cmxpmn1191efcop0ht2lzmshe`): draft for the QA tool only. Adds the Car Designer, the Level 1 loop and the Engine Workshop.
 
 Known bugs:
 - None known.
 
 Unfinished or faked:
-- Design, Parts, Factory, Market, Marketing, Research and Money are placeholder screens that say so.
-- Nothing in the game changes cash, sales, Awareness, Reputation or Identity yet, apart from rebranding and the test tools. The meters are stored and shown but nothing moves them.
-- The units setting is saved and applied, but the only place it shows is the interface kit page in the test tools.
-- No audio or art files have been supplied. All art on screen is the first code-drawn version, and the game is silent.
-- No interstitial has been seen: the local test platform reports ads as unsupported. `adBreak` has to be confirmed in the Playgama QA tool.
+- Level 2 can be reached, but most of what it promises is not built: Factory and Research are placeholder screens. What works at Level 2 is the three extra body types, the Level 2 parts, 4x speed and the Engine Workshop. Cars are still hand-built at Level 2.
+- Hybrid and electric units can be designed (from Levels 3 and 4) but cannot be fitted to cars.
+- The tech level is a fixed 1. Nothing raises it yet.
+- There is no overdraft or rescue deal. Cash cannot go below zero at Level 1 because the landlord waits for rent. This is a stand-in.
+- Reputation only moves with sales (and Prestige). Reviews, defects and ads that overclaim do not exist yet.
+- The guided first build is basic: one line from the mechanic and a highlighted target per step.
+- Supplier names are shown on parts, but there are no supplier relationships, contracts or delivery times.
+- No audio or art files have been supplied. All art is the first code-drawn version, and the game is silent. The dyno says so when it runs silent.
+- No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
 - Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
-- Starting brand names and generator parts were checked against the list of real car makers by a test, not searched one by one against all real companies.
+- Invented names (brand names, name parts, five suppliers) were checked against the list of real car makers by a test, not searched one by one against all real companies.
+- The Playgama requirements were re-read in full in session 4. In session 5 only the self-check page was re-read (unchanged).

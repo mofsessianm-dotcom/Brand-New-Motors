@@ -55,6 +55,12 @@ Every car gets 8 ratings from 0 to 100, worked out from its parts and shape: Per
 
 Body types unlock by level: hatchback, pickup and sports coupe at Level 1; city car, sedan and SUV at Level 2; van and convertible at Level 3; supercar at Level 5.
 
+The car is drawn side-on by one function, `renderCar`, which every screen uses. Its shape comes from eleven numbers (length, wheelbase, height, ground clearance, bonnet length and slope, windscreen rake, roofline, tail, wheel size, wheel arch size), and each body type is a preset plus the range each number may move in. Styling adds paint (solid, metallic or two-tone, from 20 colours plus the two brand colours), 10 wheel designs, 6 headlights, 6 tail lights, 8 grilles, spoilers, roof racks, stripes and decals, with the brand's logo as a chrome badge on the nose.
+
+Ratings come from a model simple enough to explain: weight is the shell plus every part; drag comes from frontal area and how sleek the shape is; top speed, acceleration and fuel use follow from power, weight, drag, gearbox and tyres; parts add or take points directly. Every rating's "why" compares the car with an ordinary one, part by part and shape by shape, and names the top three boosts and top three drags. Combinations that do not work are shown as hints, and the serious ones (an engine too big for the bay, a car too heavy for its chassis) stop the car being built.
+
+Up to 24 designs can be saved, named, duplicated and compared side by side.
+
 Units are metric by default, with imperial as a setting. The game never reads the browser's locale. Metric shows 0-100 km/h and litres per 100 km. Imperial shows 0-60 mph as its own number from the same acceleration model, and fuel use in miles per gallon (US gallons).
 
 ## MAKE OR BUY
@@ -73,11 +79,17 @@ From Level 2 there are about 12 invented suppliers, each with a speciality, pric
 
 ## ENGINE WORKSHOP
 
-Opens at Level 2. The player designs engines: fuel type (petrol, diesel, hybrid, electric), layout and cylinder count (3, 4, 6, 8, 12), size in litres, turbo or supercharger, block material, an economy-to-power tuning slider, and build quality. Outputs: power, torque, weight, fuel use, reliability, smoothness, cost. Pushing an engine harder lowers its reliability.
+Opens at Level 2, from the Parts screen and from the engine list in the Car Designer. The player designs engines: fuel type (petrol, diesel, hybrid, electric), layout and cylinder count (3, 4, 6, 8, 12), size in litres, turbo or supercharger, block material, an economy-to-power tuning slider, and build quality. Outputs: power, torque, weight, fuel use, reliability, smoothness, cost. Pushing an engine harder lowers its reliability.
 
 Hybrid and electric show as locked cards that say what unlocks them, until the Electric research branch reaches the matching tier. A hybrid design is an engine design plus a hybrid pack size. Electric designs use motor power, battery size, range and charge speed.
 
-A dyno test shows a power curve and plays a recorded engine loop for that engine's family, pitched up and down with the revs. No sound is ever generated in code.
+A dyno test sweeps a rev counter, draws the power and torque curves, and plays a recorded engine loop for that engine's family, pitched up and down with the revs. No sound is ever generated in code. After each run a coach names the engine's biggest weakness in one sentence and what would fix it.
+
+Working each litre harder raises strain, and strain above a comfortable level costs Reliability. The brand's tech level, a simple number for now, caps how much power a litre can make. Research will raise it.
+
+Tooling up an engine is a one-off payment. A saved engine can go in any car it physically fits. A variant of an engine the brand already makes (same fuel, layout, cylinder count and block, and a similar size) costs about a third of the tooling. Each engine uses materials at standard prices. The workshop compares the design with the cheapest supplier engine of similar power and says after how many cars in-house becomes cheaper. A car with an in-house engine earns a small Prestige bonus to Reputation on every sale, and the engine is named on the car's parts list.
+
+Not built yet: hybrid and electric units can be designed once their level is reached, but cannot be fitted to cars.
 
 ## BRAND
 
@@ -139,11 +151,13 @@ Four invented regions open one at a time, never two at once:
 
 Six invented rival brands with distinct personalities launch cars over time. Before Level 3 they are visible but harmless: they appear in the yearly Brand Rankings and the news feed, and sell only in regions the player has not entered. Until then, Portside buyers compare the player's cars with a used-car baseline. At Level 3 an event announces that the big brands have noticed the player. From then on rivals sell in Portside and Highlands, compete directly, and react to the player's prices.
 
+A group's interest in a car comes from how well its three favourite ratings fit, compared with a used car, and from the price compared with what that fit is worth to them inside their budget. How many actually buy also depends on how many have heard of the brand (Awareness, plus a few passers-by) and what they think of it (Reputation). The pricing screen shows this as one Buyer Verdict card per group: a thumbs level, buyers a month, and one line of reason.
+
 Weekly sales of each model come from how well its ratings fit each group, price fit, Awareness, Reputation, launch hype during about its first 12 weeks, dealer coverage, and how it compares with rival cars or the used-car baseline.
 
 ## FACTORY
 
-Level 1 has no factory. The player hand-builds one car per week, rising to two with better tools and three with a first helper.
+Level 1 has no factory. Cars are hand-built to order: one per week, rising to two with better tools and three with a first helper. Buyers pay on order, parts are bought at shop prices when the build starts, and the car is delivered the same week. Buyers wait up to five weeks. Two models can be on sale at once at Level 1. The first model's first order comes from a neighbour straight away, so the first sale is never left to chance. Rent starts with the first model; until the overdraft exists, the landlord waits when the till is empty.
 
 From Level 2 there is a production line of five stations: body shop, paint, powertrain, assembly, inspection. Each has a level from 1 to 5 and is staffed by workers or robots. Line output equals the slowest station, and that bottleneck is highlighted. Inspection level and training set the defect rate, which drives warranty costs and Reputation for reliability. Running out of a part stops the line. An auto-reorder toggle keeps things simple for players who want that.
 
@@ -196,7 +210,7 @@ Level 5 Legend: concept cars, supercars, brand museum, endless challenges.
 
 Each of the first four levels has four visible goals. The numbers are starting values to tune.
 
-- Level 1: sell the first car; give the brand an identity in the Brand Studio; sell 12 cars; save the deposit for a factory unit.
+- Level 1: sell the first car; give the brand an identity in the Brand Studio; sell 12 cars; save the deposit for a factory unit (50,000, tuned up from 20,000 so that Level 1 lasts about 60 weeks).
 - Level 2: build 100 cars on the line; launch a car that scores 7 out of 10 or better; fit an engine of the player's own design to a production car; reach Reputation 40.
 - Level 3: sell 500 cars in Highlands; have three models on sale at once; make a body or chassis in-house; finish a year in the top three of the Brand Rankings.
 - Level 4: sell cars in all four regions; launch a hybrid or electric car that scores 8 or better; win a motorsport season; finish a year at number one in the Brand Rankings.

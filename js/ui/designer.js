@@ -7,7 +7,9 @@ import { SLOTS, partById, partsForSlot, RATINGS } from '../data/parts.js';
 import { STYLING, PAINT_TYPES, CAR_PAINTS, stylingAllowed } from '../data/styling.js';
 import { NAME_MAX } from '../data/names.js';
 import { brandHexes } from '../sim/state.js';
-import { carStats, cleanDesign, newDesign, freeDesignName } from '../sim/car.js';
+import { carStats, cleanDesign, newDesign, freeDesignName, partOf } from '../sim/car.js';
+import { engineStats } from '../sim/engine.js';
+import { describeEngine } from './workshop.js';
 import { checkText } from '../sim/text-filter.js';
 import { suggestName } from '../sim/names.js';
 import { formatMoney, formatSpeed, formatFuelUse, formatWeight, formatLength, formatSmallLength, formatPower, formatTorque } from '../core/format.js';
@@ -24,7 +26,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 const D = STRINGS.designer;
 const DRAFT_SAVE_MS = 1500;
 
-export function createDesigner({ store, getSettings, newSeed, onSell }) {
+export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop }) {
   const level = () => store.get().level;
   const firstBody = () => BODIES.find((b) => b.level <= level()).id;
   const startNew = (bodyId) => ({ ...newDesign(bodyId), name: freeDesignName(store.get().designs, '') });
@@ -139,6 +141,25 @@ export function createDesigner({ store, getSettings, newSeed, onSell }) {
   function pickPart(slot) {
     const list = h('div.part-list');
     let d = null;
+    if (slot === 'powertrain') {
+      // The brand's own engines come first, then the suppliers'.
+      const own = store.get().engines.filter((e) => e.kind === 'engine');
+      if (level() >= B.engine.unlockLevel) list.append(h('p.list-head.part-section', { text: STRINGS.workshop.yourEngines }));
+      for (const e of own) {
+        const st = engineStats(e);
+        const current = draft.parts.powertrain === 'own' && draft.ownEngine && draft.ownEngine.id === e.id;
+        const b = h(`button.part-card${current ? '.is-active' : ''}`, { type: 'button' },
+          h('span.part-head', null, h('strong.part-name', { text: e.name }), h('span.part-tier', { text: current ? D.current : STRINGS.workshop.inHouse })),
+          h('span.part-line', { text: `${describeEngine(e)} · ${t('designer.partLine', { cost: formatMoney(st.unitCost), weight: formatWeight(st.weight, units()) })}` }),
+          h('span.part-line', { text: t('designer.engineLine', { power: formatPower(st.power, units()), torque: formatTorque(st.torque, units()) }) }));
+        b.addEventListener('click', () => { play('part_fit'); d.close(); change((dr) => { dr.parts.powertrain = 'own'; dr.ownEngine = { ...e }; }, { rebuild: true }); });
+        list.append(b);
+      }
+      if (level() >= B.engine.unlockLevel) {
+        list.append(button({ label: STRINGS.workshop.open, iconName: 'next', className: 'btn-wide part-workshop', onClick: () => { d.close(); onWorkshop(); } }),
+          h('p.list-head.part-section', { text: STRINGS.workshop.supplierEngines }));
+      }
+    }
     for (const p of partsForSlot(slot)) {
       const locked = p.level > level();
       const current = draft.parts[slot] === p.id;
@@ -152,7 +173,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell }) {
       b.addEventListener('click', () => {
         if (locked) { lockedToast(STRINGS.parts[p.id], p.level); return; }
         play('part_fit'); d.close();
-        change((dr) => { dr.parts[slot] = p.id; }, { rebuild: true });
+        change((dr) => { dr.parts[slot] = p.id; if (slot === 'powertrain') delete dr.ownEngine; }, { rebuild: true });
       });
       list.append(b);
     }
@@ -197,9 +218,9 @@ export function createDesigner({ store, getSettings, newSeed, onSell }) {
   function partsTab() {
     const list = h('div.scroll.dz-form.slot-list');
     for (const slot of SLOTS) {
-      const p = partById(draft.parts[slot]);
+      const p = partOf(draft, slot);
       list.append(h('button.slot-row', { type: 'button', on: { click: () => { play('ui_tap'); pickPart(slot); } } },
-        h('span.slot-main', null, h('span.slot-name', { text: STRINGS.slots[slot] }), h('strong.slot-part', { text: STRINGS.parts[p.id] })),
+        h('span.slot-main', null, h('span.slot-name', { text: p.own ? `${STRINGS.slots[slot]} · ${STRINGS.workshop.inHouse}` : STRINGS.slots[slot] }), h('strong.slot-part', { text: p.own ? p.name : STRINGS.parts[p.id] })),
         h('span.slot-cost', { text: formatMoney(p.cost) }), icon('next')));
     }
     return list;
@@ -360,7 +381,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell }) {
         onSell(copy(draft));
       } }));
     numbersUnderCar = wide && getLayout().height / getLayout().rem >= 38;
-    const car = h('section.dz-car', null, head, stage, hints, numbersUnderCar ? numbersBox : null);
+    const car = h('section.scroll.dz-car', null, head, stage, hints, numbersUnderCar ? numbersBox : null);
     clear(el);
     el.dataset.wide = wide ? '1' : '0';
     if (wide) el.append(controlsHost, car, h('aside.panel.dz-side', null, ratingsPanel()));

@@ -1,6 +1,6 @@
 {
   "name": "brand-new-motors",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Car-brand tycoon browser game. No dependencies, no build step.",

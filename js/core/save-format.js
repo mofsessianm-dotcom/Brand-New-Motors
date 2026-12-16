@@ -43,6 +43,8 @@ export const GAME_MIGRATIONS = {
     report: null, cashWarned: false,
     guide: d.brand && d.brand.focus && d.brand.focus.length === 2 ? 'done' : d.stats && d.stats.carsSold > 0 ? 'brand' : d.designs && d.designs.length ? 'price' : 'design',
   }),
+  // Version 5 adds in-house engines and the brand's tech level.
+  4: (d) => ({ ...d, engines: [], engineSeq: 0, tech: 1 }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

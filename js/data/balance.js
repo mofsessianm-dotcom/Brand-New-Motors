@@ -93,6 +93,33 @@ export const BALANCE = {
   identity: { perFitSale: 0.5, perMisfitSale: -0.3, fitAt: 55, misfitAt: 38 },
   ledgerWeeks: 24, ledgerMonths: 24,
 
+  // Engine Workshop (Level 2). Size is litres; power kW; torque Nm; weight kg.
+  engine: {
+    unlockLevel: 2, hybridLevel: 3, electricLevel: 4, enginesMax: 16, startTech: 1,
+    cylinders: [3, 4, 6, 8, 12],
+    sizeRange: { 3: [0.75, 1.5], 4: [1.0, 2.8], 6: [1.8, 4.2], 8: [3.0, 6.4], 12: [4.5, 7.5] },
+    specBase: { petrol: 42, diesel: 30 }, specTune: { petrol: 26, diesel: 16 },   // kW per litre, economy to power
+    boost: { none: 1, turbo: 1.38, super: 1.28 },
+    cylinderBreathing: 0.012,       // extra power per cylinder beyond four, at the same size
+    techSpecBase: 62, techSpecStep: 14, // most kW per litre the brand's tech level allows
+    torquePerLitre: 88, torqueEconomy: 14, torqueDiesel: 1.35, torqueBoost: { none: 1, turbo: 1.35, super: 1.25 },
+    weightBase: 38, weightPerLitre: 26, weightPerCylinder: 9, blockWeight: { iron: 1, alu: 0.72 }, veeWeight: 1.06, boostWeight: { none: 0, turbo: 14, super: 18 },
+    comfortSpecBase: 50, comfortSpecStep: 6, dieselStress: 1.1, bigCylinder: 0.6, bigCylinderStress: 0.25,
+    reliabilityBase: 78, reliabilityQuality: 18, stressFree: 1, stressCost: 90, boostReliability: { none: 0, turbo: -5, super: -3 }, aluReliability: -2,
+    smooth: { i3: 35, i4: 50, i6: 82, v6: 68, v8: 78, v12: 95 }, smoothDiesel: -10, smoothQuality: 8, smoothTune: -6,
+    thirstBase: 2.9, thirstPerLitre: 1.55, thirstPerCylinder: 0.07, thirstTuneBase: 0.86, thirstTune: 0.32, thirstDiesel: 0.74, thirstBoost: { none: 1, turbo: 1.04, super: 1.1 }, thirstTech: 0.02,
+    materialPerKg: { iron: 2.2, alu: 5.5 }, chipsCost: 20,
+    labourBase: 180, labourPerCylinder: 55, qualityCost: 250, qualityPerCylinder: 40, boostCost: { none: 0, turbo: 320, super: 380 },
+    toolingBase: 9000, toolingPerCylinder: 2600, toolingPerLitre: 1200, toolingBoost: 3000, toolingQuality: 4000, variantShare: 0.35, variantSizeGap: 0.3,
+    prestigePerSale: 0.15,          // extra Reputation per sale of a car with an in-house engine
+    redline: { petrol: 6000, diesel: 4500 }, redlineTune: 1500,
+    // Electric and hybrid units
+    motorRange: [40, 400], batteryRange: [20, 120], chargeRange: [7, 250], packRange: [1, 20],
+    motorTorque: 2.6, motorWeightBase: 45, motorWeightPerKw: 0.35, batteryWeightPerKwh: 6.2, kwhPerKm: 0.16,
+    cellCostPerKwh: 140, motorCostPerKw: 9, chargerCostPerKw: 6, electricTooling: 30000, electricToolingPerKw: 60,
+    hybridKwPerKwh: 6, hybridThirstCut: 0.035, hybridToolingExtra: 9000,
+  },
+
   // News feed
   newsMax: 30,
   flavourGapMin: 6,         // weeks between flavour lines

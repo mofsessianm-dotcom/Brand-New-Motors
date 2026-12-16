@@ -19,7 +19,7 @@ const silence = new Set();  // reasons the game must be silent right now
 const volume = { sound: 0.8, music: 0.6 };
 let wantedMusic = null;
 let music = null;           // { name, source, gain }
-const stats = { played: 0, skippedNoFile: 0, skippedLocked: 0 };
+const stats = { played: 0, loopsStarted: 0, skippedNoFile: 0, skippedLocked: 0 };
 
 export function initAudio() {
   canOgg = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') !== '';
@@ -158,6 +158,7 @@ export function startLoop(name, { rate = 1, gain = 1 } = {}) {
   src.connect(g);
   g.connect(soundBus);
   src.start(0, item.loopStart);
+  stats.loopsStarted += 1;
   return {
     setRate(r) { src.playbackRate.setTargetAtTime(Math.max(0.25, Math.min(4, r)), ctx.currentTime, 0.05); },
     setGain(v) { g.gain.setTargetAtTime(v, ctx.currentTime, 0.05); },

@@ -7,6 +7,13 @@ import { STYLING, STYLING_KEYS, PAINT_TYPES, CAR_PAINTS, DEFAULT_STYLE, stylingB
 import { NAME_MAX } from '../data/names.js';
 import { next, nextInt, pick } from './rng.js';
 import { checkText } from './text-filter.js';
+import { cleanEngine, enginePart } from './engine.js';
+
+// The part in a slot. An in-house engine is stored inside the design and turned into a part here.
+export function partOf(design, slot) {
+  if (slot === 'powertrain' && design.parts[slot] === 'own' && design.ownEngine) return enginePart(design.ownEngine);
+  return partById(design.parts[slot]) || refPart(slot);
+}
 
 const C = BALANCE.car;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -40,19 +47,25 @@ export function cleanDesign(input) {
     const p = d.parts && partById(d.parts[slot]);
     parts[slot] = p && p.slot === slot ? p.id : refPart(slot).id;
   }
+  let ownEngine = null;
+  if (d.parts && d.parts.powertrain === 'own' && d.ownEngine && cleanEngine(d.ownEngine).kind === 'engine') { parts.powertrain = 'own'; ownEngine = cleanEngine(d.ownEngine); }
   const style = { ...DEFAULT_STYLE };
   const s = d.style || {};
   if (PAINT_TYPES.some((t) => t.id === s.paintType)) style.paintType = s.paintType;
   for (const key of ['paint', 'paint2']) if (CAR_PAINTS.some((c) => c.id === s[key])) style[key] = s[key];
   for (const key of STYLING_KEYS) if (STYLING[key].some((o) => o.id === s[key]) && stylingAllowed(key, s[key], body)) style[key] = s[key];
   const name = typeof d.name === 'string' ? d.name.slice(0, NAME_MAX) : '';
-  return { id: Number.isInteger(d.id) ? d.id : null, name, body: body.id, shape, parts, style };
+  const out = { id: Number.isInteger(d.id) ? d.id : null, name, body: body.id, shape, parts, style };
+  if (ownEngine) out.ownEngine = ownEngine;
+  return out;
 }
 
 export function validateDesign(d) {
   if (!d || typeof d !== 'object') return ['design'];
   const clean = cleanDesign(d);
-  const same = JSON.stringify({ ...clean, id: d.id ?? null }) === JSON.stringify({ id: d.id ?? null, name: d.name, body: d.body, shape: d.shape, parts: d.parts, style: d.style });
+  const given = { id: d.id ?? null, name: d.name, body: d.body, shape: d.shape, parts: d.parts, style: d.style };
+  if (d.ownEngine) given.ownEngine = d.ownEngine;
+  const same = JSON.stringify({ ...clean, id: d.id ?? null }) === JSON.stringify(given);
   return same ? [] : ['design'];
 }
 
@@ -62,7 +75,7 @@ function evaluate(design, over = {}) {
   const realBody = bodyById(design.body);
   const body = over.form ? { ...realBody, width: NEUTRAL.width, baseWeight: NEUTRAL.baseWeight, cargo: NEUTRAL.cargo, seats: NEUTRAL.seats, cd: NEUTRAL.cd, style: realBody.style === 'convertible' ? 'hatch' : realBody.style } : realBody;
   const v = { ...shapeValues(design), ...(over.values || {}) };
-  const part = (slot) => (over.parts && over.parts[slot]) || partById(design.parts[slot]) || refPart(slot);
+  const part = (slot) => (over.parts && over.parts[slot]) || partOf(design, slot);
   const p = Object.fromEntries(SLOTS.map((slot) => [slot, part(slot)]));
   const st = over.plain ? DEFAULT_STYLE : { ...DEFAULT_STYLE, ...design.style };
   const styleOf = (key) => (stylingAllowed(key, st[key], realBody) ? stylingById(key, st[key]) : STYLING[key][0]);
@@ -173,7 +186,7 @@ export function carStats(designIn, level = BALANCE.maxLevel) {
   for (const slot of SLOTS) {
     const ref = refPart(slot);
     if (e.p[slot].id === ref.id) continue;
-    consider('part', e.p[slot].id, evaluate(design, { parts: { [slot]: ref } }), { heavy: e.p[slot].weight > ref.weight * C.heavyPart });
+    consider('part', e.p[slot].id, evaluate(design, { parts: { [slot]: ref } }), { heavy: e.p[slot].weight > ref.weight * C.heavyPart, name: e.p[slot].own ? e.p[slot].name : undefined });
   }
   for (const f of SHAPE_FACTORS) consider('shape', f.id, evaluate(design, f.over()), { high: f.high(e) });
   const why = {};
@@ -208,6 +221,7 @@ export function carStats(designIn, level = BALANCE.maxLevel) {
       torque: e.nm,
       cost: Math.round(e.cost / 10) * 10,
     },
+    ownEngine: !!e.p.powertrain.own,
     warnings,
     buildable: !warnings.some((w) => w.severe),
     seats: e.seats,

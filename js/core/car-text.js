@@ -9,7 +9,7 @@ export function whySentence(reason, ratingId, bodyId) {
   const W = STRINGS.designer.why;
   let thing;
   if (reason.kind === 'part') {
-    const name = lowerFirst(STRINGS.parts[reason.id]);
+    const name = reason.name || lowerFirst(STRINGS.parts[reason.id]);
     thing = t(reason.heavy && reason.amount < 0 ? 'designer.why.heavy' : 'designer.why.the', { part: name });
   } else {
     const phrase = W.shape[reason.id];

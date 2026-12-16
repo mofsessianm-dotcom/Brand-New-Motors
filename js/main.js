@@ -24,6 +24,9 @@ import { brandHexes } from './sim/state.js';
 import { createPricing } from './ui/pricing.js';
 import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js';
 import { createGuide } from './ui/guide.js';
+import { createWorkshop } from './ui/workshop.js';
+import { icon } from './ui/icons.js';
+import { button } from './ui/kit.js';
 import { openYearReport, openLevelUp, openFirstSale } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
@@ -145,6 +148,7 @@ export async function loadGame(report, startedAt) {
   let studio = null;
   let designer = null;
   let pricing = null;
+  let workshop = null;
   let priceTarget = null;
   const openPricing = (target) => { priceTarget = target; if (screens.current() === 'price') screens.show('hub', true); screens.show('price'); };
   const hub = createHub({
@@ -168,12 +172,31 @@ export async function loadGame(report, startedAt) {
     pricing = createPricing({ store, target: priceTarget, onDone: () => screens.show('hub') });
     return pricing;
   });
+  screens.register('engines', () => {
+    workshop = createWorkshop({ store, getSettings: () => settings, newSeed: freshSeed });
+    const leave = workshop.leave;
+    workshop.leave = () => { const ok = leave(); workshop = null; return ok; };
+    return workshop;
+  });
+  // Parts: bought automatically for now, plus the way in to the Engine Workshop.
+  screens.register('parts', () => {
+    const lvl = B.engine.unlockLevel;
+    const locked = store.get().level < lvl;
+    return h('div.screen.placeholder', null,
+      h('header.screen-head', null, icon('parts_shop', 'screen-icon'), h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens.parts.name }), h('p.screen-blurb', { text: STRINGS.screens.parts.blurb }))),
+      h('section.panel.placeholder-body', null, icon('parts_shop', 'placeholder-icon'),
+        h('p.placeholder-text', { text: STRINGS.screens.parts.soon }),
+        button({ label: STRINGS.workshop.open, iconName: locked ? 'lock' : 'next', variant: 'primary', locked, className: 'open-workshop', onClick: () => {
+          if (store.get().level < lvl) { toast(t('workshop.lockedNote', { level: lvl }), 'warn'); return; }
+          screens.show('engines');
+        } })));
+  });
   screens.register('money', () => createMoney({ store }));
   screens.register('marketing', () => createMarketing({ store }));
   screens.register('market', () => createMarket({ store }));
   screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
   screens.register('design', () => {
-    designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed, onSell: (design) => {
+    designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed, onWorkshop: () => screens.show('engines'), onSell: (design) => {
       const same = store.get().models.find((m) => JSON.stringify({ ...m.design, name: '' }) === JSON.stringify({ ...design, name: '' }));
       openPricing(same ? { modelId: same.id } : { design });
     } });
@@ -207,6 +230,7 @@ export async function loadGame(report, startedAt) {
     getStudio: () => studio,
     getDesigner: () => designer,
     getPricing: () => pricing,
+    getWorkshop: () => workshop,
     openPricing,
   });
 
@@ -249,7 +273,7 @@ export async function loadGame(report, startedAt) {
       worthSaving = 'first_sale';
       setTimeout(() => openFirstSale(s.models.find((m) => m.sold > 0), brandHexes(s), s.brand.logo), 50);
     } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) audio.play('cash_in');
-    if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide'].includes(action.type)) worthSaving = worthSaving || action.type;
+    if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();

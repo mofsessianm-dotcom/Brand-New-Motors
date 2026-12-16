@@ -87,6 +87,7 @@ export function runWeek(stateIn, addNews) {
     // Word of mouth: the buyer's group hears most, everyone hears a little.
     for (const g of Object.keys(awareness.portside)) awareness.portside[g] = Math.min(100, awareness.portside[g] + B.awareness.perSale * (g === group ? 1 : 0.35));
     reputation[group] = Math.max(0, Math.min(100, reputation[group] + ((st.ratings.reliability - B.reputation.neutral) / 50) * B.reputation.perSale + B.reputation.perSale * 0.4));
+    if (st.ownEngine) reputation[group] = Math.min(100, reputation[group] + B.engine.prestigePerSale); // Prestige: made in-house
     const fit = focusFit(s, st.ratings);
     identity = Math.max(0, Math.min(100, identity + (fit > 0 ? B.identity.perFitSale : fit < 0 ? B.identity.perMisfitSale : 0)));
     slots -= 1;
