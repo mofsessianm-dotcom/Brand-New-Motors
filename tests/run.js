@@ -16,6 +16,13 @@ import { checkText } from '../js/sim/text-filter.js';
 import { allGeneratedNames, suggestName, suggestSlogan } from '../js/sim/names.js';
 import { overallAwareness, overallReputation, overallIdentity } from '../js/sim/meters.js';
 import { renderLogo } from '../js/ui/logo.js';
+import { BODIES, SHAPE_KEYS, presetShape, shapeValues } from '../js/data/bodies.js';
+import { PARTS, SLOTS, partsForSlot, refPart, RATINGS } from '../js/data/parts.js';
+import { SUPPLIERS } from '../js/data/suppliers.js';
+import { STYLING, STYLING_KEYS, CAR_PAINTS, PAINT_TYPES } from '../js/data/styling.js';
+import { carStats, newDesign, cleanDesign, validateDesign, randomDesign } from '../js/sim/car.js';
+import { renderCar, carGeometry, geometryProblems } from '../js/ui/car.js';
+import { whyList } from '../js/core/car-text.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
@@ -118,6 +125,8 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
   assert.deepEqual(old.brand.logo.layers.map((l) => l.art), ['hexagon', 'ring']);
   assert.equal('badge' in old.brand, false);
   assert.deepEqual(validateState(old), []);
+  assert.deepEqual(old.designs, []);
+  assert.equal(old.draft, null);
   for (const bad of [null, undefined, '', 'not json', '{"v":1}', '{"v":99,"data":{}}', 42, '[]', wrap(GAME_VERSION, { week: 'x' })]) {
     assert.equal(readGame(bad), null);
   }
@@ -318,4 +327,163 @@ test('project files are in place and the title matches everywhere', () => {
   const html = read('index.html');
   const firstScript = html.match(/<script[^>]*>/)[0];
   assert.ok(firstScript.includes('src="playgama-bridge.js"') && !/async|defer|module/.test(firstScript), 'Bridge is the first script, loaded normally');
+});
+
+// ---------------- Cars ----------------
+
+test('the parts catalogue covers every slot at three tiers', () => {
+  assert.equal(SLOTS.length, 10);
+  for (const slot of SLOTS) {
+    const list = partsForSlot(slot);
+    assert.ok(list.length >= 6, `${slot}: ${list.length} parts`);
+    assert.deepEqual([...new Set(list.map((p) => p.tier))].sort(), [1, 2, 3], `${slot} tiers`);
+    assert.equal(list.filter((p) => p.ref).length, 1, `${slot} has one ordinary part`);
+    assert.ok(list.filter((p) => p.level === 1).length >= 3, `${slot} has a choice at Level 1`);
+    assert.equal(refPart(slot).level, 1);
+  }
+  for (const p of PARTS) {
+    assert.equal(typeof STRINGS.parts[p.id], 'string', p.id);
+    assert.ok(p.cost >= 0 && p.weight >= 0 && [1, 2].includes(p.level), p.id);
+    assert.ok(SUPPLIERS.some((s) => s.id === p.supplier), `${p.id} supplier`);
+    for (const r of Object.keys(p.fx)) assert.ok(RATINGS.includes(r), `${p.id} fx ${r}`);
+  }
+  for (const s of SUPPLIERS) assert.equal(checkText(STRINGS.suppliers[s.id], { max: 40 }).ok, true, s.id);
+  assert.equal(BODIES.length, 9);
+  for (const b of BODIES) assert.equal(typeof STRINGS.bodies[b.id], 'string');
+  assert.ok(STYLING.wheels.length >= 10 && STYLING.headlights.length >= 6 && STYLING.taillights.length >= 6 && STYLING.grille.length >= 8);
+});
+
+test('ratings stay between 0 and 100 and the numbers stay sensible', () => {
+  let rng = 4242;
+  const designs = BODIES.map((b) => newDesign(b.id));
+  for (let i = 0; i < 600; i += 1) { let d; [d, rng] = randomDesign(rng); designs.push(d); }
+  // The most extreme cars the catalogue allows.
+  for (const b of BODIES) for (const t of [0, 1]) for (const engine of ['en_i3_09', 'en_v8_46']) {
+    designs.push(cleanDesign({ ...newDesign(b.id), shape: Object.fromEntries(SHAPE_KEYS.map((k) => [k, t])), parts: { ...newDesign(b.id).parts, powertrain: engine, chassis: t ? 'ch_heavy' : 'ch_light' } }));
+  }
+  for (const d of designs) {
+    const s = carStats(d);
+    for (const r of RATINGS) assert.ok(Number.isInteger(s.ratings[r]) && s.ratings[r] >= 0 && s.ratings[r] <= 100, `${d.body} ${r} = ${s.ratings[r]}`);
+    const n = s.numbers;
+    assert.ok(n.topSpeed > 60 && n.topSpeed < 400, `${d.body} top speed ${n.topSpeed}`);
+    assert.ok(n.accel100 >= 2 && n.accel100 < 60 && n.accel60 < n.accel100, `${d.body} 0-100 ${n.accel100}`);
+    assert.ok(n.fuelUse > 2 && n.fuelUse < 30, `${d.body} fuel ${n.fuelUse}`);
+    assert.ok(n.weight > 500 && n.weight < 3500 && n.cost > 2000, `${d.body} weight ${n.weight} cost ${n.cost}`);
+  }
+});
+
+test('a heavier car never accelerates faster, with everything else equal', () => {
+  let rng = 99;
+  for (let i = 0; i < 300; i += 1) {
+    let d; [d, rng] = randomDesign(rng);
+    // Same car, three weights of body panel and two of safety kit: nothing else about speed changes.
+    const light = carStats({ ...d, parts: { ...d.parts, panels: 'bd_fibre', safety: 'sf_belts' } }).numbers;
+    const mid = carStats({ ...d, parts: { ...d.parts, panels: 'bd_steel', safety: 'sf_belts' } }).numbers;
+    const heavy = carStats({ ...d, parts: { ...d.parts, panels: 'bd_thick', safety: 'sf_cage' } }).numbers;
+    assert.ok(light.weight < mid.weight && mid.weight < heavy.weight);
+    assert.ok(light.accel100 <= mid.accel100 && mid.accel100 <= heavy.accel100, `${d.body}: ${light.accel100} ${mid.accel100} ${heavy.accel100}`);
+    assert.ok(light.topSpeed >= heavy.topSpeed);
+    assert.ok(light.fuelUse <= heavy.fuelUse);
+  }
+});
+
+test('no preset or slider extreme produces a broken drawing', () => {
+  const shapes = (bodyId) => {
+    const preset = presetShape(bodyId);
+    const list = [preset, Object.fromEntries(SHAPE_KEYS.map((k) => [k, 0])), Object.fromEntries(SHAPE_KEYS.map((k) => [k, 1]))];
+    for (const k of SHAPE_KEYS) for (const t of [0, 1]) list.push({ ...preset, [k]: t });
+    for (const a of SHAPE_KEYS) for (const b of SHAPE_KEYS) if (a < b) for (const [ta, tb] of [[0, 1], [1, 0], [0, 0], [1, 1]]) list.push({ ...preset, [a]: ta, [b]: tb });
+    return list;
+  };
+  let count = 0;
+  for (const body of BODIES) {
+    for (const shape of shapes(body.id)) {
+      const d = cleanDesign({ ...newDesign(body.id), shape });
+      const g = carGeometry(d);
+      assert.deepEqual(geometryProblems(g), [], `${body.id} ${JSON.stringify(shape)}`);
+      const svg = renderCar(d, {});
+      assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>') && !/NaN|undefined|Infinity/.test(svg), `${body.id} markup`);
+      count += 1;
+    }
+    const v = shapeValues(newDesign(body.id));
+    for (const k of SHAPE_KEYS) assert.ok(v[k] >= body.shape[k].min - 1e-9 && v[k] <= body.shape[k].max + 1e-9);
+  }
+  assert.ok(count > 2000, `${count} shapes checked`);
+  let rng = 7;
+  for (let i = 0; i < 400; i += 1) {
+    let d; [d, rng] = randomDesign(rng);
+    assert.deepEqual(geometryProblems(carGeometry(d)), [], JSON.stringify(d.shape));
+    assert.ok(!/NaN|undefined|Infinity/.test(renderCar(d, { fit: true, ground: false })));
+  }
+  // Every styling option and paint draws on every kind of body.
+  for (const body of BODIES) {
+    for (const key of STYLING_KEYS) for (const o of STYLING[key]) assert.ok(!/NaN|undefined/.test(renderCar({ ...newDesign(body.id), style: { ...newDesign(body.id).style, [key]: o.id } }, {})));
+    for (const t of PAINT_TYPES) for (const c of CAR_PAINTS) assert.ok(!/NaN|undefined/.test(renderCar({ ...newDesign(body.id), style: { ...newDesign(body.id).style, paintType: t.id, paint: c.id, paint2: 'black' } }, {})));
+  }
+});
+
+test('a city car, a pickup and a sports coupe rate clearly differently', () => {
+  const city = carStats(newDesign('city')).ratings;
+  const pickup = carStats(newDesign('pickup')).ratings;
+  const coupe = carStats(newDesign('coupe')).ratings;
+  assert.ok(pickup.utility > city.utility + 40 && pickup.utility > coupe.utility + 40);
+  assert.ok(coupe.handling > city.handling + 10 && coupe.handling > pickup.handling + 30);
+  assert.ok(coupe.performance > city.performance + 15);
+  assert.ok(city.efficiency > coupe.efficiency + 10 && city.efficiency > pickup.efficiency + 30);
+  assert.ok(coupe.style > pickup.style + 8);
+});
+
+test('every rating can say why, in plain words', () => {
+  const d = cleanDesign({ ...newDesign('coupe'), shape: { ...presetShape('coupe'), bonnet: 1 }, parts: { ...newDesign('coupe').parts, powertrain: 'en_v8_46', tyres: 'ty_budget', suspension: 'su_sport' } });
+  const s = carStats(d);
+  for (const r of RATINGS) {
+    const list = whyList(s, r, d.body);
+    assert.ok(list.length >= 1 && list.length <= 6, r);
+    for (const item of list) assert.ok(typeof item.text === 'string' && item.text.endsWith('.') && !/[{}]|undefined/.test(item.text), item.text);
+    assert.ok(s.why[r].up.length <= 3 && s.why[r].down.length <= 3);
+  }
+  const handling = whyList(s, 'handling', 'coupe').map((x) => x.text);
+  assert.ok(handling.includes('The heavy 4.6 L V8 is hurting Handling.'), handling.join(' | '));
+  assert.ok(handling.includes('The sport springs and dampers is helping Handling.') || handling.some((x) => /sport springs/.test(x)));
+  assert.ok(whyList(s, 'performance', 'coupe').some((x) => x.up && /4\.6 L V8/.test(x.text)));
+  assert.equal(whyList(carStats(newDesign('hatchback')), 'reliability', 'hatchback')[0].text, STRINGS.designer.why.nothing);
+});
+
+test('combinations that do not work are flagged as hints', () => {
+  const ids = (d) => carStats(cleanDesign(d)).warnings.map((w) => w.id);
+  const city = newDesign('city');
+  assert.deepEqual(ids(city), []);
+  assert.ok(ids({ ...city, parts: { ...city.parts, powertrain: 'en_v8_46' } }).includes('engine_fit'));
+  assert.equal(carStats(cleanDesign({ ...city, parts: { ...city.parts, powertrain: 'en_v8_46' } })).buildable, false);
+  const fast = { ...newDesign('coupe'), shape: { ...presetShape('coupe'), bonnet: 1 }, parts: { ...newDesign('coupe').parts, powertrain: 'en_v8_46', brakes: 'br_drum', gearbox: 'gb_m4' } };
+  const w = ids(fast);
+  assert.ok(w.includes('brakes_weak') && w.includes('gearbox_torque') && !w.includes('engine_fit'), w.join());
+  assert.ok(ids({ ...newDesign('pickup'), parts: { ...newDesign('pickup').parts, chassis: 'ch_light', powertrain: 'en_v8_46', panels: 'bd_thick' } }).includes('chassis_load'));
+  assert.ok(carStats(newDesign('city'), 1).warnings.some((x) => x.id === 'locked'), 'a Level 2 body is flagged at Level 1');
+  for (const id of ['engine_fit', 'engine_fit_mid', 'chassis_load', 'suspension_load', 'gearbox_torque', 'brakes_weak', 'tyres_weak', 'locked']) assert.equal(typeof STRINGS.designer.warnings[id], 'string');
+});
+
+test('designs can be saved, renamed, duplicated and deleted', () => {
+  let s = createNewGame(21);
+  assert.deepEqual(s.designs, []);
+  s = reduce(s, { type: 'saveDesign', design: { ...newDesign('coupe'), name: 'Kestrel' } });
+  assert.equal(s.designs.length, 1);
+  assert.equal(s.designs[0].id, 1);
+  s = reduce(s, { type: 'saveDesign', design: { ...s.designs[0], id: null } });
+  assert.deepEqual(s.designs.map((d) => d.name), ['Kestrel', 'Kestrel 1']);
+  s = reduce(s, { type: 'saveDesign', design: { ...s.designs[0], name: 'Merlin', parts: { ...s.designs[0].parts, tyres: 'ty_eco' } } });
+  assert.equal(s.designs[0].name, 'Merlin');
+  assert.equal(s.designs[0].parts.tyres, 'ty_eco');
+  s = reduce(s, { type: 'saveDesign', design: { ...newDesign('pickup'), name: 'Toyota' } });
+  assert.notEqual(s.designs[2].name, 'Toyota', 'a real maker is not accepted as a model name');
+  s = reduce(s, { type: 'setDraft', design: { ...newDesign('hatchback'), name: 'Idea', shape: { length: 9, nonsense: 1 } } });
+  assert.equal(s.draft.shape.length, 1);
+  assert.deepEqual(validateState(s), []);
+  s = reduce(s, { type: 'deleteDesign', id: 1 });
+  assert.deepEqual(s.designs.map((d) => d.id), [2, 3]);
+  for (let i = 0; i < 40; i += 1) s = reduce(s, { type: 'saveDesign', design: { ...newDesign('hatchback'), name: `Car ${i}` } });
+  assert.equal(s.designs.length, B.designsMax);
+  assert.deepEqual(validateState(s), []);
+  assert.deepEqual(validateDesign(cleanDesign({ body: 'nope', parts: { tyres: 'en_v8_46' } })), []);
+  assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes);
 });

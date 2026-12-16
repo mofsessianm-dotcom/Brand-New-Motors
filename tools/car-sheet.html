@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Car sheet (development only)</title>
+<style>
+  body { margin: 0; padding: 12px; background: #18223c; color: #eef2fa; font: 12px system-ui, sans-serif; }
+  h2 { margin: 14px 0 6px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 8px; }
+  .cell { background: #232d49; border-radius: 8px; padding: 4px 6px; text-align: center; }
+  .cell svg { width: 100%; height: auto; display: block; }
+  .tiny svg { width: 96px; }
+</style></head><body>
+<script type="module">
+import { BODIES, presetShape, SHAPE_KEYS } from '../js/data/bodies.js';
+import { DEFAULT_STYLE, STYLING } from '../js/data/styling.js';
+import { randomLogo } from '../js/sim/logo.js';
+import { renderCar } from '../js/ui/car.js';
+const q = new URLSearchParams(location.search);
+const show = q.get('show') || 'presets';
+const [logo] = randomLogo(77, 'N');
+const opts = { colours: ['#d63a3a', '#f4f6fa'], logo };
+const section = (title, cells, cols = 3, cls = '') => { const h = document.createElement('h2'); h.textContent = title; const g = document.createElement('div'); g.className = 'grid ' + cls; g.style.setProperty('--cols', cols); g.innerHTML = cells.join(''); document.body.append(h, g); };
+const cell = (svg, label) => `<div class="cell">${svg}<div>${label}</div></div>`;
+const base = (id, shape = {}, style = {}) => ({ body: id, shape: { ...presetShape(id), ...shape }, style: { ...DEFAULT_STYLE, ...style } });
+if (show === 'presets') section('Presets', BODIES.map((b) => cell(renderCar(base(b.id), opts), b.id)));
+if (show === 'extremes') {
+  const all = (t) => Object.fromEntries(SHAPE_KEYS.map((k) => [k, t]));
+  section('Every slider at its lowest, then highest', BODIES.flatMap((b) => [cell(renderCar(base(b.id, all(0)), opts), b.id + ' min'), cell(renderCar(base(b.id, all(1)), opts), b.id + ' max')]), 4);
+}
+if (show === 'styling') {
+  const cells = [];
+  for (const key of Object.keys(STYLING)) for (const o of STYLING[key]) cells.push(cell(renderCar(base(key === 'rack' ? 'suv' : key === 'spoiler' ? 'coupe' : 'hatchback', {}, { [key]: o.id, wheels: key === 'wheels' ? o.id : 'five' }), { ...opts, fit: true }), `${key}: ${o.id}`));
+  for (const t of ['solid', 'metallic', 'twotone']) for (const p of ['brand1', 'silver', 'navy']) cells.push(cell(renderCar(base('sedan', {}, { paintType: t, paint: p, paint2: 'black', wheels: 'mesh' }), { ...opts, fit: true }), `${t} ${p}`));
+  section('Styling options', cells, 6);
+}
+if (show === 'small') section('Small sizes', BODIES.map((b) => cell(renderCar(base(b.id, {}, { wheels: 'five' }), { ...opts, fit: true }), b.id)), 9, 'tiny');
+</script></body></html>

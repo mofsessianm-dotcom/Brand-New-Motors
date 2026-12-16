@@ -18,6 +18,9 @@ import { applyTheme, applyThemeColours } from './ui/theme.js';
 import { createStudio } from './ui/studio.js';
 import { openBrandQuickEdit } from './ui/brand-quick.js';
 import { buildLogoSheet } from './ui/logo-sheet.js';
+import { createDesigner } from './ui/designer.js';
+import { buildCarSheet } from './ui/car-sheet.js';
+import { brandHexes } from './sim/state.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -93,7 +96,7 @@ export async function loadGame(report, startedAt) {
     settings = { ...settings, [key]: value };
     applySettings();
     if (key === 'textSize') relayout();
-    if (key === 'units' && screens.current() === 'kit') { screens.show('hub'); screens.show('kit'); }
+    if (key === 'units' && ['kit', 'design'].includes(screens.current())) { const at = screens.current(); screens.show('hub'); screens.show(at); }
     topbar.render();
     if (commit) save.saveSettings();
   }
@@ -136,6 +139,7 @@ export async function loadGame(report, startedAt) {
     onDebug: debugOn ? () => debugTools.openPanel() : null,
   });
   let studio = null;
+  let designer = null;
   const hub = createHub({
     store,
     onOpen: (id) => screens.show(id),
@@ -151,6 +155,13 @@ export async function loadGame(report, startedAt) {
   });
   screens.register('kit', () => buildKitGallery(() => settings));
   screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
+  screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
+  screens.register('design', () => {
+    designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed });
+    const leave = designer.leave;
+    designer.leave = () => { const ok = leave(); designer = null; return ok; };
+    return designer;
+  });
   screens.register('brand', () => {
     studio = createStudio({
       store,
@@ -174,6 +185,7 @@ export async function loadGame(report, startedAt) {
   debugTools = installDebug({
     store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: startNewGame, openSettings: showSettings, bootInfo,
     getStudio: () => studio,
+    getDesigner: () => designer,
   });
 
   // ---- What happens when the state changes ----

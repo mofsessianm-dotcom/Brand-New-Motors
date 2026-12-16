@@ -33,6 +33,8 @@ export const GAME_MIGRATIONS = {
       meters: newMeters(),
     };
   },
+  // Version 3 adds saved car designs and the design being worked on.
+  2: (d) => ({ ...d, designs: [], designSeq: 0, draft: null }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

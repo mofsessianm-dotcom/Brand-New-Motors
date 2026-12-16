@@ -46,3 +46,17 @@ export function formatWeight(kg, units) {
     ? t('units.lb', { value: formatNumber(kg * 2.20462) })
     : t('units.kg', { value: formatNumber(kg) });
 }
+
+// Car measurements. Values are always stored metric.
+export function formatLength(metres, units) {
+  return units === 'imperial' ? `${(metres * 3.28084).toFixed(1)} ft` : `${metres.toFixed(2)} m`;
+}
+export function formatSmallLength(metres, units) {
+  return units === 'imperial' ? `${(metres * 39.3701).toFixed(1)} in` : `${Math.round(metres * 1000)} mm`;
+}
+export function formatPower(kw, units) {
+  return units === 'imperial' ? t('designer.hp', { value: Math.round(kw * 1.341) }) : t('designer.kw', { value: Math.round(kw) });
+}
+export function formatTorque(nm, units) {
+  return units === 'imperial' ? t('designer.lbft', { value: Math.round(nm * 0.7376) }) : t('designer.nm', { value: Math.round(nm) });
+}

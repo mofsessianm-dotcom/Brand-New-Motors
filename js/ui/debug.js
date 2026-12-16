@@ -15,7 +15,7 @@ import { button, dialog, tabs, toast, closeAllDialogs, clearToasts, dialogCount 
 import { getLayout } from './layout.js';
 
 export function installDebug(game) {
-  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio } = game;
+  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner } = game;
 
   const api = {
     state: () => store.get(),
@@ -28,6 +28,8 @@ export function installDebug(game) {
     },
     setStat(key, value) { store.dispatch({ type: 'debugSetStat', key, value: Number(value) }); return store.get().stats[key]; },
     studio: () => (getStudio() ? getStudio().debug : null),
+    designer: () => (getDesigner() ? getDesigner().debug : null),
+    designerTab(id) { api.goto('design'); return getDesigner().debug.setTab(id); },
     studioTab(id) { api.goto('brand'); getStudio().selectTab(id); return id; },
     setLevel(level) { store.dispatch({ type: 'debugSetLevel', level: Number(level) }); return store.get().level; },
     setSpeed(speed) { store.dispatch({ type: 'setSpeed', speed: Number(speed) }); return store.get().speed; },
@@ -78,7 +80,7 @@ export function installDebug(game) {
       row(button({ label: 'Pretend the first car sold', onClick: () => api.setStat('carsSold', Math.max(1, store.get().stats.carsSold)) })),
       row(button({ label: 'Request an ad break', onClick: async () => { d.close(); toast(`Ad shown: ${await api.adBreak()}`); } })));
     const jump = () => h('div.form', null,
-      h('div.row', null, [...SCREENS.map((s) => ({ id: s.id, label: STRINGS.screens[s.id].name })), { id: 'kit', label: STRINGS.kit.title }, { id: 'logos', label: STRINGS.logos.title }]
+      h('div.row', null, [...SCREENS.map((s) => ({ id: s.id, label: STRINGS.screens[s.id].name })), { id: 'kit', label: STRINGS.kit.title }, { id: 'logos', label: STRINGS.logos.title }, { id: 'cars', label: STRINGS.designer.cars.title }]
         .map((s) => button({ label: s.label, onClick: () => { d.close(); screens.show(s.id); } }))));
     const saves = () => h('div.form', null,
       area,

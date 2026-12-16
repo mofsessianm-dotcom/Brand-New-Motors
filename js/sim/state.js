@@ -7,8 +7,9 @@ import { STAT_KEYS, FLAG_KEYS } from '../data/goals.js';
 import { nextInt, pick, seedFrom } from './rng.js';
 import { randomLogo, validateLogo } from './logo.js';
 import { newMeters, validateMeters } from './meters.js';
+import { validateDesign } from './car.js';
 
-export const GAME_VERSION = 2;
+export const GAME_VERSION = 3;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -36,6 +37,9 @@ export function createNewGame(seedValue) {
     newsSeq: 1,
     nextFlavourWeek: B.flavourGapMin + gap,
     history: [],
+    designs: [],
+    designSeq: 0,
+    draft: null,
   };
 }
 
@@ -81,6 +85,11 @@ export function validateState(s) {
   if (!isInt(s.newsSeq)) p.push('newsSeq');
   if (!isInt(s.nextFlavourWeek)) p.push('nextFlavourWeek');
   if (!Array.isArray(s.history) || s.history.length > B.historyMaxYears) p.push('history');
+  if (!Array.isArray(s.designs) || s.designs.length > B.designsMax
+    || !s.designs.every((d) => isInt(d.id) && d.name && validateDesign(d).length === 0)
+    || new Set(s.designs.map((d) => d.id)).size !== s.designs.length) p.push('designs');
+  if (!isInt(s.designSeq)) p.push('designSeq');
+  if (s.draft !== null && validateDesign(s.draft).length) p.push('draft');
   return p;
 }
 

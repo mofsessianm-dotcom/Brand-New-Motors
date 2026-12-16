@@ -10,6 +10,7 @@ import { LOGO_LIMITS } from '../data/logo-parts.js';
 import { STAT_KEYS } from '../data/goals.js';
 import { checkText } from './text-filter.js';
 import { validateLogo, clampLayer } from './logo.js';
+import { cleanDesign, freeDesignName } from './car.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -154,6 +155,32 @@ export function reduce(state, action) {
       s = setFocus(state, action.focus);
       if (s === state) return state;
       break;
+    case 'saveDesign': {
+      // Saves a new design (no id) or replaces the saved one with the same id.
+      const d = cleanDesign(action.design);
+      const named = checkText(d.name, { max: NAME_MAX });
+      const exists = d.id !== null && state.designs.some((x) => x.id === d.id);
+      if (!exists && state.designs.length >= B.designsMax) return state;
+      const others = state.designs.filter((x) => x.id !== d.id);
+      const name = named.ok && !others.some((x) => x.name === named.text) ? named.text : freeDesignName(others, named.ok ? named.text : '');
+      if (exists) {
+        s = { ...state, designs: state.designs.map((x) => (x.id === d.id ? { ...d, name } : x)) };
+      } else {
+        const id = state.designSeq + 1;
+        s = { ...state, designSeq: id, designs: [...state.designs, { ...d, id, name }] };
+      }
+      break;
+    }
+    case 'deleteDesign':
+      if (!state.designs.some((x) => x.id === action.id)) return state;
+      s = { ...state, designs: state.designs.filter((x) => x.id !== action.id), draft: state.draft && state.draft.id === action.id ? { ...state.draft, id: null } : state.draft };
+      break;
+    case 'setDraft': {
+      const d = action.design ? cleanDesign(action.design) : null;
+      if (JSON.stringify(d) === JSON.stringify(state.draft)) return state;
+      s = { ...state, draft: d };
+      break;
+    }
     case 'debugSetStat':
       if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
       s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };

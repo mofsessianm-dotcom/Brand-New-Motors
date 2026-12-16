@@ -37,6 +37,15 @@ const VIEWS = {
   picker: () => { BNM.studioTab('logo'); document.querySelector('.studio-controls .btn-wide').click(); },
   'quick-edit': () => { BNM.goto('hub'); document.querySelector('.sign-edit').click(); },
   logos: () => { BNM.goto('logos'); },
+  'designer-body': () => { BNM.setLevel(2); BNM.designerTab('body'); },
+  'designer-parts': () => { BNM.designerTab('parts'); },
+  'designer-styling': () => { BNM.designerTab('styling'); },
+  'designer-ratings': () => { BNM.designerTab('ratings'); },
+  'part-picker': () => { BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[2].click(); },
+  'body-picker': () => { BNM.designerTab('body'); document.querySelector('.dz-form .btn-wide').click(); },
+  designs: () => { BNM.designerTab('body'); BNM.designer().save(); document.querySelector('.dz-designs').click(); },
+  compare: () => { BNM.designerTab('body'); BNM.designer().save(); const id = BNM.state().designs[0].id; const d = BNM.designer().draft(); d.body = 'pickup'; d.parts.powertrain = 'en_v8_46'; BNM.designer().set(d); BNM.designer().compareWith(id); },
+  cars: () => { BNM.goto('cars'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
