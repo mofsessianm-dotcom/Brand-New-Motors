@@ -1,6 +1,6 @@
-# Garage to Glory
+# Brand New Motors
 
-A single-player car-brand tycoon game for the browser. Working title.
+A single-player car-brand tycoon game for the browser, built for Playgama.
 
 Status: project set up, no game yet. The page currently shows a placeholder.
 
@@ -37,12 +37,13 @@ This runs the game's rules without a browser and prints a pass or fail line for 
 | Folder | What is in it |
 | --- | --- |
 | `docs/DESIGN.md` | The game design. The source of truth. |
-| `docs/QUESTIONS.md` | Open questions about the design. |
+| `docs/QUESTIONS.md` | Questions about the design, with answers. |
+| `docs/ASSETS.md` | Every sound and picture the game needs, with file names. |
 | `CLAUDE.md` | Working rules and the current status of the build. |
 | `index.html`, `css/`, `js/`, `assets/` | The game itself. |
 | `tests/` | Automatic checks. |
 | `tools/` | The small local server. Not part of the game. |
 
-## Uploading to a portal
+## Uploading to Playgama
 
-Zip `index.html`, `css`, `js` and `assets`. The other folders are not needed by the game.
+Not yet. The build must first pass every item of the Playgama game self-check. When it does, the upload is a zip of `index.html`, the Bridge config file, `css`, `js` and `assets`. The other folders are not part of the game.

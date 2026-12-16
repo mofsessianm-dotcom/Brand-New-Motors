@@ -38,6 +38,6 @@ createServer(async (req, res) => {
     res.end('Not found');
   }
 }).listen(port, () => {
-  console.log(`Garage to Glory is running at http://localhost:${port}`);
+  console.log(`Brand New Motors is running at http://localhost:${port}`);
   console.log('Press Ctrl+C to stop.');
 });

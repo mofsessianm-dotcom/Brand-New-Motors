@@ -1,96 +1,224 @@
 # DESIGN
 
+Revision 2. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
+
 ## GAME
 
-Working title: Garage to Glory (I may rename it). A single-player tycoon game for web game portals. The player founds a car brand in a one-car garage and grows it into a global icon: designing the brand, designing and engineering cars, sourcing or making parts, running a factory, marketing, and out-competing rival brands.
+Title: Brand New Motors. A single-player tycoon game built for Playgama. The player founds a car brand in a one-car garage and grows it into a global icon: designing the brand, designing and engineering cars, sourcing or making parts, running a factory, marketing, and out-competing rival brands.
+
+The title shown in the game always matches the title in the Playgama publication request. It is kept in one constant in the strings file.
 
 ## PLAYER
 
-It must be readable and winnable by a 10-year-old and still interesting to a 15-year-old. The portal audience is 13 and over, so nothing babyish: think cool workshop, not toy box. Content stays within PEGI 12: no real brands, nothing violent beyond a cartoon crash-test dummy.
+It must be readable and winnable by a 10-year-old and still interesting to a 15-year-old. The audience is 13 and over, so nothing babyish: think cool workshop, not toy box. Content stays within PEGI 12: no real brands or names, nothing violent beyond a cartoon crash-test dummy, no politics, governments or religion, and no gambling.
 
 ## PILLARS
 
 1. It is MY brand. The player's logo, colours and name appear everywhere: on cars, the factory, ads, and as the interface accent colour.
 2. Every number has a reason. Any rating can be tapped to see what raises and lowers it, one plain sentence each.
 3. Depth arrives in layers. New systems unlock by brand level, never all at once.
-4. No dead ends. Mistakes cost money and reputation, never the save file.
+4. No dead ends. Mistakes cost money and reputation, never the save.
+
+## PLATFORM
+
+The game runs on Playgama through its Bridge SDK from the first build, on desktop and on mobile in both orientations. English is the only language for now, and the language is taken only from the Bridge.
+
+It earns from ads only. There are no purchases, leaderboards, multiplayer or sign-in, and none are declared in the publication request.
+
+Interstitial ads are requested at three natural pauses: when the year-end report closes, after a level-up celebration closes, and after a launch review closes. They are never requested during the guided first build or in the middle of designing. The Bridge decides how often an ad actually shows, and the game adds no timers of its own.
+
+There is one rewarded offer, an investor grant on the year-end report. Its button says that an ad will play and what the reward is. It is hidden where rewarded ads are not supported, the player can always decline it, and it pays out only when the ad is watched to the end.
+
+Time, input and sound stop during every full-screen ad and resume where they were.
 
 ## TIME
 
-One tick is one week. 4 weeks make a month, 48 weeks make a year. Speeds: pause, 1x (one week every 2 seconds), 2x, 4x. Time pauses automatically while an editor or an event is open.
+One tick is one week. 4 weeks make a month, 48 weeks make a year. Speeds: pause, 1x (one week every 5 seconds, so a game year takes 4 minutes), 2x (2.5 seconds per week) and 4x (1.25 seconds per week). 4x unlocks at Level 2. Time pauses automatically while an editor or an event is open, while the platform pauses the game, while an ad is open, and while the page is hidden.
+
+A full run to Level 5 spans roughly 40 game years.
 
 ## CAR
 
-A car has 10 part slots: chassis, body, engine (or motor and battery), gearbox, suspension, brakes, tyres, interior, safety kit, tech pack. On top sits cosmetic styling: paint, wheels, lights, grille, spoiler, decals, badge position.
+A car has 10 part slots: chassis, body, powertrain, gearbox, suspension, brakes, tyres, interior, safety kit, tech pack. On top sits cosmetic styling: paint, wheels, lights, grille, spoiler, decals, badge position.
 
-Every car gets 8 ratings from 0 to 100, worked out from its parts and shape: Performance, Handling, Comfort, Safety, Reliability, Efficiency, Utility, Style. It also shows real-feeling numbers: top speed, 0-100 km/h time, fuel use or range, weight, build cost.
+The powertrain slot holds one of three things:
 
-Body types, unlocked over time: city car, hatchback, sedan, SUV, pickup, van, sports coupe, convertible, supercar.
+- an engine;
+- a hybrid unit, which is an engine design plus a hybrid pack size, built as one item in the Engine Workshop;
+- an electric unit, which is a motor and a battery.
 
-Units are metric or imperial by player setting, defaulting from the player's locale.
+Engines and hybrid units use the gearbox slot. For an electric car the gearbox slot is filled and locked by the motor's single-speed drive unit, with one line explaining why.
+
+Every car gets 8 ratings from 0 to 100, worked out from its parts and shape: Performance, Handling, Comfort, Safety, Reliability, Efficiency, Utility, Style. It also shows real-feeling numbers: top speed, acceleration time, fuel use or range, weight, build cost.
+
+Body types unlock by level: hatchback, pickup and sports coupe at Level 1; city car, sedan and SUV at Level 2; van and convertible at Level 3; supercar at Level 5.
+
+Units are metric by default, with imperial as a setting. The game never reads the browser's locale. Metric shows 0-100 km/h and litres per 100 km. Imperial shows 0-60 mph as its own number from the same acceleration model, and fuel use in miles per gallon (US gallons).
 
 ## MAKE OR BUY
 
-Any part can be bought from a supplier. Engines, bodies and chassis can also be made in-house (gearboxes and interiors later, through research). In-house costs more up front (research, tooling) but less per car, gives unique stats, and earns a brand prestige bonus. Tyres, brakes, safety kit and tech pack are always bought.
+Any part can be bought. Engines, bodies and chassis can also be made in-house (gearboxes and interiors later, through research). In-house costs more up front (research, tooling) but less per car, gives unique stats, and earns a Reputation bonus named Prestige. Suspension, tyres, brakes, safety kit and tech pack are always bought. Chassis and Materials tier 2 unlocks a tuning slider (comfort to handling) on any fitted suspension.
 
-Six materials have prices that drift weekly: steel, aluminium, carbon fibre, plastics, chips, battery cells. In-house parts consume materials, and supplier prices loosely follow them.
+Materials: steel, aluminium, carbon fibre, plastics and chips, with battery cells joining the list when hybrids unlock. In-house parts consume materials.
+
+Before Level 3, materials have fixed standard prices, shown as one materials line in a part's unit cost. At Level 3 the materials market opens: prices start to drift weekly from those standard prices, supplier prices loosely follow them, and buying ahead becomes possible. Materials can be bought ahead but never sold back, so this never becomes a trading game.
 
 ## SUPPLIERS
 
-About 12 invented suppliers, each with a speciality, price level, quality level, on-time reliability, lead time, and a relationship level (0 to 5 stars) that grows with orders and unlocks discounts and exclusive parts. Spot buying is flexible but pricey. Contracts of 12, 24 or 48 weeks are cheaper and carry a penalty for cancelling.
+At Level 1 parts come from the local parts shop and arrive instantly.
+
+From Level 2 there are about 12 invented suppliers, each with a speciality, price level, quality level, on-time reliability, lead time, and a relationship level (0 to 5 stars) that grows with orders and unlocks discounts and exclusive parts. Delivery times begin here. Spot buying is flexible but pricey. Contracts of 24, 48 or 96 weeks are cheaper and carry a penalty for cancelling.
 
 ## ENGINE WORKSHOP
 
-The player designs engines: fuel type (petrol, diesel, hybrid, electric), layout and cylinder count (3, 4, 6, 8, 12), size in litres, turbo or supercharger, block material, an economy-to-power tuning slider, and build quality. Outputs: power, torque, weight, fuel use, reliability, smoothness, cost. Pushing an engine harder lowers its reliability. Electric designs use motor power, battery size, range and charge speed. A dyno test shows a power curve and plays an engine sound synthesised from the design.
+Opens at Level 2. The player designs engines: fuel type (petrol, diesel, hybrid, electric), layout and cylinder count (3, 4, 6, 8, 12), size in litres, turbo or supercharger, block material, an economy-to-power tuning slider, and build quality. Outputs: power, torque, weight, fuel use, reliability, smoothness, cost. Pushing an engine harder lowers its reliability.
+
+Hybrid and electric show as locked cards that say what unlocks them, until the Electric research branch reaches the matching tier. A hybrid design is an engine design plus a hybrid pack size. Electric designs use motor power, battery size, range and charge speed.
+
+A dyno test shows a power curve and plays a recorded engine loop for that engine's family, pitched up and down with the revs. No sound is ever generated in code.
 
 ## BRAND
 
-Name, slogan, a logo built in a layered logo maker, two brand colours, a home region, and two focus areas chosen from: Speed, Safety, Eco, Luxury, Tough, Value, Style, Reliability. Focus areas make matching research cheaper and matching buyers keener. Building cars that fit the focus grows an Identity score that boosts loyalty. Cars that contradict it confuse fans.
+A brand has a name, a slogan, a logo built in a layered logo maker, two brand colours, and two focus areas chosen from: Speed, Safety, Eco, Luxury, Tough, Value, Style, Reliability. Portside is always the home region.
+
+The game never asks for any of this before play. It opens with a randomly generated brand name and badge already in place, with the two brand colours taken from that badge. An edit button on the garage sign renames the brand or rerolls the badge at any time. After the first sale the mechanic invites the player into the Brand Studio to choose two focus areas, a slogan, colours and a proper logo. Doing so is a Level 1 goal.
+
+Colours come from a curated palette of about 24, dark ones included. The first brand colour is the interface accent. For the interface only, it is brightened automatically when its contrast against the background is too low. Cars, the logo and the factory always show the true colour.
+
+Logo, colours and slogan are free to change during Level 1, and cost cash and a little Awareness afterwards.
+
+Focus areas give no bonus until chosen. Once chosen, each one makes matching research cheaper and matching buyers keener. One focus area can be swapped at most once per game year, for cash and half the Identity score.
+
+Ratings describe a car. Focus areas describe a brand promise. The link is shown wherever a focus area appears:
+
+| Focus area | Measured by | Research discount |
+| --- | --- | --- |
+| Speed | Performance and Handling | 20% off Engines |
+| Safety | Safety | 20% off Safety |
+| Eco | Efficiency | 20% off Electric |
+| Luxury | Comfort | 20% off Comfort and Tech |
+| Tough | Utility | 20% off Chassis and Materials |
+| Style | Style | 20% off Design |
+| Reliability | Reliability | 10% off Engines and 10% off Manufacturing |
+| Value | Price compared with similar cars | 20% off Manufacturing |
+
+Typed text (brand name, slogan, model names, engine names) is free typing with block lists for rude words and real car makers. A blocked entry gets a friendly message and a suggested alternative. Names are limited to 16 characters. Nothing typed is ever shared with other players.
+
+## BRAND METERS
+
+The player sees three brand meters:
+
+- Awareness: how many people know the brand. Simulated per buyer group and region.
+- Reputation: what they think of it. Simulated per buyer group only. Loyalty is part of Reputation, not a separate number. Prestige is a named Reputation bonus earned by in-house parts, not a meter.
+- Identity: how clearly the brand stands for its focus areas. Building cars that fit the focus grows Identity, which strengthens Reputation. Cars that contradict it confuse fans and lower it.
+
+Awareness and Reputation each show one overall number, with a breakdown by buyer group.
+
+Hype exists only on an upcoming model's launch card. Brand value is one money figure on the Money screen, used for the loan size, share buy-back prices and the Brand Rankings.
 
 ## BUYERS, REGIONS, RIVALS
 
-Eight buyer groups: Families, City Commuters, Thrill Seekers, Adventurers, Eco Fans, Executives, First-Timers, Work Crews. Each has a budget band and three ratings it cares about most.
+Eight buyer groups: Families, City Commuters, Thrill Seekers, Adventurers, Eco Fans, Executives, First-Timers, Work Crews. Each has a budget band and three ratings it cares about most. Eco Fans care about Efficiency from Level 1, so Eco play exists from the start through small engines, light bodies and sleek shapes.
 
-Four invented regions, unlocked in order: Portside (home, small), Highlands (rugged), Metro Bay (rich, eco-minded), Sunreach (huge, price-sensitive).
+Four invented regions open one at a time, never two at once:
 
-Six invented rival brands with distinct personalities launch cars over time and react to the player's prices.
+1. Portside (home, small), from the start.
+2. Highlands (rugged), at Level 3.
+3. Metro Bay (rich, eco-minded), at Level 4.
+4. Sunreach (huge, price-sensitive), once the player has three dealerships in Metro Bay.
 
-Weekly sales of each model come from how well its ratings fit each group, price fit, awareness, reputation, hype, dealer coverage, and how it compares with rival cars.
+Six invented rival brands with distinct personalities launch cars over time. Before Level 3 they are visible but harmless: they appear in the yearly Brand Rankings and the news feed, and sell only in regions the player has not entered. Until then, Portside buyers compare the player's cars with a used-car baseline. At Level 3 an event announces that the big brands have noticed the player. From then on rivals sell in Portside and Highlands, compete directly, and react to the player's prices.
+
+Weekly sales of each model come from how well its ratings fit each group, price fit, Awareness, Reputation, the launch hype it built before going on sale, dealer coverage, and how it compares with rival cars or the used-car baseline.
 
 ## FACTORY
 
-A production line of five stations: body shop, paint, powertrain, assembly, inspection. Each has a level from 1 to 5 and is staffed by workers or robots. Line output equals the slowest station, and that bottleneck is highlighted. Inspection level and training set the defect rate, which drives warranty costs and reliability reputation. Running out of a part stops the line. An auto-reorder toggle keeps things simple for players who want that.
+Level 1 has no factory. The player hand-builds one car per week, rising to two with better tools and three with a first helper.
+
+From Level 2 there is a production line of five stations: body shop, paint, powertrain, assembly, inspection. Each has a level from 1 to 5 and is staffed by workers or robots. Line output equals the slowest station, and that bottleneck is highlighted. Inspection level and training set the defect rate, which drives warranty costs and Reputation for reliability. Running out of a part stops the line. An auto-reorder toggle keeps things simple for players who want that.
+
+The factory supports up to three production lines. The second and third can be bought from Level 4.
 
 ## MARKETING AND REPUTATION
 
-Channels unlock over time: flyers, radio, billboards, magazines, TV, online creators, motorsport team, auto show. An Ad Maker asks for a target group, a message (one of the 8 ratings) and a tone. Ads that match the car's real strengths work best, and ads that overclaim backfire in reviews. Awareness and reputation are tracked per buyer group and region. A motoring magazine scores every new car out of 10 with a generated review.
+Channels unlock by level: flyers at Level 1; radio and billboards at Level 2; magazines and TV at Level 3; online creators, motorsport team and auto show at Level 4.
+
+An Ad Maker asks for a target group, a message (one of the 8 ratings) and a tone. Ads that match the car's real strengths work best, and ads that overclaim backfire in reviews. From Level 2 a motoring magazine scores every new car out of 10 with a generated review.
+
+The yearly awards night starts at Level 4.
 
 ## RESEARCH AND STAFF
 
-Seven research branches with five tiers each: Engines, Electric, Chassis and Materials, Safety, Comfort and Tech, Manufacturing, Design. Four teams (Engineering, Design, Factory, Marketing), each with a size and a skill level, plus three star-hire slots with perks.
+Research opens at Level 2. Seven branches with five tiers each: Engines, Electric, Chassis and Materials, Safety, Comfort and Tech, Manufacturing, Design.
+
+The Electric branch opens with the others. Its first tier is energy-saving technology that improves the Efficiency of any engine. Its second tier, available from Level 3, unlocks hybrids. Its third tier, available from Level 4, unlocks full electric.
+
+Four teams (Engineering, Design, Factory, Marketing), each with a size and a skill level. Three star-hire slots with perks open at Level 3.
 
 ## MONEY
 
-Cash, a weekly profit and loss, and a bank loan sized by brand value. If cash stays below zero for 8 weeks the player picks a rescue deal: an investor takes a share of profits, sell equipment, or reload the last yearly autosave. There is no game over screen.
+Cash, a weekly profit and loss, a bank loan sized by brand value, and the brand value figure itself.
+
+Going broke: when cash drops below zero, an event pauses the game and explains a 12-week overdraft. Speed is capped at 1x while cash is negative. If cash is still below zero when the overdraft ends, the player picks a rescue deal:
+
+- An investor takes 10% of profits. This can happen up to three times, 30% in total. Shares can be bought back at any time for a price based on brand value.
+- Sell equipment.
+- Reload the last yearly snapshot, if one exists.
+- Back to the garage. This one is always available when no other rescue is. The bank takes the factory and clears the debt. The player keeps the brand, logo, designs, research, museum and most Reputation, and restarts hand-building with a small grant.
+
+There is no game over screen.
 
 ## PROGRESSION
 
-Level 1 Garage Start-up: Brand Studio, Car Designer, spot-bought parts, hand-built cars, local buyers, flyers.
+Level 1 Garage Start-up: the garage, Car Designer, Brand Studio, the local parts shop, hand-built cars, Portside buyers, flyers. Body types: hatchback, pickup, sports coupe.
 
-Level 2 Local Maker: factory, test track and reviews, research, Engine Workshop, supplier contracts.
+Level 2 Local Maker: factory, test track and reviews, research, Engine Workshop, suppliers and contracts, radio and billboards, 4x speed. Body types: city car, sedan, SUV.
 
-Level 3 National Name: Highlands region, dealerships, rivals compete directly, materials market, in-house bodies and chassis, star hires, TV.
+Level 3 National Name: Highlands region, dealerships, rivals compete directly, materials market, in-house bodies and chassis, hybrids (through research), star hires, magazines and TV. Body types: van, convertible.
 
-Level 4 Global Player: all regions, hybrids and electric, motorsport, auto shows, regulations, recalls, extra production lines.
+Level 4 Global Player: Metro Bay and then Sunreach, full electric (through research), online creators, motorsport, auto shows, awards night, regulations from an invented motoring standards board, recalls, a second and third production line.
 
-Level 5 Legend: concept cars, supercars, awards night, brand museum, endless challenges.
+Level 5 Legend: concept cars, supercars, brand museum, endless challenges.
 
-Each level has 3 or 4 visible goals. Target pacing at 1x speed: Level 2 in about 10 minutes, Level 3 in about 35, Level 4 in about 90, Level 5 in about 3 hours.
+Each of the first four levels has four visible goals. The numbers are starting values to tune.
+
+- Level 1: sell the first car; give the brand an identity in the Brand Studio; sell 12 cars; save the deposit for a factory unit.
+- Level 2: build 100 cars on the line; launch a car that scores 7 out of 10 or better; fit an engine of the player's own design to a production car; reach Reputation 40.
+- Level 3: sell 500 cars in Highlands; have three models on sale at once; make a body or chassis in-house; finish a year in the top three of the Brand Rankings.
+- Level 4: sell cars in all four regions; launch a hybrid or electric car that scores 8 or better; win a motorsport season; finish a year at number one in the Brand Rankings.
+
+Every level mixes volume goals with goals that speed cannot rush.
+
+Reaching Level 5 is the win. It triggers the Legend ceremony, a short ending that tells the brand's story from its real history (first car, best review, biggest seller, awards), then offers to keep playing with endless challenges.
+
+Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, that is roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
+
+Features named above but not yet described (events, test track, dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
 
 ## FIRST TWO MINUTES
 
-The game opens directly in the garage. One panel offers a pre-filled random brand name and three badges, and one click starts the game. A guided build follows: pick a body, an engine and a paint colour, set a price, sell the first car. The first sale happens within two minutes and gets a celebration.
+There is no start screen and no setup step. The game opens directly in the garage, with a random brand name and badge already on the sign, and the guided first build begins at once: pick a body, an engine and a paint colour, set a price, sell the first car. The guide teaches by doing, one step at a time, with a highlighted target and never a wall of text. The first sale happens within two minutes and gets a celebration. A returning player never sees the guide again.
+
+## SAVING
+
+All saving goes through the Bridge storage module and nothing else. The save lives in a few versioned keys, read in one call at startup before the first frame of gameplay, with a migration path for older versions. Missing or unreadable data is treated as a new player.
+
+The game writes only at meaningful moments: a car launch, a one-off purchase or upgrade, a level-up, a completed goal, a settings change, each year end, before any ad, and when the page is hidden. It never saves on every tick or every action. Routine weekly orders and hand-building a car do not trigger a write on their own.
+
+One yearly snapshot is kept inside the save for the rescue option.
+
+The save stays compact: designs are stored as their settings, and old history is summarised. The budget is 200 KB in total, measured by a test.
+
+## SOUND
+
+The game has music and sound effects, and every sound is a recorded or produced audio file supplied by the owner. A sound slot with no file yet stays silent. A mute button sits in the top bar from the first build.
+
+One volume controller owns the master volume. The game is audible only when none of these applies: the player's mute, the platform's mute, a platform pause, an open ad, a hidden page.
 
 ## LOOK AND FEEL
 
-Bold flat vector art with thick dark outlines and soft highlights, all drawn in code as SVG or canvas, with no bitmap art. A deep navy and charcoal interface with the player's own brand colour as the accent. One consistent icon set. A confident, slightly cheeky voice, short sentences, and no jargon without a tooltip.
+Bold flat vector art with thick dark outlines and soft highlights. A deep navy and charcoal interface with the player's own brand colour as the accent. One consistent icon set, never emoji. A confident, slightly cheeky voice, short sentences, and no jargon without a tooltip.
+
+Cars, logos, the engine drawing and charts are always drawn in code, because the player designs them. Everything else (interface frames and buttons, icons, backgrounds, characters, factory scenery) sits behind named art slots listed in `docs/ASSETS.md`: a first version is drawn in code, and a supplied file replaces it whenever one exists.
+
+The game fills the window at every size, shape and orientation, with no bars. Each screen has a wide arrangement and a tall arrangement. Every editor is built as tabs or steps with about eight controls in view at most, and text is never shrunk to fit.
