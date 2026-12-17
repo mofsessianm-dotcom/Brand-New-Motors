@@ -125,13 +125,13 @@ export const BALANCE = {
   factory: {
     unlockLevel: 2, linesMax: 3, extraLinesLevel: 4,
     lineCost: [30000, 400000, 900000],   // setting up the first, second and third line
-    leasePerLine: 250,                   // a week
+    leasePerLine: 800,                   // a week
     levelMax: 5,
     levelCapacity: [3, 5, 8, 11, 15],    // what a station's machines can handle at levels 1 to 5
     upgradeCost: [8000, 20000, 50000, 120000], // to reach levels 2 to 5
     perWorker: 3,                        // cars a week one worker can handle
     workersMax: 5, hireCost: 600,
-    wage: 300, wageStep: 0.5,            // a week, at a level 1 station; each station level adds this share (better machines need skilled hands)
+    wage: 340, wageStep: 0.5,            // a week, at a level 1 station; each station level adds this share (better machines need skilled hands)
     robotCost: 60000, robotUpkeep: 250, robotBoost: 1.4, // upkeep is a week per station level; // robots run a station this much faster than its machines' rating
     trainingMax: 3, trainingCost: [5000, 12000, 30000],
     // Quality. Each of the four build stations adds faults; inspection catches a share of them.

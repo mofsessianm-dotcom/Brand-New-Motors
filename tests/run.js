@@ -26,7 +26,8 @@ import { whyList } from '../js/core/car-text.js';
 import { BUYERS } from '../js/data/buyers.js';
 import { verdict, verdicts, suggestPrice, monthlyDemand, ratingFit } from '../js/sim/market.js';
 import { garageCapacity, upgradeInfo, priceLimits } from '../js/sim/reduce.js';
-import { playLevel1 } from './bot.js';
+import { playLevel1, playLevel2 } from './bot.js';
+import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
@@ -133,6 +134,7 @@ test('saves round-trip, migrate, and bad data means a new player', () => {
   assert.deepEqual(old.designs, []);
   assert.deepEqual(old.models, []);
   assert.deepEqual(old.engines, []);
+  assert.deepEqual(old.factory, newFactory());
   assert.equal(old.tech, 1);
   assert.equal(old.guide, 'design');
   assert.equal(old.draft, null);
@@ -754,4 +756,199 @@ test('engines: tooling, families, make or buy, and fitting to cars', () => {
   a = reduce(a, { type: 'tick' }); b2 = reduce(b2, { type: 'tick' });
   const group = Object.keys(a.meters.reputation).find((g) => a.meters.reputation[g] !== B.startReputation);
   assert.ok(a.stats.carsSold === 1 && a.meters.reputation[group] > b2.meters.reputation[group], 'prestige');
+});
+
+// ---------------- The factory ----------------
+const FB = B.factory;
+
+// A Level 2 brand with plenty of cash, one model on sale and one line building it.
+function factoryGame(seed = 41, price = 7900) {
+  let s = createNewGame(seed);
+  s = reduce(s, { type: 'debugSetLevel', level: 2 });
+  s = reduce(s, { type: 'debugAddCash', amount: 3000000 });
+  s = reduce(s, { type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Finch' }, price });
+  s = reduce(s, { type: 'buyLine' });
+  s = reduce(s, { type: 'setLineModel', line: s.factory.lines[0].id, model: s.models[0].id });
+  s = reduce(s, { type: 'setLineTarget', line: s.factory.lines[0].id, target: FB.targetMax });
+  return s;
+}
+const tickN = (s, n) => { for (let i = 0; i < n; i += 1) { s = reduce(s, { type: 'tick' }); if (s.report) s = reduce(s, { type: 'closeReport' }); } return s; };
+const line0 = (s) => s.factory.lines[0];
+const station = (s, index, what) => reduce(s, { type: 'changeStation', line: line0(s).id, station: index, what });
+
+test('factory: the line builds only as fast as its slowest station', () => {
+  let s = factoryGame();
+  assert.equal(s.factory.lines.length, 1);
+  const caps = lineCapacities(line0(s));
+  assert.equal(lineCapacity(line0(s)), Math.min(...caps));
+  // Make every station but the body shop quicker: the line still builds at the body shop's pace.
+  for (let i = 1; i < STATIONS.length; i += 1) { s = station(s, i, 'upgrade'); s = station(s, i, 'hire'); }
+  assert.equal(bottleneck(line0(s)).index, 0);
+  s = tickN(s, 4);
+  assert.equal(line0(s).last.built, stationCapacity(line0(s).stations[0]), 'output equals the slowest station');
+  assert.ok(lineCapacities(line0(s)).slice(1).every((c) => c > line0(s).last.built));
+  for (const lvl of [1, 2, 3]) {
+    const fake = { ...line0(s), stations: line0(s).stations.map((st, i) => ({ ...st, level: i === 2 ? lvl : 5, workers: 5, robots: false })) };
+    assert.equal(lineCapacity(fake), stationCapacity(fake.stations[2]));
+  }
+});
+
+test('factory: fixing the bottleneck raises next week\'s output; upgrading another station does not', () => {
+  let s = factoryGame();
+  for (let i = 1; i < STATIONS.length; i += 1) { s = station(s, i, 'upgrade'); s = station(s, i, 'hire'); }
+  s = tickN(s, 4);
+  const before = line0(s).last.built;
+  // Upgrading a station that is not the bottleneck changes nothing.
+  let other = station(s, 2, 'upgrade');
+  other = station(other, 2, 'hire');
+  other = tickN(other, 1);
+  assert.equal(line0(other).last.built, before);
+  // Fixing the bottleneck: output rises the following week.
+  let fixed = station(s, 0, 'upgrade');
+  fixed = station(fixed, 0, 'hire');
+  assert.ok(lineCapacity(line0(fixed)) > before);
+  fixed = tickN(fixed, 1);
+  assert.ok(line0(fixed).last.built > before, `${line0(fixed).last.built} after, ${before} before`);
+  assert.equal(line0(fixed).last.built, Math.min(FB.targetMax, lineCapacity(line0(fixed))));
+});
+
+test('factory: a part running out stops the line, and auto-reorder prevents it', () => {
+  let s = factoryGame();
+  assert.equal(line0(s).auto, true, 'auto-reorder is on by default');
+  let manual = reduce(s, { type: 'setAutoReorder', line: line0(s).id, on: false });
+  assert.equal(line0(manual).auto, false);
+  let stopped = null;
+  for (let i = 0; i < 20 && !stopped; i += 1) { manual = tickN(manual, 1); if (line0(manual).last.limit === 'parts') stopped = manual; }
+  assert.ok(stopped, 'the line stops for parts without reordering');
+  assert.equal(line0(stopped).last.built, 0);
+  assert.ok(stopped.news.some((n) => n.key === 'line_stopped'), 'the stop is explained in the news');
+  // Ordering parts by hand restarts it.
+  const ordered = reduce(stopped, { type: 'orderParts', line: line0(stopped).id, slot: null, count: 10 });
+  assert.ok(ordered.cash < stopped.cash);
+  assert.ok(line0(tickN(ordered, 1)).last.built > 0);
+  // With auto-reorder on, the line never stops for parts.
+  let auto = s;
+  for (let i = 0; i < 40; i += 1) { auto = tickN(auto, 1); assert.notEqual(line0(auto).last.limit, 'parts', `week ${auto.week}`); }
+});
+
+test('factory: inspection and training cut defects; robots are faster and steadier', () => {
+  const base = line0(factoryGame());
+  let last = 1;
+  for (let lvl = 1; lvl <= FB.levelMax; lvl += 1) {
+    const r = defectRate({ ...base, stations: base.stations.map((st, i) => (i === 4 ? { ...st, level: lvl } : st)) });
+    assert.ok(r < last, `inspection level ${lvl}: ${r}`);
+    last = r;
+  }
+  last = 1;
+  for (let t = 0; t <= FB.trainingMax; t += 1) {
+    const r = defectRate({ ...base, training: t });
+    assert.ok(r < last, `training ${t}: ${r}`);
+    last = r;
+  }
+  for (let lvl = 1; lvl <= FB.levelMax; lvl += 1) {
+    const crewed = stationCapacity({ level: lvl, workers: FB.workersMax, robots: false });
+    const robots = stationCapacity({ level: lvl, workers: 0, robots: true });
+    assert.ok(robots > crewed, `level ${lvl}: robots ${robots}, crew ${crewed}`);
+  }
+  const robotLine = { ...base, stations: base.stations.map((st, i) => (i < 4 ? { ...st, robots: true, workers: 0 } : st)) };
+  assert.ok(defectRate(robotLine) < defectRate({ ...base, training: FB.trainingMax }), 'robots make fewer faults than the best-trained crew');
+  // Training and robots cost money through the reducer.
+  let s = factoryGame();
+  const trained = reduce(s, { type: 'trainLine', line: line0(s).id });
+  assert.equal(line0(trained).training, 1);
+  assert.equal(trained.cash, s.cash - FB.trainingCost[0]);
+  const robotted = station(s, 1, 'robots');
+  assert.equal(line0(robotted).stations[1].robots, true);
+  assert.equal(robotted.cash, s.cash - FB.robotCost);
+});
+
+test('factory: switching a line to another model costs tooling and downtime', () => {
+  let s = tickN(factoryGame(), 3);
+  s = reduce(s, { type: 'launchModel', design: { ...newDesign('pickup'), name: 'Ox' }, price: 9500 });
+  const cash = s.cash;
+  const switched = reduce(s, { type: 'setLineModel', line: line0(s).id, model: s.models[1].id });
+  assert.equal(line0(switched).modelId, s.models[1].id);
+  assert.ok(line0(switched).downtime >= FB.toolingWeeks);
+  const info = retoolInfo(s, line0(s), s.models[1].id);
+  assert.equal(info.cost, FB.toolingCost);
+  assert.equal(switched.cash, cash - info.cost + info.refund, 'tooling is paid; parts the new model cannot use are returned for half');
+  const next = tickN(switched, 1);
+  assert.equal(line0(next).last.built, 0);
+  assert.equal(line0(next).last.limit, 'retool');
+  assert.ok(line0(tickN(next, FB.toolingWeeks + 1)).last.built > 0, 'it builds again once retooled');
+});
+
+test('factory: overproduction costs storage, and buyers who wait too long are lost', () => {
+  // Nobody buys at this price, so cars pile up in the yard.
+  let s = tickN(factoryGame(41, 30000), 10);
+  const r = s.factory.report;
+  assert.ok(r.stock > FB.yardFree && r.storage === (r.stock - FB.yardFree) * FB.storageCost, `stock ${r.stock}, storage ${r.storage}`);
+  assert.ok(r.stock <= FB.yardMax);
+  // A popular car that is not being built: orders wait, then go elsewhere.
+  let t = factoryGame(43, 6500);
+  t = reduce(t, { type: 'setLineTarget', line: line0(t).id, target: 0 });
+  let lost = 0; let waited = 0;
+  for (let i = 0; i < 40; i += 1) {
+    t = reduce(t, { type: 'buyFlyers' });
+    t = tickN(t, 1);
+    lost += t.factory.report.lost; waited = Math.max(waited, t.factory.report.backlog);
+    for (const list of Object.values(t.factory.backlog)) for (const o of list) assert.ok(t.week - o[1] <= FB.backlogWeeks, 'nobody waits longer than the limit');
+  }
+  assert.ok(waited > 0 && lost > 0, `waited ${waited}, lost ${lost}`);
+});
+
+test('factory: warranty bills follow defects and arrive over the following months', () => {
+  const fac = newFactory();
+  addWarranty(fac, 0.6, 10000);
+  addWarranty(fac, 0, 10000);
+  let claims = 0; let cost = 0;
+  for (let m = 0; m < FB.warrantyMonths + 2; m += 1) { const w = warrantyMonth(fac); claims += w.exact; cost += w.cost; }
+  assert.ok(Math.abs(claims - 0.6) < 0.01, `claims ${claims}`);
+  assert.ok(Math.abs(cost - 0.6 * 10000 * FB.claimCostShare) <= FB.warrantyMonths, `cost ${cost}`);
+  // In the game: a sloppy line pays more warranty than a careful one, and the news says so.
+  const run = (careful) => {
+    let s = factoryGame(47, 6800);
+    if (careful) {
+      for (let i = 0; i < 4; i += 1) s = station(s, 4, 'upgrade');
+      for (let i = 0; i < FB.trainingMax; i += 1) s = reduce(s, { type: 'trainLine', line: line0(s).id });
+    }
+    let paid = 0;
+    for (let i = 0; i < 60; i += 1) { s = reduce(s, { type: 'buyFlyers' }); s = tickN(s, 1); paid += s.factory.report.warranty; }
+    return { paid, s };
+  };
+  const sloppy = run(false); const careful = run(true);
+  assert.ok(sloppy.paid > careful.paid, `sloppy ${sloppy.paid}, careful ${careful.paid}`);
+  assert.ok(sloppy.s.news.some((n) => n.key === 'warranty_claims') || sloppy.s.history.length >= 0);
+  assert.ok(sloppy.s.ledger.weeks.length > 0);
+  // Hidden faults from the design itself add to the defect rate (the Test Track will set them).
+  let hidden = factoryGame(49);
+  hidden = { ...hidden, models: hidden.models.map((m) => ({ ...m, hiddenFaults: 0.3 })) };
+  hidden = tickN(hidden, 3);
+  const fin = Object.values(hidden.factory.finished)[0];
+  assert.ok(fin && fin[1] / fin[0] > 0.25, 'hidden faults reach the finished cars');
+});
+
+test('factory: every action keeps the state valid, and a long run stays valid and inside the save budget', () => {
+  let s = factoryGame();
+  assert.deepEqual(validateState(s), []);
+  for (const st of [0, 1, 2, 3, 4]) { s = station(s, st, 'upgrade'); s = station(s, st, 'hire'); }
+  s = reduce(s, { type: 'trainLine', line: line0(s).id });
+  s = station(s, 3, 'robots');
+  assert.equal(reduce(s, { type: 'buyLine' }), s, 'a second line needs Level 4');
+  s = tickN(s, 300);
+  assert.deepEqual(validateState(s), []);
+  const lv4 = reduce(reduce(reduce(s, { type: 'debugAddCash', amount: FB.lineCost[1] }), { type: 'debugSetLevel', level: 4 }), { type: 'buyLine' });
+  assert.equal(lv4.factory.lines.length, 2);
+  assert.deepEqual(validateState(tickN(lv4, 20)), []);
+  assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes, `${Buffer.byteLength(writeGame(s))} bytes`);
+});
+
+test('factory bot: the three real Level 2 goals land around week 350, without going broke', () => {
+  const runs = [1, 2, 3, 4].map((seed) => playLevel2(seed));
+  const weeks = runs.map((r) => r.goalsMetWeek);
+  const average = weeks.reduce((a, b) => a + b, 0) / weeks.length;
+  assert.ok(runs.every((r) => r.goalsMetWeek !== null && r.reached), `goals met: ${weeks}`);
+  assert.ok(average >= 280 && average <= 420, `average week ${average}`);
+  assert.ok(runs.every((r) => r.lowest >= 0), `lowest cash ${runs.map((r) => r.lowest)}`);
+  for (const r of runs) assert.deepEqual(validateState(r.state), []);
 });

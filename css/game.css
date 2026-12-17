@@ -933,7 +933,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .fx-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: none; }
 .fx-tiles .stat { padding: 0.4rem 0.55rem; }
 [data-compact="1"] .fx-head, [data-compact="1"] .fx-tiles, [data-compact="1"] .fx-left > .fx-tip { display: none; }
-.fx-left > .fx-tip { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.fx-left > .fx-tip { flex: none; }
 
 /* The floor. Art slots: factory_wall, factory_floor. */
 .fx-scene { position: relative; flex: 0 1 auto; aspect-ratio: 2.3; min-height: 6rem; overflow: hidden; border: var(--line) solid var(--ink); border-radius: var(--radius); box-shadow: 0 0.25rem 0 var(--ink); background: #1d2a47; contain: layout paint; --fx-belt-top: 74%; --fx-car-w: 4rem; --fx-pitch: 5rem; }

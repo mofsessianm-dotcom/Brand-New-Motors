@@ -159,9 +159,25 @@ Weekly sales of each model come from how well its ratings fit each group, price 
 
 Level 1 has no factory. Cars are hand-built to order: one per week, rising to two with better tools and three with a first helper. Buyers pay on order, parts are bought at shop prices when the build starts, and the car is delivered the same week. Buyers wait up to five weeks. Two models can be on sale at once at Level 1. The first model's first order comes from a neighbour straight away, so the first sale is never left to chance. Rent starts with the first model; until the overdraft exists, the landlord waits when the till is empty.
 
-From Level 2 there is a production line of five stations: body shop, paint, powertrain, assembly, inspection. Each has a level from 1 to 5 and is staffed by workers or robots. Line output equals the slowest station, and that bottleneck is highlighted. Inspection level and training set the defect rate, which drives warranty costs and Reputation for reliability. Running out of a part stops the line. An auto-reorder toggle keeps things simple for players who want that.
+From Level 2 the player can set up a production line for 30,000, leased at 800 a week. A model pointed at a line is built there and sold from finished stock; a model on no line is still hand-built in the garage.
 
-The factory supports up to three production lines. The second and third can be bought from Level 4.
+A line has five stations: body shop, paint, powertrain, assembly, inspection. Each has a machine level from 1 to 5 (3, 5, 8, 11 or 15 cars a week) and is crewed by one to five workers, each handling 3 cars a week, or by robots. A station builds as fast as the lower of its machines and its crew; robots run the machines 1.4 times faster than their rating. The line builds as fast as its slowest station, which the screen marks and the factory scene lights up, with a queue of cars behind it. The player sets a weekly target from 0 to 21; the line builds the lower of the target and its slowest station.
+
+Costs: station upgrades 8,000, 20,000, 50,000 and 120,000; hiring 600; wages 340 a week at a level 1 station, plus half again for each level above; robots 60,000 a station, with upkeep of 250 a week per station level; crew training in three steps of 5,000, 12,000 and 30,000.
+
+Quality: each of the four build stations lets faults through (fewer with training, far fewer with robots), and inspection catches a share of them, more at higher levels and with robots. Faulty cars that reach buyers come back under warranty within six months: each claim costs 14% of the car's build cost and a little Reputation with every buyer group, and the news says how many came back and what it cost. Months without claims earn a good-news line. Each model also carries a hidden-faults share, 0 for now, which the Test Track will set; it adds to the line's fault rate.
+
+Parts: each line keeps a stock of the ten part slots for its model. One car uses one of each. Parts ordered arrive the following week. Auto-reorder, on by default, keeps about one and a half weeks of parts on hand and on the way; the player can switch it off and order by hand. A line that runs out of any part stops, and the news says which part. With an empty till, suppliers still send parts on account for up to three waiting buyers.
+
+Switching a line to another model costs 6,000 of tooling and two weeks of downtime (the first model takes one week to set up). Parts the new model cannot use are returned for half their price.
+
+Finished cars wait in the yard: four are stored free, each extra car costs 60 a week, and the yard holds 60. Orders the line cannot fill wait up to four weeks, at most 40 per model, then go elsewhere, costing a little Reputation. Stock of a model taken off sale goes to a trader at 70% of its cost.
+
+Each week the factory writes a short report: built, sold, in stock, waiting, lost, storage and warranty costs, the slowest station, and one suggestion.
+
+The factory supports up to three production lines. The second (400,000) and third (900,000) can be bought from Level 4.
+
+Factory sales move Reputation and Awareness less per car than hand-built ones, but every buyer group hears a share of each sale.
 
 ## MARKETING AND REPUTATION
 

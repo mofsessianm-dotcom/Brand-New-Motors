@@ -267,7 +267,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `studio_backdrop.svg` | 1 | 512×512, tiles sideways | Brand Studio: clean design-room wall with a drawing board |
 | `factory_wall.svg` | 2 | 512×512, tiles sideways | Steel-frame factory hall with high windows |
 | `factory_floor.svg` | 2 | 512×256, tiles sideways | Marked walkway and conveyor track |
-| `factory_outside.svg` | 2 | 960×512 | Factory building with a blank sign area. Uses marker colours |
+| `factory_outside.svg` | 3 | 960×512 | Factory building with a blank sign area. Uses marker colours |
 | `station_body.svg`, `station_paint.svg`, `station_powertrain.svg`, `station_assembly.svg`, `station_inspection.svg` | 2 | 384×384 each | One machine per station. Five levels are shown by the game adding parts, so keep the base simple |
 | `dyno_cell.svg` | 2 | 640×384 | Test cell with stand and extraction pipe. The engine is drawn by the game |
 | `track_backdrop.svg` | 2 | 512×384, tiles sideways | Test track: tarmac, kerb, tyre wall, low hills |
@@ -277,6 +277,8 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `show_stage.svg` | 4 | 960×512 | Auto show and awards stage with spotlights and a turntable |
 | `race_backdrop.svg` | 4 | 512×384, tiles sideways | Pit wall and grandstand |
 | `museum_hall.svg` | 5 | 512×512, tiles sideways | Gallery wall with plinths |
+
+The factory scene uses `factory_wall` and `factory_floor` today; its stations, workers, robot arms and conveyor are code-drawn, and the five `station_` scene files and `factory_outside` are not used yet. The sign at the end of the line shows the brand logo drawn by the game.
 
 The garage pieces the game draws today are `garage_wall`, `garage_floor`, `garage_door`, `garage_sign`, `garage_workbench`, `garage_lift`, `garage_lamp`, `garage_shelves` and `garage_tyres`. `garage_outside` and `garage_toolwall` are not used yet. On the sign, the game draws the logo and name itself, so a supplied `garage_sign` should be a blank board.
 

@@ -113,7 +113,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 5. The factory phase was started by a helper session that ran out of usage partway through. Its work is committed as it stood, checked as described below, but not finished.
+Last updated: end of session 5 (the factory was started by a helper session that ran out of usage, then finished and checked by the main session).
 
 ### Phases
 
@@ -125,50 +125,43 @@ Last updated: end of session 5. The factory phase was started by a helper sessio
 | Car Designer, `renderCar`, parts catalogue, car stats model | Built |
 | Level 1 loop (buyers, pricing, hand-building, sales, money, flyers, year-end report, guide) | Built. The guided first build is basic. |
 | Engine Workshop | Built. Hybrid and electric units can be designed but not fitted to cars. The tech level is fixed at 1. |
-| Factory (Level 2) | Partly built. See below. |
+| Factory (Level 2) | Built, with the gaps listed below. |
 | Test Track, prototypes, hidden faults, launch reveal, reviews, press clippings | Not built |
-| Overdraft and rescue deals, rewarded ad | Not built. Until then the landlord waits for rent when the till is empty, so cash cannot go below zero. |
+| Overdraft and rescue deals, rewarded ad | Not built |
 | Suppliers with contracts and delivery, research, staff, rivals, regions after Portside, marketing beyond flyers, Levels 3 to 5 features | Not built |
 
-### Factory: what exists and what does not
+### Factory: gaps and caveats
 
-Exists (written by the helper; the numbers below were measured by the main session):
-- `js/sim/factory.js`: five stations with levels, workers or robots, training, a weekly target, the bottleneck rule, parts stock with auto-reorder, finished-car stock, an order backlog, defects, warranty spread over the following months, up to three lines, and a weekly suggestion.
-- `js/ui/factory.js` and `js/ui/scene-factory.js`: the Factory screen with Line, Parts, Stock and Report tabs, and a factory scene with cars drawn by `renderCar`, workers, the slowest station highlighted and a sign with the brand badge.
-- Save version 6, with a migration from version 5.
-- A factory bot in `tests/bot.js`.
-
-Not finished, or not checked:
-- No factory tests were added to `tests/run.js`. The suite is still the 37 tests from before. The tests the owner asked for (bottleneck, upgrades raising output, parts running out, auto-reorder, defects, robots, switching model, storage cost, lost buyers, warranty) do not exist yet.
-- No factory checks were added to `tools/browser-check.mjs`.
-- Frame time on the factory screen has not been measured. Whether the scene animates smoothly, and whether a queue visibly builds behind the slowest station, has not been checked by anyone.
-- Switching model (tooling and downtime), line stops when a part runs out, storage costs, lost buyers, warranty news and the second and third lines exist in code but have not been checked by a test or by eye.
-- `docs/DESIGN.md` (FACTORY section) and `docs/ASSETS.md` were not updated for the factory.
-- Balance: in the factory bot's seed 1, cash grows from about 37,000 at the end of Year 1 to about 3.4 million at the end of Year 5. Money is far too easy once the line runs. The lowest cash in any factory bot run is 169, which is too tight early on.
-
-Known bug:
-- At 800x450 the factory suggestion line runs off the bottom of the screen on the Line, Parts, Stock, Report and Lines views. Every other size passes.
+- Money still piles up once a line runs: in the factory bot's seed 1, cash is about 33,000 at the end of Year 1 and 2.8 million at the end of Year 5 (it was 3.4 million before the lease went from 250 to 800 a week and the wage from 300 to 340). The cause is that the later money sinks (research, dealerships, staff, more marketing) do not exist yet. Tightening further is a cliff: at a lease of 1,500 and a wage of 450 the bot goes broke and stays broke. Rebalance when those systems arrive.
+- There is no overdraft. Factory bills can take cash below zero for a player who over-hires; at Level 1 the landlord still waits instead. The overdraft and rescue phase must handle negative cash.
+- The animation was measured in headless desktop Chromium (60 frames a second, worst frame 33 ms), not on a real low-end laptop.
+- The second and third lines are checked by tests and the layout audit, but not clicked through in the browser check.
+- `factory_outside` and the five `station_` scene art slots are not used by the scene yet.
 
 ### Stand-in for the review-score goal
 
-Level 2 has four goals. One of them, "launch a car that scores 7 out of 10 or better", needs reviews, which are not built. The factory bot in `tests/bot.js` meets the other three goals for real, then sets the review stat itself with the existing `debugSetStat` action so it can reach Level 3. A real player cannot reach Level 3 until the review system exists.
+Level 2 has four goals. One of them, "launch a car that scores 7 out of 10 or better", needs reviews, which are not built. The factory bot (`playLevel2` in `tests/bot.js`) meets the other three goals for real, then sets the review stat itself with the existing `debugSetStat` action so it can reach Level 3. A real player cannot reach Level 3 until the review system exists.
 
 ### Where hidden faults plug in
 
-Every model on sale has a `hiddenFaults` number: the share of cars with a fault the design itself causes, from 0 to 1. It is created as 0 in `launchModel` in `js/sim/reduce.js`. The factory adds it to the line's defect rate (`js/sim/factory.js`, where each line's capacity and defect rate are worked out, and again where finished cars are counted as good or faulty), so faulty cars flow into the warranty bills. The Test Track phase should set `hiddenFaults` when a model launches with faults still undiscovered.
+Every model on sale has a `hiddenFaults` number: the share of cars with a fault the design itself causes, from 0 to 1. It is created as 0 in `launchModel` in `js/sim/reduce.js`. The factory adds it to the line's defect rate in `js/sim/factory.js` (in `lineStatus`, and in `produce` where finished cars are counted as good or faulty), so faulty cars flow into the warranty bills. A test proves a model with hidden faults sends faulty cars to stock. The Test Track phase only needs to set `hiddenFaults` when a model launches with faults still undiscovered.
 
 ### Last measured results (end of session 5)
 
-- `npm test`: 37 tests, 37 pass, 0 fail.
-- `node tools/browser-check.mjs`: 91 of 91 checks pass.
-- `node tools/screenshots.mjs`: eight factory views at 15 sizes: 115 screenshots, 5 problems (the 800x450 bug above). Four existing screens (hub, designer, pricing, workshop) at 15 sizes: 60 screenshots, 0 problems. Large text was not re-checked for the factory.
-- `node tests/bot.js`: Level 1 sensible bot reaches Level 2 at week 60 on average (40 to 77 over eight seeds). The careless bot averages week 142 and never goes below 3,680 cash. The factory bot meets the three real Level 2 goals at week 346 on average (273 to 391).
+- `npm test`: 46 tests, 46 pass, 0 fail. Nine are factory tests (bottleneck rule; fixing the bottleneck raises output and upgrading another station does not; a part running out stops the line and auto-reorder prevents it; inspection and training cut defects; robots faster and steadier; switching model costs tooling and downtime; storage costs and lost buyers; warranty follows defects, including hidden faults; long runs stay valid; the factory bot's pacing).
+- `node tools/browser-check.mjs`: 98 of 98 checks pass, seven of them factory checks.
+- `node tools/screenshots.mjs`: all eight factory views at 15 sizes, 0 problems in normal text and 0 in large text. Existing screens re-checked with no regressions.
+- `node tests/bot.js`: Level 1 sensible bot reaches Level 2 at week 60 on average (40 to 77); careless bot averages week 142 and never goes below 3,680 cash. Factory bot meets the three real Level 2 goals at week 355 on average (279 to 389); lowest cash in any run 497.
 
 ### Playgama uploads
 
 - `brand-new-motors-0.1.0` (archive `cmxpj8mpe15x5op0hmo5ltd80`): foundation and Brand Studio. Build check passed.
-- `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed. QA link: https://developer.playgama.com/qa-tool/cmxpmn1191efcop0ht2lzmshe (ask the Playgama connection for a fresh link rather than reusing this one).
+- `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed.
 - Nothing with the factory has been uploaded.
+
+### GitHub
+
+- The repository is `mofsessianm-dotcom/Brand-New-Motors` (remote `origin`, branch `main`). This session can read it but pushes are refused (HTTP 403) because the Claude GitHub App is not installed on it. Nothing has been pushed. The owner has a backup zip of the project with its history.
 
 ### Still true from earlier sessions
 
@@ -176,10 +169,9 @@ Every model on sale has a `hiddenFaults` number: the share of cars with a fault 
 - No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
 - Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
 - Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies.
-- The project has no GitHub repository yet, so nothing has been pushed. The owner needs to create a private repository called `brand-new-motors`.
 
 ### Next session, in order
 
-1. Push to GitHub once the repository exists.
-2. Finish the factory: its tests, its browser checks, the 800x450 bug, large-text check, frame time, DESIGN.md and ASSETS.md, and the money balance.
-3. Then the Test Track and review system (the owner's prompt for it is in the session 5 conversation; it was never started).
+1. Push to GitHub once the Claude GitHub App is installed on the repository.
+2. Upload a new draft (0.3.0, with the factory) for the QA tool.
+3. The Test Track and review system (the owner's prompt for it is in the session 5 conversation; it was never started).

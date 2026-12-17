@@ -302,6 +302,37 @@ try {
   await page.reload(); await ready(page);
   check('engines, designs and models survive a reload', await page.evaluate((e) => JSON.stringify(BNM.state().engines) === e && BNM.state().designs.length >= 1 && BNM.state().models.length === 1 && BNM.valid().length === 0, engKept));
 
+  // ---- Factory ----
+  await page.evaluate(() => { BNM.newGame(91); BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.clearToasts(); BNM.goto('factory'); });
+  const cashBeforeLine = await page.evaluate(() => BNM.state().cash);
+  await page.click('.fx-buy-line');
+  check('a factory line is set up by clicking', await page.evaluate((c) => BNM.state().factory.lines.length === 1 && BNM.state().cash < c, cashBeforeLine));
+  await page.evaluate(() => { BNM.factoryReady(8); BNM.dispatch({ type: 'setLineTarget', line: BNM.state().factory.lines[0].id, target: 21 }); });
+  await page.waitForTimeout(250); // the first-sale celebration opens a moment later
+  // Make the body shop the one slow station: every other station gets better machines and a second worker.
+  await page.evaluate(() => { const id = BNM.state().factory.lines[0].id; BNM.addCash(300000); for (let i = 1; i < 5; i += 1) { BNM.dispatch({ type: 'changeStation', line: id, station: i, what: 'upgrade' }); BNM.dispatch({ type: 'changeStation', line: id, station: i, what: 'hire' }); } BNM.setSetting('reducedMotion', false); BNM.pause(false); BNM.closeDialogs(); BNM.clearToasts(); BNM.goto('hub'); BNM.factoryTab('line'); });
+  const sceneA = await page.evaluate(() => BNM.factory().scene());
+  await page.waitForTimeout(3000);
+  const sceneB = await page.evaluate(() => BNM.factory().scene());
+  const frame = await page.evaluate(() => BNM.metrics().frame);
+  check('cars move along the line', sceneA.raf && sceneB.cars.length > 0 && JSON.stringify(sceneA.cars) !== JSON.stringify(sceneB.cars), `${sceneB.cars.length} cars on screen`);
+  check('the factory animation keeps a steady frame rate', frame.samples > 60 && frame.p95Ms < 25, `average ${frame.averageMs} ms, 95th percentile ${frame.p95Ms} ms, worst ${frame.worstMs} ms over ${frame.samples} frames`);
+  const neck = sceneB.neck;
+  check('the slowest station glows, and the list marks the same one', neck === 0 && await page.evaluate(() => { const tags = [...document.querySelectorAll('.screen.factory *')].filter((e) => e.children.length === 0 && e.textContent.trim() === 'Slowest'); return tags.length === 1 && /Body shop/.test(tags[0].closest('button, .fx-row, .fx-station-box, li, div').parentElement.textContent); }), `scene marks station ${neck}`);
+  await page.evaluate(() => { BNM.pause(true); BNM.skipWeeks(1); });
+  const builtBefore = await page.evaluate(() => BNM.state().factory.lines[0].last.built);
+  await page.evaluate((i) => BNM.factory().openStation(i), neck);
+  await page.click('.fx-upgrade');
+  await page.click('.fx-hire');
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.skipWeeks(1); });
+  const builtAfter = await page.evaluate(() => BNM.state().factory.lines[0].last.built);
+  check('fixing the slowest station raises the next week\'s output', builtAfter > builtBefore, `${builtBefore} -> ${builtAfter} cars a week`);
+  check('the weekly factory report has a suggestion', await page.evaluate(() => { BNM.closeDialogs(); BNM.factoryTab('report'); return !!BNM.state().factory.report && [...document.querySelectorAll('.fx-tip-text')].some((e) => e.textContent.trim().length > 15); }));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.saveNow(); });
+  const facKept = await page.evaluate(() => JSON.stringify(BNM.state().factory));
+  await page.reload(); await ready(page);
+  check('the factory survives a reload', (await page.evaluate(() => JSON.stringify(BNM.state().factory))) === facKept && (await page.evaluate(() => BNM.valid().length)) === 0);
+
   // Slots: drop files in, rebuild the manifest, reload. No code changes.
   for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), data); }
   manifest();

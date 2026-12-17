@@ -357,7 +357,7 @@ export function createFactory({ store, getSettings, onOpenModel }) {
     for (const id of TAB_IDS) delete keys[id];
     if (!has) {
       tabsHost = null;
-      if (wide) el.append(h('div.fx-left', null, head(), scene.el, scene.status), setupPanel());
+      if (wide) el.append(h('div.scroll.fx-left', null, head(), scene.el, scene.status), setupPanel());
       else el.append(h('div.fx-top', null, scene.el, scene.status), setupPanel());
     } else {
       tabsHost = tabs({
@@ -366,7 +366,7 @@ export function createFactory({ store, getSettings, onOpenModel }) {
         onChange: (id) => { tab = id; refreshTab(true); },
       });
       const bar = lineBar();
-      if (wide) el.append(h('div.fx-left', null, head(), bar, scene.el, scene.status, tiles, sideTip), tabsHost);
+      if (wide) el.append(h('div.scroll.fx-left', null, head(), bar, scene.el, scene.status, tiles, sideTip), tabsHost);
       else el.append(h('div.fx-top', null, bar, scene.el, scene.status), tabsHost);
     }
     refresh(true);
