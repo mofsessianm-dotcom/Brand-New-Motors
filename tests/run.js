@@ -10,7 +10,7 @@ import { GAME_TITLE, STRINGS, t } from '../js/data/strings.js';
 import { BRAND_NAMES, NAME_MAX, SLOGAN_MAX } from '../js/data/names.js';
 import { FOCUS_AREAS } from '../js/data/focus.js';
 import { BUYER_GROUPS } from '../js/data/buyers.js';
-import { LOGO_SHAPES, LOGO_EMBLEMS, ALL_EMBLEMS, LOGO_ACCENTS } from '../js/data/logo-parts.js';
+import { LOGO_PATTERNS, LOGO_SHAPES, LOGO_EMBLEMS, ALL_EMBLEMS, LOGO_ACCENTS } from '../js/data/logo-parts.js';
 import { randomLogo, validateLogo, makeLayer } from '../js/sim/logo.js';
 import { checkText } from '../js/sim/text-filter.js';
 import { allGeneratedNames, suggestName, suggestSlogan } from '../js/sim/names.js';
@@ -32,7 +32,7 @@ import { nextStep } from '../js/sim/advice.js';
 import { playToLegend } from './bot-late.js';
 import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
-import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
+import { SHAPE_PATHS, EMBLEM_ART, accentArt, patternArt } from '../js/ui/logo-art.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
 import { FLAVOUR_NEWS } from '../js/data/news.js';
@@ -249,8 +249,17 @@ test('logos: enough parts, every part draws, random logos are valid and repeatab
   assert.ok(seen.size > 250, `only ${seen.size} different logos in 300`);
   assert.ok(validateLogo({ layers: [makeLayer('emblem', 'bolt')] }).length > 0, 'a logo needs a shape');
   assert.ok(validateLogo({ layers: [makeLayer('shape', 'shield'), makeLayer('emblem', 'nope')] }).length > 0);
-  const five = [makeLayer('shape', 'shield'), makeLayer('emblem', 'bolt'), makeLayer('accent', 'ring'), makeLayer('accent', 'bars'), makeLayer('accent', 'inset')];
-  assert.ok(validateLogo({ layers: five }).length > 0, 'at most two accents');
+  const many = [makeLayer('shape', 'shield'), makeLayer('emblem', 'bolt'), ...['ring', 'bars', 'inset', 'dots3', 'laurel'].map((a) => makeLayer('accent', a))];
+  assert.ok(validateLogo({ layers: many }).length > 0, 'at most four accents');
+  // Session 8 options: a second emblem and text, patterns, outlines, finishes, lettering and new colours.
+  const rich = { finish: 'enamel', layers: [makeLayer('accent', 'flags_crossed'), makeLayer('shape', 'seal', { p: 'sunburst', pc: 'b1deep', o: 1, oc: 'gold' }),
+    makeLayer('emblem', 'turbo', { o: 2, c: 'silver' }), makeLayer('emblem', 'star', { s: 0.4, y: -26 }), makeLayer('text', '', { text: 'EST 2026', path: 'arc_down', f: 'serif', c: 'gold' }),
+    makeLayer('text', '', { text: 'MOTORS', path: 'arc', f: 'bold' })] };
+  assert.deepEqual(validateLogo(rich), []);
+  for (const mode of ['full', 'mono', 'chrome']) assert.ok(!/NaN|undefined|null/.test(renderLogo(rich, { mode, colours: ['#c8372d', '#f4f6fa'] })), mode);
+  assert.ok(validateLogo({ ...rich, finish: 'glitter' }).length > 0, 'an unknown finish is refused');
+  assert.ok(validateLogo({ layers: [makeLayer('shape', 'shield', { p: 'plaid' }), makeLayer('emblem', 'bolt')] }).length > 0, 'an unknown pattern is refused');
+  for (const p of LOGO_PATTERNS.filter((x) => x !== 'none')) assert.ok(patternArt(p).length > 10, p);
 });
 
 test('brand changes: free at Level 1, a fee and some Awareness after, bad input refused', () => {

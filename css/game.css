@@ -1449,3 +1449,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .next-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.7rem; margin-bottom: 0.45rem; border: var(--line) solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius-sm); background: linear-gradient(110deg, color-mix(in srgb, var(--brand-1) 18%, #1c1d21), #17181b 70%); }
 .next-title { color: var(--accent); }
 .next-go { align-self: flex-start; }
+
+/* Badge editor: the Look and Place tabs fill the width. */
+.studio-pane { display: flex; width: 100%; }
+.studio-pane .seg { flex: 1 1 0; }
+.layer-remove { align-self: flex-start; }
+.swatch-row { flex-wrap: wrap; }

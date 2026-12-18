@@ -76,8 +76,8 @@ export function tabs({ items, initial, onChange, className }) {
 }
 
 // ---- Segmented choice ----
-export function segmented({ options, value, onChange, ariaLabel }) {
-  const root = h('div.segmented', { role: 'group', 'aria-label': ariaLabel });
+export function segmented({ options, value, onChange, ariaLabel, className }) {
+  const root = h('div.segmented', { role: 'group', 'aria-label': ariaLabel, class: className });
   const set = (id) => [...root.children].forEach((c) => c.classList.toggle('is-active', c.dataset.id === id));
   for (const o of options) {
     root.append(h('button.seg', { type: 'button', text: o.label, data: { id: o.id }, on: { click: () => { set(o.id); play('ui_toggle'); onChange(o.id); } } }));

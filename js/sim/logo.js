@@ -1,9 +1,9 @@
 // Logos as data: what a valid logo is, and how good-looking random ones are made. Pure.
 import {
   LOGO_SHAPES, LOGO_EMBLEMS, ALL_EMBLEMS, LOGO_ACCENTS, TEXT_PATHS, COLOUR_ROLES, LOGO_LIMITS as L,
-  ROLE_LIGHT, ROLE_DARK, shapeById,
+  ROLE_LIGHT, ROLE_DARK, ROLE_GOLD, ROLE_SILVER, LOGO_PATTERNS, LOGO_FINISHES, OUTLINE_WIDTHS, TEXT_FONTS, shapeById,
 } from '../data/logo-parts.js';
-import { PALETTE, contrast } from '../data/palette.js';
+import { PALETTE, contrast, mixHex } from '../data/palette.js';
 import { BALANCE as B } from '../data/balance.js';
 import { next, nextInt, pick } from './rng.js';
 
@@ -31,6 +31,7 @@ export function clampLayer(layer) {
 export function validateLogo(logo) {
   if (!logo || !Array.isArray(logo.layers)) return ['logo'];
   const p = [];
+  if (logo.finish !== undefined && !LOGO_FINISHES.includes(logo.finish)) p.push('finish');
   const count = { shape: 0, emblem: 0, text: 0, accent: 0 };
   if (logo.layers.length < 2 || logo.layers.length > L.layersMax) p.push('layer count');
   for (const l of logo.layers) {
@@ -39,6 +40,12 @@ export function validateLogo(logo) {
     if (![l.x, l.y, l.s, l.r].every(num)) p.push('layer numbers');
     else if (Math.abs(l.x) > L.move || Math.abs(l.y) > L.move || l.s < L.scaleMin || l.s > L.scaleMax || Math.abs(l.r) > 180) p.push('layer range');
     if (!COLOUR_ROLES.includes(l.c)) p.push('layer colour');
+    // Optional styling (session 8): outline, pattern and lettering.
+    if (l.o !== undefined && !(Number.isInteger(l.o) && l.o >= 0 && l.o < OUTLINE_WIDTHS.length)) p.push('outline');
+    if (l.oc !== undefined && !COLOUR_ROLES.includes(l.oc)) p.push('outline colour');
+    if (l.p !== undefined && !LOGO_PATTERNS.includes(l.p)) p.push('pattern');
+    if (l.pc !== undefined && !COLOUR_ROLES.includes(l.pc)) p.push('pattern colour');
+    if (l.f !== undefined && !TEXT_FONTS.includes(l.f)) p.push('font');
     if (l.kind === 'shape' && !LOGO_SHAPES.some((s) => s.id === l.art)) p.push('shape');
     if (l.kind === 'emblem' && !ALL_EMBLEMS.includes(l.art)) p.push('emblem');
     if (l.kind === 'accent' && !LOGO_ACCENTS.some((a) => a.id === l.art)) p.push('accent');
@@ -48,8 +55,8 @@ export function validateLogo(logo) {
     }
   }
   if (count.shape !== 1) p.push('one shape');
-  if (count.emblem !== 1) p.push('one emblem');
-  if (count.text > 1) p.push('one text');
+  if (count.emblem < 1 || count.emblem > L.emblemsMax) p.push('emblems');
+  if (count.text > L.textsMax) p.push('texts');
   if (count.accent > L.accentsMax) p.push('accents');
   return p;
 }
@@ -57,6 +64,10 @@ export function validateLogo(logo) {
 export function roleHex(role, hexes) {
   if (role === 'b1') return hexes[0];
   if (role === 'b2') return hexes[1];
+  if (role === 'b1deep') return mixHex(hexes[0], '#000000', 0.42);
+  if (role === 'b2deep') return mixHex(hexes[1], '#000000', 0.42);
+  if (role === 'gold') return ROLE_GOLD;
+  if (role === 'silver') return ROLE_SILVER;
   return role === 'light' ? ROLE_LIGHT : ROLE_DARK;
 }
 
@@ -133,5 +144,10 @@ export function randomLogo(rngIn, name = '') {
     // Bannered: the emblem above a band.
     layers = [base, { ...emblem, s: shape.fit * 0.74, y: shape.dy - 9 }, makeLayer('accent', 'bars', { c: trimRole, s: shape.fit * 0.9, y: shape.dy + 2 })];
   }
-  return [{ layers: layers.map(clampLayer) }, colours, rng];
+  // A finish, and on some a pattern or a gold trim, chosen from the picks already made.
+  const finish = ['flat', 'gloss', 'metal', 'gloss', 'enamel', 'flat', 'gloss', 'metal', 'enamel', 'gloss'][style];
+  if (style === 2 || style === 9) layers[layers.findIndex((l) => l.kind === 'shape')].p = roll < 0.5 ? 'band_top' : 'split_diag';
+  if (style === 3 && roll > 0.5) layers[layers.findIndex((l) => l.kind === 'shape')].oc = 'gold';
+  if (layers.some((l) => l.p)) layers[layers.findIndex((l) => l.kind === 'shape')].pc = bestOn('b1', hexes, ['b2', 'dark', 'light']) === 'b2' ? 'b1deep' : 'b2';
+  return [{ finish, layers: layers.map(clampLayer) }, colours, rng];
 }

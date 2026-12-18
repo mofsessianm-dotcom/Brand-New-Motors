@@ -36,6 +36,16 @@ function spokes(n, inner, outer, halfWidth) {
   return d;
 }
 
+function gearOutline(teeth, outer, root) {
+  const pts = [];
+  const step = 360 / teeth;
+  for (let i = 0; i < teeth; i += 1) {
+    const a = i * step;
+    pts.push(polar(50, 50, root, a - step * 0.3), polar(50, 50, outer, a - step * 0.16), polar(50, 50, outer, a + step * 0.16), polar(50, 50, root, a + step * 0.3));
+  }
+  return poly(pts);
+}
+
 // ---- Badge shapes: one closed outline each ----
 const WING_L = 'M26 34L3 28L9 38L4 41L11 48L7 52L14 57L11 61L26 66Z';
 export const SHAPE_PATHS = {
@@ -57,6 +67,14 @@ export const SHAPE_PATHS = {
   arch: 'M12 94V44A38 38 0 0 1 88 44V94Z',
   ribbon: 'M4 30H96L86 50L96 70H4L14 50Z',
   keystone: 'M24 9H76L92 91H8Z',
+  star5: star(5, 48, 23, 0, 50, 54),
+  cog: gearOutline(12, 48, 41),
+  triangle: 'M50 6L95 88H5Z',
+  heater: 'M8 8C30 13 70 13 92 8C92 52 80 80 50 95C20 80 8 52 8 8Z',
+  seal: star(28, 47, 43.5, 0),
+  capsule: 'M28 26H72A24 24 0 0 1 72 74H28A24 24 0 0 1 28 26Z',
+  lozenge: 'M20 24H80L96 50L80 76H20L4 50Z',
+  roundel_tab: `${circle(39, 50, 44)}M36 76H64L58 96H42Z`,
 };
 
 // ---- Emblems. Each is a list of pieces: { d, rule?, stroke?, t? } all in one colour ----
@@ -116,6 +134,20 @@ export const EMBLEM_ART = {
   infinity: [line('M50 50C42 37 25 37 25 50C25 63 42 63 50 50C58 37 75 37 75 50C75 63 58 63 50 50Z', 7)],
   heart: [fill('M50 80L24 52A15.5 15.5 0 0 1 50 34A15.5 15.5 0 0 1 76 52Z')],
   globe: [line(circle(27), 4.5), line('M23 50H77M50 23C36 36 36 64 50 77M50 23C64 36 64 64 50 77', 4)],
+  wolf: [fill(`M23 19L38 34H62L77 19L75 49L63 64L50 82L37 64L25 49Z${circle(3.8, 40, 47)}${circle(3.8, 60, 47)}M44 66H56L50 73Z`, 'evenodd')],
+  bear: [fill(circle(10, 29, 31)), fill(circle(10, 71, 31)), fill(`${circle(27, 50, 55)}${circle(3.6, 40, 50)}${circle(3.6, 60, 50)}M44 62H56L50 69Z`, 'evenodd')],
+  hare: [fill('M41 50C34 33 33 14 39 12C46 14 47 33 45 50Z'), fill('M59 50C66 33 67 14 61 12C54 14 53 33 55 50Z'), fill(`${circle(20, 50, 62)}${circle(3, 42, 59)}${circle(3, 58, 59)}`, 'evenodd')],
+  rocket: [fill(`M50 13C62 23 66 40 64 60H36C34 40 38 23 50 13Z${circle(6.5, 50, 38)}`, 'evenodd'), fill('M36 48L23 66H37Z'), fill('M64 48L77 66H63Z'), fill('M42 63H58L50 85Z')],
+  piston: [fill('M31 20H69V44H31ZM31 26.5H69V29.5H31ZM31 33H69V36H31Z', 'evenodd'), fill('M45 44H55L58 68H42Z'), fill(`${circle(11, 50, 73)}${circle(4.8, 50, 73)}`, 'evenodd')],
+  compass: [line(circle(29), 5), fill(star(4, 25, 6.5, 0)), fill(circle(3.6))],
+  key: [fill(`${circle(14, 33, 50)}${circle(6, 33, 50)}`, 'evenodd'), fill('M46 46.5H84V53.5H46Z'), fill('M70 53H76V63H70Z'), fill('M79 53H84V60H79Z')],
+  comet: [fill('M57 31L13 72L30 67L21 84L63 45Z'), fill(circle(13, 64, 37))],
+  snowflake: [line('M50 18V82M22 34L78 66M22 66L78 34', 5.5), line('M50 29L42 22M50 29L58 22M50 71L42 78M50 71L58 78M31 39L24 46M31 39L28 29M69 61L76 54M69 61L72 71M31 61L28 71M31 61L24 54M69 39L72 29M69 39L76 46', 3.8)],
+  feather: [fill('M72 16C48 24 33 45 29 71L25 84L32 79C53 70 69 49 74 20ZM31 76L66 30L67.5 31.2L32.5 77.2Z', 'evenodd')],
+  trophy: [fill('M31 19H69V34C69 48 61 57 50 57C39 57 31 48 31 34Z'), line('M31 25H21C21 40 29 45 34 45M69 25H79C79 40 71 45 66 45', 4.5), fill('M46 56H54V69H46Z'), fill('M35 69H65V78H35Z')],
+  planet: [fill(circle(19)), { ...line('M12 50a38 11 0 1 0 76 0a38 11 0 1 0 -76 0', 4.5), t: 'rotate(-18 50 50)' }],
+  turbo: [fill(`${circle(32)}${circle(25.5)}`, 'evenodd'), ...Array.from({ length: 8 }, (_, i) => fill('M50 50Q59 37 51 26L56 25Q67 39 53 51Z', null, `rotate(${i * 45} 50 50)`)), fill(circle(6))],
+  mountain_sun: [fill(circle(11, 64, 33)), fill('M14 76L39 40L51 56L59 47L86 76Z')],
 };
 
 // ---- Accent shapes. `shape` is the id of the logo's badge shape, for accents that follow it ----
@@ -135,9 +167,39 @@ export function accentArt(id, shapeId) {
     case 'banner': return [fill('M8 60H92L85 68L92 76H8L15 68Z')];
     case 'crown_top': return [fill('M38 16L35 2L44 9L50 0L56 9L65 2L62 16Z')];
     case 'chevron_low': return [fill('M36 68L50 77L64 68V73L50 82L36 73Z')];
+    case 'ring_double': return [line(circle(37), 2.2), line(circle(32), 1.4)];
+    case 'ring_dots': return Array.from({ length: 24 }, (_, i) => { const [x, y] = polar(50, 50, 38, i * 15); return fill(circle(1.7, x, y)); });
+    case 'stars_arc': return [-48, -24, 0, 24, 48].map((a) => { const [x, y] = polar(50, 52, 38, a); return fill(star(5, a === 0 ? 6 : 4.6, a === 0 ? 2.5 : 1.9, 0, x, y)); });
+    case 'pinstripes': return [line('M12 43H88', 1.6), line('M12 57H88', 1.6)];
+    case 'corner_dots': return [[22, 22], [78, 22], [22, 78], [78, 78]].map(([x, y]) => fill(circle(3.2, x, y)));
+    case 'ribbon_tails': return [fill('M16 66H84V80H16Z'), fill('M16 66L5 70L10 76L5 82L16 80Z'), fill('M84 66L95 70L90 76L95 82L84 80Z')];
+    case 'rays_back': return [fill(rays(24, 40, 58, 3.2))];
+    case 'flags_crossed': {
+      const flag = 'M58 8L86 16L74 40L46 32ZM62 13l6 2-2.6 5.4-6-1.8ZM73 16l6 1.8-2.6 5.4-6-1.8ZM58 24l6 1.8-2.6 5.4-6-1.8ZM69 27.4l6 1.8-2.6 5.4-6-1.8Z';
+      return [line('M18 94L60 6', 3.2), fill(flag, 'evenodd'), { ...line('M18 94L60 6', 3.2), t: MIRROR }, fill(flag, 'evenodd', MIRROR)];
+    }
+    case 'shield_back': return [{ ...fill(SHAPE_PATHS[shapeId] || SHAPE_PATHS.circle), t: 'translate(50 50) scale(1.14) translate(-50 -50)' }];
+    case 'halo_back': return [fill(circle(52) + circle(46), 'evenodd')];
     default: return [];
   }
 }
 
 // Paths that curved text follows.
 export const TEXT_ARC = { arc: 'M17 52A33 33 0 0 1 83 52', arc_down: 'M13 48A37 37 0 0 0 87 48' };
+
+// ---- Patterns: drawn inside the badge shape in a second colour, clipped to it ----
+export function patternArt(id) {
+  switch (id) {
+    case 'split': return 'M50 -5H105V105H50Z';
+    case 'split_diag': return 'M-5 105L105 -5V105Z';
+    case 'band_top': return 'M-5 -5H105V33H-5Z';
+    case 'band_mid': return 'M-5 41H105V59H-5Z';
+    case 'stripes': return Array.from({ length: 7 }, (_, i) => `M${i * 16 - 2} -5h8v110h-8Z`).join('');
+    case 'pinstripe': return Array.from({ length: 14 }, (_, i) => `M${i * 8 + 1} -5h1.3v110h-1.3Z`).join('');
+    case 'chequer': { let d = ''; for (let i = 0; i < 9; i += 1) for (let j = 0; j < 9; j += 1) if ((i + j) % 2 === 0) d += `M${i * 12.5 - 6} ${j * 12.5 - 6}h12.5v12.5h-12.5Z`; return d; }
+    case 'carbon': { let d = ''; for (let i = 0; i < 26; i += 1) for (let j = 0; j < 26; j += 1) if ((i + j) % 2 === 0) d += `M${i * 4} ${j * 4}h4v2h-4Z`; else d += `M${i * 4} ${j * 4}h2v4h-2Z`; return d; }
+    case 'sunburst': return rays(18, 0, 80, 5);
+    case 'rings': return [44, 34, 24, 14].map((r) => circle(r) + circle(r - 4)).join('');
+    default: return '';
+  }
+}

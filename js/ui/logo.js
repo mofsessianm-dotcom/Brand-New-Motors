@@ -2,7 +2,9 @@
 // Modes: 'full' (brand colours), 'mono' (one colour), 'chrome' (an embossed badge for cars).
 // Pure: returns SVG markup, touches no DOM.
 import { roleHex } from '../sim/logo.js';
-import { SHAPE_PATHS, EMBLEM_ART, accentArt, TEXT_ARC } from './logo-art.js';
+import { OUTLINE_WIDTHS } from '../data/logo-parts.js';
+import { mixHex } from '../data/palette.js';
+import { SHAPE_PATHS, EMBLEM_ART, accentArt, TEXT_ARC, patternArt } from './logo-art.js';
 
 const INK = '#0b1220';
 let serial = 0;
@@ -15,8 +17,14 @@ function transformOf(l) {
 }
 
 // Draws a list of pieces (filled or stroked paths) with one paint.
-function pieces(list, paint, widthScale = 1, outlineOnly = false) {
-  return list.map((p) => {
+// `edge` ({ paint, width }) first draws an outline around every piece, behind it.
+function pieces(list, paint, widthScale = 1, outlineOnly = false, edge = null) {
+  const under = edge ? list.map((p) => {
+    const t = p.t ? ` transform="${p.t}"` : '';
+    if (p.stroke) return `<path d="${p.d}" fill="none" stroke="${edge.paint}" stroke-width="${n(p.stroke * widthScale + edge.width)}" stroke-linecap="${p.cap || 'round'}" stroke-linejoin="round"${t}/>`;
+    return `<path d="${p.d}" fill="${edge.paint}" stroke="${edge.paint}" stroke-width="${n(edge.width)}" stroke-linejoin="round"${p.rule ? ` fill-rule="${p.rule}"` : ''}${t}/>`;
+  }).join('') : '';
+  return under + list.map((p) => {
     const t = p.t ? ` transform="${p.t}"` : '';
     if (outlineOnly && !p.stroke) return `<path d="${p.d}" fill="none" stroke="${paint}" stroke-width="2.6" stroke-linejoin="round"${t}/>`;
     if (p.stroke) {
@@ -26,8 +34,15 @@ function pieces(list, paint, widthScale = 1, outlineOnly = false) {
   }).join('');
 }
 
+// Lettering styles for text layers (f): the wide display face, the bold body face, or a serif.
+const FONTS = {
+  wide: 'font-family="var(--font-display, system-ui, sans-serif)" font-weight="900" letter-spacing="1.5"',
+  bold: 'font-family="var(--font-body, system-ui, sans-serif)" font-weight="800" letter-spacing="1"',
+  serif: 'font-family="Georgia, \'Times New Roman\', serif" font-weight="700" letter-spacing="1.2"',
+};
+
 function textMarkup(layer, paint, id) {
-  const font = 'font-family="var(--font-display, system-ui, sans-serif)" font-weight="900" letter-spacing="1.5"';
+  const font = FONTS[layer.f] || FONTS.wide;
   const content = esc(layer.text);
   if (layer.path === 'straight') {
     return `<text x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="17" ${font} fill="${paint}">${content}</text>`;
@@ -36,13 +51,14 @@ function textMarkup(layer, paint, id) {
     + `<text font-size="13" ${font} fill="${paint}" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${content}</textPath></text>`;
 }
 
-function letterMarkup(art, paint) {
-  return `<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-size="56" font-family="var(--font-display, system-ui, sans-serif)" font-weight="900" fill="${paint}">${esc(art.slice(7))}</text>`;
+function letterMarkup(art, paint, edge) {
+  const stroke = edge ? ` stroke="${edge.paint}" stroke-width="${n(edge.width)}" stroke-linejoin="round" paint-order="stroke"` : '';
+  return `<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-size="56" font-family="var(--font-display, system-ui, sans-serif)" font-weight="900" fill="${paint}"${stroke}>${esc(art.slice(7))}</text>`;
 }
 
-function layerBody(layer, paint, shapeId, id, outlineOnly = false) {
+function layerBody(layer, paint, shapeId, id, outlineOnly = false, edge = null) {
   if (layer.kind === 'text') return textMarkup(layer, paint, id);
-  if (layer.kind === 'emblem') return layer.art.startsWith('letter_') ? letterMarkup(layer.art, paint) : pieces(EMBLEM_ART[layer.art] || EMBLEM_ART.bolt, paint);
+  if (layer.kind === 'emblem') return layer.art.startsWith('letter_') ? letterMarkup(layer.art, paint, edge) : pieces(EMBLEM_ART[layer.art] || EMBLEM_ART.bolt, paint, 1, false, edge);
   if (layer.kind === 'accent') return pieces(accentArt(layer.art, shapeId), paint, 1, outlineOnly);
   return '';
 }
@@ -61,6 +77,7 @@ export function renderLogo(logo, { mode = 'full', colours = ['#f76b15', '#f4f6fa
   const shapeLayer = logo.layers.find((l) => l.kind === 'shape');
   const shapeId = shapeLayer ? shapeLayer.art : 'circle';
   const shapeIndex = logo.layers.indexOf(shapeLayer);
+  const finish = logo.finish || 'flat';
   let defs = '';
   if (mode === 'chrome') {
     defs = `<defs>
@@ -83,8 +100,22 @@ export function renderLogo(logo, { mode = 'full', colours = ['#f76b15', '#f4f6fa
         return `<g ${attrs}><path d="${d}" fill="#1b2130" stroke="#1b2130" stroke-width="${w(6)}" stroke-linejoin="round"/>`
           + `<path d="${d}" fill="url(#${uid}a)"/><path d="${d}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="${w(1.4)}" stroke-linejoin="round" transform="translate(50 50) scale(.93) translate(-50 -50)"/></g>`;
       }
-      return `<g ${attrs}><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="${w(5)}" stroke-linejoin="round"/>`
-        + `<path d="${d}" fill="${roleHex(layer.c, colours)}"/></g>`;
+      // Full colour: an outline (none to thick), the fill (lit like metal for the metal finish),
+      // and a pattern in a second colour clipped to the shape.
+      const fillHex = roleHex(layer.c, colours);
+      const ow = OUTLINE_WIDTHS[layer.o ?? 2];
+      const oc = layer.oc ? roleHex(layer.oc, colours) : (finish === 'enamel' ? '#d9dde3' : INK);
+      let fillPaint = fillHex;
+      if (finish === 'metal') {
+        defs += `<linearGradient id="${uid}m${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mixHex(fillHex, '#ffffff', 0.4)}"/><stop offset=".5" stop-color="${fillHex}"/><stop offset=".52" stop-color="${mixHex(fillHex, '#000000', 0.18)}"/><stop offset="1" stop-color="${mixHex(fillHex, '#ffffff', 0.12)}"/></linearGradient>`;
+        fillPaint = `url(#${uid}m${i})`;
+      }
+      const pat = layer.p && layer.p !== 'none' ? patternArt(layer.p) : '';
+      if (pat) defs += `<clipPath id="${uid}c${i}"><path d="${d}"/></clipPath>`;
+      return `<g ${attrs}>${ow ? `<path d="${d}" fill="${oc}" stroke="${oc}" stroke-width="${w(ow)}" stroke-linejoin="round"/>` : ''}`
+        + `<path d="${d}" fill="${fillPaint}"/>`
+        + (pat ? `<g clip-path="url(#${uid}c${i})"><path d="${pat}" fill="${roleHex(layer.pc || 'b2', colours)}" fill-rule="evenodd"/></g>` : '')
+        + '</g>';
     }
     // In one colour, anything behind the badge shape is drawn as an outline so the shape stays readable.
     if (mode === 'mono') return `<g ${attrs}>${layerBody(layer, colour, shapeId, id, i < shapeIndex)}</g>`;
@@ -93,10 +124,26 @@ export function renderLogo(logo, { mode = 'full', colours = ['#f76b15', '#f4f6fa
         + `<g transform="translate(-.6 -.7)" opacity=".85">${layerBody(layer, '#ffffff', shapeId, `${id}h`)}</g>`
         + `${layerBody(layer, `url(#${uid}b)`, shapeId, id)}</g>`;
     }
-    return `<g ${attrs}>${layerBody(layer, roleHex(layer.c, colours), shapeId, id)}</g>`;
+    const edge = layer.kind === 'emblem' && layer.o ? { paint: roleHex(layer.oc || 'dark', colours), width: OUTLINE_WIDTHS[layer.o] } : null;
+    return `<g ${attrs}>${layerBody(layer, roleHex(layer.c, colours), shapeId, id, false, edge)}</g>`;
   }).join('');
+
+  // The badge's finish, over everything, inside the shape: a domed gloss, a metal bevel, or enamel with a silver rim.
+  let gloss = '';
+  if (mode === 'full' && finish !== 'flat' && shapeLayer) {
+    const d = SHAPE_PATHS[shapeLayer.art] || SHAPE_PATHS.circle;
+    defs += `<clipPath id="${uid}f"><path d="${d}"/></clipPath>`
+      + `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${finish === 'metal' ? 0.28 : 0.42}"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>`;
+    const inner = 'transform="translate(50 50) scale(.93) translate(-50 -50)"';
+    gloss = `<g transform="${transformOf(shapeLayer)}"><g clip-path="url(#${uid}f)"><rect x="-5" y="-5" width="110" height="110" fill="url(#${uid}g)"/>`
+      + (finish !== 'metal' ? '<path d="M8 40C26 16 74 16 92 40C74 30 26 30 8 40Z" fill="#fff" fill-opacity=".22"/>' : '')
+      + '</g>'
+      + (finish === 'metal' ? `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${n(1.3 / shapeLayer.s)}" stroke-linejoin="round" ${inner}/>` : '')
+      + (finish === 'enamel' ? `<path d="${d}" fill="none" stroke="#d9dde3" stroke-width="${n(2.2 / shapeLayer.s)}" stroke-linejoin="round" ${inner}/>` : '')
+      + '</g>';
+  }
 
   const dims = size ? ` width="${size}" height="${size}"` : '';
   const label = title ? ` role="img" aria-label="${esc(title)}"` : ' aria-hidden="true"';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104"${dims}${label} class="logo logo-${mode}">${defs}${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104"${dims}${label} class="logo logo-${mode}"><defs>${defs.replace(/^<defs>|<\/defs>$/g, '')}</defs>${body}${gloss}</svg>`;
 }

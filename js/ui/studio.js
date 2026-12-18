@@ -6,7 +6,7 @@ import { PALETTE, paletteHex } from '../data/palette.js';
 import { NAME_MAX, SLOGAN_MAX } from '../data/names.js';
 import { FOCUS_AREAS } from '../data/focus.js';
 import { BUYER_GROUPS } from '../data/buyers.js';
-import { LOGO_SHAPES, LOGO_EMBLEMS, LOGO_LETTERS, LOGO_ACCENTS, TEXT_PATHS, COLOUR_ROLES, LOGO_LIMITS as L, shapeById, accentById } from '../data/logo-parts.js';
+import { LOGO_SHAPES, LOGO_EMBLEMS, LOGO_LETTERS, LOGO_ACCENTS, TEXT_PATHS, COLOUR_ROLES, LOGO_LIMITS as L, LOGO_PATTERNS, LOGO_FINISHES, OUTLINE_WIDTHS, TEXT_FONTS, shapeById, accentById } from '../data/logo-parts.js';
 import { dateOf } from '../sim/state.js';
 import { rebrandCost, checkBrand, focusChange } from '../sim/reduce.js';
 import { randomLogo, makeLayer, clampLayer, roleHex } from '../sim/logo.js';
@@ -37,6 +37,7 @@ export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum 
   let undoStack = [];
   let redoStack = [];
   let selected = 1;
+  let logoPane = 'look';   // the badge editor's two tabs: what a layer looks like, and where it sits
   let rng = newSeed();
   let focusPick = [...store.get().brand.focus];
   let activeTab = 'logo';
@@ -211,7 +212,9 @@ export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum 
     function renderControls() {
       clear(controls);
       const cur = draft.logo.layers[selected];
-      const counts = { text: layers.filter((l) => l.kind === 'text').length, accent: draft.logo.layers.filter((l) => l.kind === 'accent').length };
+      const countOf = (kind) => draft.logo.layers.filter((l) => l.kind === kind).length;
+      const counts = { text: countOf('text'), accent: countOf('accent'), emblem: countOf('emblem') };
+      const room = draft.logo.layers.length < L.layersMax;
 
       // Layer row, top layer first, as in every drawing tool.
       const chips = h('div.layer-row', { role: 'group', 'aria-label': STRINGS.studio.layers });
@@ -221,13 +224,19 @@ export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum 
         chips.append(h(`button.layer-chip${i === selected ? '.is-active' : ''}`, { type: 'button', on: { click: () => { selected = i; play('ui_tab'); renderControls(); placeSelection(); } } },
           h('span', { text: STRINGS.studio.kinds[l.kind] })));
       }
-      if (!draft.logo.layers.some((l) => l.kind === 'text') && draft.logo.layers.length < L.layersMax) {
+      if (counts.emblem < L.emblemsMax && room) {
+        chips.append(button({ label: STRINGS.studio.addEmblem, iconName: 'plus', className: 'layer-add', onClick: () => {
+          change((d) => { d.logo.layers.push(makeLayer('emblem', 'star', { c: 'light', s: 0.4, y: -26 })); }, { rerender: false });
+          selected = draft.logo.layers.length - 1; renderTab();
+        } }));
+      }
+      if (counts.text < L.textsMax && room) {
         chips.append(button({ label: STRINGS.studio.addText, iconName: 'plus', className: 'layer-add', onClick: () => {
           change((d) => { d.logo.layers.push(makeLayer('text', '', { text: STRINGS.studio.defaultText, path: 'straight', c: 'light', y: 30, s: 0.7 })); }, { rerender: false });
           selected = draft.logo.layers.length - 1; renderTab();
         } }));
       }
-      if (counts.accent < L.accentsMax && draft.logo.layers.length < L.layersMax) {
+      if (counts.accent < L.accentsMax && room) {
         chips.append(button({ label: STRINGS.studio.addAccent, iconName: 'plus', className: 'layer-add', onClick: () => {
           change((d) => { d.logo.layers.push(makeLayer('accent', 'underline', { c: 'light' })); }, { rerender: false });
           selected = draft.logo.layers.length - 1; renderTab();
@@ -235,59 +244,78 @@ export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum 
       }
       controls.append(chips);
 
-      // What this layer shows.
-      if (cur.kind === 'text') {
-        const msg = h('p.field-msg');
-        const input = h('input.text-input', { type: 'text', maxlength: L.textMax, value: cur.text, 'aria-label': STRINGS.studio.textLabel, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
-        input.addEventListener('input', () => {
-          const c = checkText(input.value, { max: L.textMax });
-          let suggestion;
-          [suggestion] = suggestName(rng);
-          msg.textContent = c.ok ? '' : problemText(c.reason, L.textMax, suggestion);
-          msg.classList.toggle('is-bad', !c.ok);
-          if (c.ok) setLayer({ text: c.text }, { rerender: false });
-          drawStage();
-        });
-        controls.append(field(STRINGS.studio.textLabel, input), msg,
-          field(STRINGS.studio.textPath, segmented({ ariaLabel: STRINGS.studio.textPath, value: cur.path,
-            options: TEXT_PATHS.map((id) => ({ id, label: STRINGS.studio.paths[id] })), onChange: (id) => setLayer({ path: id, y: id === 'straight' ? cur.y : 0 }) })));
-      } else {
-        controls.append(button({ label: STRINGS.studio.change[cur.kind], iconName: 'next', className: 'btn-wide', onClick: () => openPicker(cur.kind) }));
-      }
-
-      // Colour.
-      const swatches = h('div.swatch-row', { role: 'group', 'aria-label': STRINGS.studio.colour });
-      for (const role of COLOUR_ROLES) {
-        swatches.append(h(`button.swatch${cur.c === role ? '.is-active' : ''}`, { type: 'button', title: STRINGS.studio.roles[role], 'aria-label': STRINGS.studio.roles[role],
-          style: { background: roleHex(role, hexes()) }, on: { click: () => { play('paint_spray'); setLayer({ c: role }); } } }));
-      }
-      controls.append(field(STRINGS.studio.colour, swatches));
-
-      // Size and turn. The stage follows while dragging; the change is recorded on release.
-      let before = null;
-      const live = (patch) => { if (!before) before = copy(draft); draft.logo.layers[selected] = clampLayer({ ...draft.logo.layers[selected], ...patch }); drawStage(); };
-      const commit = () => { if (before && !same(before, draft)) { undoStack.push(before); redoStack = []; refreshFoot(); } before = null; };
-      controls.append(
-        slider({ label: STRINGS.studio.size, value: Math.round(cur.s * 100), min: L.scaleMin * 100, max: L.scaleMax * 100, step: 2, format: (v) => `${v}%`, onInput: (v) => live({ s: v / 100 }), onChange: commit }),
-        slider({ label: STRINGS.studio.turn, value: cur.r, min: -180, max: 180, step: 5, format: (v) => `${v}°`, onInput: (v) => live({ r: v }), onChange: commit }));
-
-      // Order, centre, remove.
-      const move = (dir) => {
-        const j = selected + dir;
-        if (j < 0 || j >= draft.logo.layers.length) { play('ui_denied'); return; }
-        change((d) => { const a = d.logo.layers; [a[selected], a[j]] = [a[j], a[selected]]; }, { rerender: false });
-        selected = j; renderTab();
+      // Two tabs: what this layer looks like, and where it sits.
+      controls.append(segmented({ ariaLabel: STRINGS.studio.layers, value: logoPane, className: 'studio-pane',
+        options: ['look', 'place'].map((id) => ({ id, label: STRINGS.studio.panes[id] })), onChange: (id) => { logoPane = id; play('ui_tab'); renderControls(); } }));
+      const swatchRow = (value, label, onPick) => {
+        const row = h('div.swatch-row', { role: 'group', 'aria-label': label });
+        for (const role of COLOUR_ROLES) {
+          row.append(h(`button.swatch${value === role ? '.is-active' : ''}`, { type: 'button', title: STRINGS.studio.roles[role], 'aria-label': STRINGS.studio.roles[role],
+            style: { background: roleHex(role, hexes()) }, on: { click: () => { play('paint_spray'); onPick(role); } } }));
+        }
+        return field(label, row);
       };
-      const removable = cur.kind === 'text' || cur.kind === 'accent';
-      controls.append(h('div.row.layer-actions', null,
-        button({ iconName: 'up', label: STRINGS.studio.forward, onClick: () => move(1), locked: selected === draft.logo.layers.length - 1 }),
-        button({ iconName: 'down', label: STRINGS.studio.back, onClick: () => move(-1), locked: selected === 0 }),
-        button({ iconName: 'centre', label: STRINGS.studio.centre, onClick: () => setLayer({ x: 0, y: 0, r: 0 }) }),
-        removable ? button({ iconName: 'trash', label: STRINGS.studio.remove, className: 'btn-danger', onClick: () => {
+      const choice = (label, value, ids, names, onPick) => field(label, segmented({ ariaLabel: label, value, options: ids.map((id) => ({ id: String(id), label: names[id] })), onChange: onPick }));
+      const removable = cur.kind === 'text' || cur.kind === 'accent' || (cur.kind === 'emblem' && counts.emblem > 1);
+
+      if (logoPane === 'look') {
+        if (cur.kind === 'text') {
+          const msg = h('p.field-msg');
+          const input = h('input.text-input', { type: 'text', maxlength: L.textMax, value: cur.text, 'aria-label': STRINGS.studio.textLabel, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+          input.addEventListener('input', () => {
+            const c = checkText(input.value, { max: L.textMax });
+            let suggestion;
+            [suggestion] = suggestName(rng);
+            msg.textContent = c.ok ? '' : problemText(c.reason, L.textMax, suggestion);
+            msg.classList.toggle('is-bad', !c.ok);
+            if (c.ok) setLayer({ text: c.text }, { rerender: false });
+            drawStage();
+          });
+          controls.append(field(STRINGS.studio.textLabel, input), msg,
+            choice(STRINGS.studio.textPath, cur.path, TEXT_PATHS, STRINGS.studio.paths, (id) => setLayer({ path: id, y: id === 'straight' ? cur.y : 0 })),
+            choice(STRINGS.studio.font, cur.f || 'wide', TEXT_FONTS, STRINGS.studio.fonts, (id) => setLayer({ f: id })));
+        } else {
+          controls.append(button({ label: STRINGS.studio.change[cur.kind], iconName: 'next', className: 'btn-wide', onClick: () => openPicker(cur.kind) }));
+        }
+        controls.append(swatchRow(cur.c, STRINGS.studio.colour, (role) => setLayer({ c: role })));
+        if (cur.kind === 'shape') {
+          // The whole badge's finish, and the shape's pattern and outline.
+          controls.append(choice(STRINGS.studio.finish, draft.logo.finish || 'flat', LOGO_FINISHES, STRINGS.studio.finishes, (id) => change((d) => { d.logo.finish = id; })),
+            button({ label: `${STRINGS.studio.pattern}: ${STRINGS.studio.patterns[cur.p || 'none']}`, iconName: 'next', className: 'btn-wide studio-pattern', onClick: () => openPicker('pattern') }));
+          if (cur.p && cur.p !== 'none') controls.append(swatchRow(cur.pc || 'b2', STRINGS.studio.patternColour, (role) => setLayer({ pc: role })));
+        }
+        if (cur.kind === 'shape' || cur.kind === 'emblem') {
+          const o = cur.o ?? (cur.kind === 'shape' ? 2 : 0);
+          controls.append(choice(STRINGS.studio.outline, String(o), OUTLINE_WIDTHS.map((_, k) => k), STRINGS.studio.outlines, (id) => setLayer({ o: Number(id) })));
+          if (o > 0) controls.append(swatchRow(cur.oc || 'dark', STRINGS.studio.outlineColour, (role) => setLayer({ oc: role })));
+        }
+      } else {
+        // Size and turn. The stage follows while dragging; the change is recorded on release.
+        let before = null;
+        const live = (patch) => { if (!before) before = copy(draft); draft.logo.layers[selected] = clampLayer({ ...draft.logo.layers[selected], ...patch }); drawStage(); };
+        const commit = () => { if (before && !same(before, draft)) { undoStack.push(before); redoStack = []; refreshFoot(); } before = null; };
+        controls.append(
+          slider({ label: STRINGS.studio.size, value: Math.round(cur.s * 100), min: L.scaleMin * 100, max: L.scaleMax * 100, step: 2, format: (v) => `${v}%`, onInput: (v) => live({ s: v / 100 }), onChange: commit }),
+          slider({ label: STRINGS.studio.turn, value: cur.r, min: -180, max: 180, step: 5, format: (v) => `${v}°`, onInput: (v) => live({ r: v }), onChange: commit }));
+        // Order, centre, remove.
+        const move = (dir) => {
+          const j = selected + dir;
+          if (j < 0 || j >= draft.logo.layers.length) { play('ui_denied'); return; }
+          change((d) => { const a = d.logo.layers; [a[selected], a[j]] = [a[j], a[selected]]; }, { rerender: false });
+          selected = j; renderTab();
+        };
+        controls.append(h('div.row.layer-actions', null,
+          button({ iconName: 'up', label: STRINGS.studio.forward, onClick: () => move(1), locked: selected === draft.logo.layers.length - 1 }),
+          button({ iconName: 'down', label: STRINGS.studio.back, onClick: () => move(-1), locked: selected === 0 }),
+          button({ iconName: 'centre', label: STRINGS.studio.centre, onClick: () => setLayer({ x: 0, y: 0, r: 0 }) })));
+        controls.append(h('p.hint', { text: STRINGS.studio.dragHint }));
+      }
+      if (removable) {
+        controls.append(button({ iconName: 'trash', label: STRINGS.studio.remove, className: 'btn-danger layer-remove', onClick: () => {
           change((d) => { d.logo.layers.splice(selected, 1); }, { rerender: false });
           selected = Math.max(0, selected - 1); renderTab();
-        } }) : null),
-      h('p.hint', { text: STRINGS.studio.dragHint }));
+        } }));
+      }
     }
 
     // A grid of every option, each drawn on the player's own logo.
@@ -305,7 +333,10 @@ export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum 
         return g;
       };
       let content;
-      if (kind === 'shape') {
+      if (kind === 'pattern') {
+        content = grid(LOGO_PATTERNS, (l, id) => { l.p = id; if (!l.pc) l.pc = 'b2'; });
+        content.querySelectorAll('.pick').forEach((b, k) => b.classList.toggle('is-active', (base.layers[selected].p || 'none') === LOGO_PATTERNS[k]));
+      } else if (kind === 'shape') {
         content = grid(LOGO_SHAPES.map((s) => s.id), (l, id, logo) => {
           const was = shapeById(l.art); const now = shapeById(id);
           l.art = id;
