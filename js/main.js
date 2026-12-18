@@ -27,6 +27,7 @@ import { createGuide } from './ui/guide.js';
 import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
 import { createTrack } from './ui/track.js';
+import { createSuppliers } from './ui/suppliers.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
 import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue } from './ui/moments.js';
@@ -182,19 +183,11 @@ export async function loadGame(report, startedAt) {
     workshop.leave = () => { const ok = leave(); workshop = null; return ok; };
     return workshop;
   });
-  // Parts: bought automatically for now, plus the way in to the Engine Workshop.
-  screens.register('parts', () => {
-    const lvl = B.engine.unlockLevel;
-    const locked = store.get().level < lvl;
-    return h('div.screen.placeholder', null,
-      h('header.screen-head', null, icon('parts_shop', 'screen-icon'), h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens.parts.name }), h('p.screen-blurb', { text: STRINGS.screens.parts.blurb }))),
-      h('section.panel.placeholder-body', null, icon('parts_shop', 'placeholder-icon'),
-        h('p.placeholder-text', { text: STRINGS.screens.parts.soon }),
-        button({ label: STRINGS.workshop.open, iconName: locked ? 'lock' : 'next', variant: 'primary', locked, className: 'open-workshop', onClick: () => {
-          if (store.get().level < lvl) { toast(t('workshop.lockedNote', { level: lvl }), 'warn'); return; }
-          screens.show('engines');
-        } })));
-  });
+  // Parts: the supplier desk, and the way in to the Engine Workshop.
+  screens.register('parts', () => createSuppliers({ store, onWorkshop: () => {
+    if (store.get().level < B.engine.unlockLevel) { toast(t('workshop.lockedNote', { level: B.engine.unlockLevel }), 'warn'); return; }
+    screens.show('engines');
+  } }));
   screens.register('factory', () => {
     factory = createFactory({ store, getSettings: () => settings, onOpenModel: (id) => openPricing({ modelId: id }) });
     const leave = factory.leave;
@@ -296,7 +289,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.

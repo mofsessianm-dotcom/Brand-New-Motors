@@ -148,6 +148,10 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - Not built: ads that overclaim hurting a review (no Ad Maker yet), the `reviewer` and `dummy` portraits, recalls. `bestEcoReview` (Level 4 goal) is never set, because hybrids and electrics cannot be fitted yet.
 - The older browser check "the top bar and the garage sign show the saved logo" depended on a random logo and failed about one run in several. It now looks for the brand name anywhere on the sign.
 
+### Session 8 progress (the owner asked to build every remaining phase, then play-test at the end)
+
+- Suppliers and contracts: built. `js/data/suppliers.js` (12), `js/sim/suppliers.js`, `js/ui/suppliers.js` (the Parts screen). Save version 9. Exclusive, carbon (Level 3) and performance (Level 4) parts added to `js/data/parts.js`. Deliveries can be a week late; auto-reorder now keeps two weeks of parts. Bots call `botTick`, which takes a rescue if one is due.
+
 ### Going broke: how it is built
 
 - Rules: `js/sim/money.js` (pure). Numbers: `money` in `js/data/balance.js`. Dialogs: `openOverdraft`, `openRescue` and the grant panel in `js/ui/moments.js`. Money screen: `createMoney` in `js/ui/loop-screens.js`, which now redraws itself as time passes.

@@ -8,7 +8,8 @@ import { verdicts } from './market.js';
 import { next } from './rng.js';
 import { buzzFactor } from './track.js';
 import { investorCut } from './money.js';
-import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost } from './factory.js';
+import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers } from './factory.js';
+import { suppliersWeek } from './suppliers.js';
 
 const G = B.garage;
 const F = B.factory;
@@ -52,6 +53,7 @@ export function runWeek(stateIn, addNews) {
   const fac = hasFactory ? copyFactory(s.factory) : s.factory;
   const onLine = new Set(fac.lines.map((l) => l.modelId));
   const news = [];
+  const supSpend = {}; // what each supplier is paid this week
 
   // Flyers lift Awareness for a few weeks.
   let flyers = s.flyers;
@@ -106,10 +108,11 @@ export function runWeek(stateIn, addNews) {
   let builtOnLine = 0; let ownEngineBuilt = false;
   const facWeek = { sold: 0, lost: 0 };
   if (hasFactory) {
-    const made = produce(fac, models, s.level, s.week);
+    const made = produce(fac, models, s.level, s.week, { seed: s.seed, suppliers: s.suppliers });
     builtOnLine = made.built; ownEngineBuilt = made.ownEngine;
     week.built += made.built;
     for (const stop of made.stopped) news.push(['bad', 'line_stopped', stop]);
+    if (made.late.length) news.push(['info', 'delivery_late', made.late[0]]);
     for (const m of models) {
       if (!fac.finished[m.id]) continue;
       const waiting = fac.backlog[m.id] || [];
@@ -141,7 +144,9 @@ export function runWeek(stateIn, addNews) {
     const m = models.filter((x) => x.queue.length && !onLine.has(x.id)).sort((a, b) => a.lastBuiltWeek - b.lastBuiltWeek)[0];
     if (!m) break;
     const st = carStats(m.design, s.level);
-    const cost = st.numbers.cost;
+    // Parts are bought at the brand's own prices, after any supplier discounts.
+    const slotPrices = slotCosts(m.design, s.level, s.suppliers);
+    const cost = slotPrices.reduce((a, b) => a + b, 0);
     // The buyer pays on order, so their money helps buy the parts. A car that sells for more than
     // it costs is always built, even from an overdraft.
     if (cash + m.price < cost && m.price < cost) { shortOfCash = true; break; }
@@ -149,6 +154,7 @@ export function runWeek(stateIn, addNews) {
     cash += m.price - cost;
     week.parts += cost; week.built += 1;
     m.lastBuiltWeek = s.week;
+    slotSuppliers(m.design).forEach((id, i) => { if (id) supSpend[id] = (supSpend[id] || 0) + slotPrices[i]; });
     year.costs += cost;
     sale(m, group, st, false);
     slots -= 1;
@@ -188,7 +194,7 @@ export function runWeek(stateIn, addNews) {
     const due = running + warranty;
     const paid = due;
     cash -= paid;
-    const parts = autoReorder(fac, models, s.level, cash) + (s.weekSpend.parts || 0);
+    const parts = autoReorder(fac, models, s.level, cash, s.suppliers, supSpend) + (s.weekSpend.parts || 0);
     cash -= parts - (s.weekSpend.parts || 0);
     const paidWarranty = Math.max(0, paid - running);
     week.fixed += paid - paidWarranty; week.parts += parts;
@@ -199,6 +205,12 @@ export function runWeek(stateIn, addNews) {
     report.tip = suggestion(fac, models, report);
     fac.report = report;
   }
+
+  // Suppliers: what each was paid this week counts toward its stars, and contracts expect a minimum.
+  for (const [id, v] of Object.entries(s.weekSpend.sup || {})) supSpend[id] = (supSpend[id] || 0) + v;
+  const supWeek = suppliersWeek(s, supSpend);
+  if (supWeek.shortfall) { cash -= supWeek.shortfall; week.parts += supWeek.shortfall; year.costs += supWeek.shortfall; }
+  news.push(...supWeek.news);
 
   // Investors take their share of a profitable week.
   const cut = investorCut(s, week.income - week.parts - week.fixed - week.marketing - (week.other || 0) - (week.warranty || 0));
@@ -215,7 +227,7 @@ export function runWeek(stateIn, addNews) {
     : [...months, { m: monthIndex, income: week.income, costs: cost, built: week.built }].slice(-B.ledgerMonths);
 
   s = {
-    ...s, rng, cash: Math.round(cash), models, flyers, year,
+    ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers,
     stats: builtOnLine ? { ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine } : { ...s.stats, carsSold },
     flags: ownEngineBuilt && !s.flags.ownEngineFitted ? { ...s.flags, ownEngineFitted: true } : s.flags,
     factory: fac,

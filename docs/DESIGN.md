@@ -77,6 +77,13 @@ At Level 1 parts come from the local parts shop and arrive instantly.
 
 From Level 2 there are about 12 invented suppliers, each with a speciality, price level, quality level, on-time reliability, lead time, and a relationship level (0 to 5 stars) that grows with orders and unlocks discounts and exclusive parts. Delivery times begin here. Spot buying is flexible but pricey. Contracts of 24, 48 or 96 weeks are cheaper and carry a penalty for cancelling.
 
+As built (session 8): twelve suppliers. Brindlewick, the local shop, sells a bit of everything from Level 1. At Level 2 eight specialists open: Dunmere (chassis and panels), Orrowby (engines), Halverd (gearboxes), Quillmore (suspension), Marrowcote (brakes), Grippwell (tyres), Tessaly (interior and safety) and Sparrowline (electrics). Tamberlyn (carbon fibre) and Velloran (battery cells for hybrid and electric units) open at Level 3, and Kestrine (performance engines, gearboxes and brakes) at Level 4. Each part in the catalogue is made by one of them, so choosing a part chooses its supplier; a supplier's price level and quality are shown on its card.
+
+- Stars: everything spent with a supplier counts, from the first hand-built car. Stars arrive at 4,000, 15,000, 45,000, 120,000 and 300,000 spent, and each takes 1.5% off that supplier's parts. At three stars the supplier sells its exclusive part (one each for the eight Level 2 specialists).
+- Contracts: 24, 48 or 96 weeks for 5%, 8% or 12% off. A contract expects at least 500 a week spent with that supplier and charges any shortfall, and cancelling early costs 250 for every week left. Contracts open at Level 2.
+- Deliveries: factory deliveries are due the week after they are ordered. Each supplier is on time 93% to 99% of the time; a late delivery arrives a week later, and a contract makes late deliveries three times rarer. Automatic reordering keeps two weeks of parts, enough to ride out one late delivery. Lead time is expressed through this on-time rate rather than as longer delivery times. Hand-built cars in the garage still get their parts the same day.
+- Discounts lower what the brand actually pays for parts, in the garage and the factory. The catalogue price and the car's listed build cost stay as they are, so ratings, price limits and reviews do not move with a deal.
+
 ## ENGINE WORKSHOP
 
 Opens at Level 2, from the Parts screen and from the engine list in the Car Designer. The player designs engines: fuel type (petrol, diesel, hybrid, electric), layout and cylinder count (3, 4, 6, 8, 12), size in litres, turbo or supercharger, block material, an economy-to-power tuning slider, and build quality. Outputs: power, torque, weight, fuel use, reliability, smoothness, cost. Pushing an engine harder lowers its reliability.

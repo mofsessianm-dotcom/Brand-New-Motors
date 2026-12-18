@@ -1,4 +1,4 @@
-// The starter parts catalogue: Levels 1 and 2. Later phases add more.
+// The parts catalogue. `exclusive: true` parts are sold only to brands with three stars at that supplier.
 // Every part: slot, tier (1 basic, 2 good, 3 premium), level it unlocks at, supplier, spot cost,
 // weight in kg, and fx: points it adds to ratings directly. `ref: true` marks the ordinary part
 // each slot is compared against when the game explains a rating.
@@ -39,23 +39,23 @@ export const PARTS = [
   P('gb_m4', 'gearbox', 1, 1, L1, 350, 38, {}, { nmMax: 200, accel: 1.08, fuelUse: 1.06 }),
   P('gb_m5', 'gearbox', 1, 1, L1, 520, 42, {}, { nmMax: 260, accel: 1, fuelUse: 1, ref: true }),
   P('gb_a3', 'gearbox', 2, 1, L1, 800, 62, { comfort: 8 }, { nmMax: 300, accel: 1.18, fuelUse: 1.12 }),
-  P('gb_m6', 'gearbox', 3, 2, 'orrowby', 1100, 46, { handling: 2 }, { nmMax: 340, accel: 0.93, fuelUse: 0.97 }),
-  P('gb_a5', 'gearbox', 2, 2, 'orrowby', 1400, 70, { comfort: 10 }, { nmMax: 380, accel: 1.06, fuelUse: 1.04 }),
-  P('gb_hd', 'gearbox', 2, 2, 'orrowby', 1200, 68, { utility: 6, reliability: 5 }, { nmMax: 520, accel: 1.05, fuelUse: 1.03 }),
+  P('gb_m6', 'gearbox', 3, 2, 'halverd', 1100, 46, { handling: 2 }, { nmMax: 340, accel: 0.93, fuelUse: 0.97 }),
+  P('gb_a5', 'gearbox', 2, 2, 'halverd', 1400, 70, { comfort: 10 }, { nmMax: 380, accel: 1.06, fuelUse: 1.04 }),
+  P('gb_hd', 'gearbox', 2, 2, 'halverd', 1200, 68, { utility: 6, reliability: 5 }, { nmMax: 520, accel: 1.05, fuelUse: 1.03 }),
 
   P('su_leaf', 'suspension', 1, 1, L1, 300, 85, { utility: 10, comfort: -8, handling: -6, reliability: 4 }, { load: 3000 }),
   P('su_basic', 'suspension', 1, 1, L1, 380, 60, {}, { load: 1700, ref: true }),
   P('su_soft', 'suspension', 2, 1, L1, 520, 62, { comfort: 10, handling: -4 }, { load: 1700 }),
-  P('su_sport', 'suspension', 2, 2, 'grippwell', 780, 58, { handling: 12, comfort: -5 }, { load: 1650 }),
-  P('su_multi', 'suspension', 3, 2, 'grippwell', 1300, 72, { handling: 8, comfort: 8 }, { load: 2000 }),
-  P('su_lift', 'suspension', 2, 2, 'grippwell', 900, 90, { utility: 12, handling: -8, comfort: -2 }, { load: 2800 }),
+  P('su_sport', 'suspension', 2, 2, 'quillmore', 780, 58, { handling: 12, comfort: -5 }, { load: 1650 }),
+  P('su_multi', 'suspension', 3, 2, 'quillmore', 1300, 72, { handling: 8, comfort: 8 }, { load: 2000 }),
+  P('su_lift', 'suspension', 2, 2, 'quillmore', 900, 90, { utility: 12, handling: -8, comfort: -2 }, { load: 2800 }),
 
   P('br_drum', 'brakes', 1, 1, L1, 180, 44, { safety: -4 }, { stop: 190 }),
   P('br_mix', 'brakes', 1, 1, L1, 300, 42, {}, { stop: 260, ref: true }),
   P('br_disc', 'brakes', 2, 1, L1, 480, 44, { safety: 4 }, { stop: 340 }),
-  P('br_vent', 'brakes', 2, 2, 'grippwell', 760, 50, { safety: 7, handling: 2 }, { stop: 450 }),
-  P('br_abs', 'brakes', 3, 2, 'grippwell', 1100, 52, { safety: 12 }, { stop: 430 }),
-  P('br_perf', 'brakes', 3, 2, 'grippwell', 1500, 60, { safety: 9, handling: 4, comfort: -2 }, { stop: 600 }),
+  P('br_vent', 'brakes', 2, 2, 'marrowcote', 760, 50, { safety: 7, handling: 2 }, { stop: 450 }),
+  P('br_abs', 'brakes', 3, 2, 'marrowcote', 1100, 52, { safety: 12 }, { stop: 430 }),
+  P('br_perf', 'brakes', 3, 2, 'marrowcote', 1500, 60, { safety: 9, handling: 4, comfort: -2 }, { stop: 600 }),
 
   P('ty_budget', 'tyres', 1, 1, L1, 160, 38, { handling: -5, safety: -3 }, { grip: 0.92, roll: 1.03 }),
   P('ty_std', 'tyres', 1, 1, L1, 240, 40, {}, { grip: 1, roll: 1, ref: true }),
@@ -81,9 +81,28 @@ export const PARTS = [
   P('tk_none', 'tech', 1, 1, L1, 0, 0, { comfort: -3 }),
   P('tk_radio', 'tech', 1, 1, L1, 150, 8, {}, { ref: true }),
   P('tk_comfort', 'tech', 2, 1, L1, 520, 28, { comfort: 8, reliability: -3, efficiency: -2 }),
-  P('tk_trip', 'tech', 2, 2, 'tessaly', 680, 12, { comfort: 5, efficiency: 4, reliability: -2 }),
-  P('tk_chip', 'tech', 3, 2, 'tessaly', 900, 6, { efficiency: 6, performance: 3, reliability: -2 }),
-  P('tk_premium', 'tech', 3, 2, 'tessaly', 1300, 35, { comfort: 12, style: 3, reliability: -5 }),
+  P('tk_trip', 'tech', 2, 2, 'sparrowline', 680, 12, { comfort: 5, efficiency: 4, reliability: -2 }),
+  P('tk_chip', 'tech', 3, 2, 'sparrowline', 900, 6, { efficiency: 6, performance: 3, reliability: -2 }),
+  P('tk_premium', 'tech', 3, 2, 'sparrowline', 1300, 35, { comfort: 12, style: 3, reliability: -5 }),
+
+  // Exclusive parts: three stars with the supplier first.
+  P('ch_twin', 'chassis', 3, 2, 'dunmere', 1400, 250, { handling: 8, safety: 8, reliability: 2 }, { load: 2000, exclusive: true }),
+  P('en_i4t_20', 'powertrain', 3, 2, 'orrowby', 3300, 140, { reliability: -3 }, { kw: 160, nm: 300, bulk: 3, thirst: 7.9, fuel: 'petrol', exclusive: true }),
+  P('gb_dct', 'gearbox', 3, 2, 'halverd', 1700, 64, { comfort: 4, handling: 3 }, { nmMax: 460, accel: 0.88, fuelUse: 0.94, exclusive: true }),
+  P('su_adapt', 'suspension', 3, 2, 'quillmore', 1500, 66, { handling: 11, comfort: 11 }, { load: 2100, exclusive: true }),
+  P('br_ceramic', 'brakes', 3, 2, 'marrowcote', 2200, 40, { safety: 10, handling: 6 }, { stop: 720, exclusive: true }),
+  P('ty_allround', 'tyres', 3, 2, 'grippwell', 600, 40, { handling: 5, comfort: 4, safety: 3 }, { grip: 1.06, roll: 0.97, exclusive: true }),
+  P('sf_curtain', 'safety', 3, 2, 'tessaly', 1300, 30, { safety: 28 }, { exclusive: true }),
+  P('tk_assist', 'tech', 3, 2, 'sparrowline', 1100, 10, { safety: 8, comfort: 6, efficiency: 2, reliability: -2 }, { exclusive: true }),
+
+  // Level 3: carbon fibre.
+  P('bd_carbon', 'panels', 3, 3, 'tamberlyn', 2600, 55, { style: 6, reliability: 2, safety: 2 }),
+  P('ch_carbon', 'chassis', 3, 3, 'tamberlyn', 3800, 120, { handling: 14, safety: 10, reliability: -2 }, { load: 1600 }),
+
+  // Level 4: performance parts.
+  P('en_v12_60', 'powertrain', 3, 4, 'kestrine', 9800, 290, { comfort: 6, style: 6, reliability: -4 }, { kw: 380, nm: 600, bulk: 5, thirst: 16.5, fuel: 'petrol' }),
+  P('gb_race', 'gearbox', 3, 4, 'kestrine', 2400, 58, { handling: 3, comfort: -4 }, { nmMax: 720, accel: 0.85, fuelUse: 1 }),
+  P('br_race', 'brakes', 3, 4, 'kestrine', 2600, 45, { safety: 8, handling: 8, comfort: -4 }, { stop: 850 }),
 ];
 
 const BY_ID = new Map(PARTS.map((p) => [p.id, p]));

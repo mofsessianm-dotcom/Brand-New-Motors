@@ -17,6 +17,15 @@ import { fileURLToPath } from 'node:url';
 
 const act = (s, type, extra = {}) => reduce(s, { type, ...extra });
 
+// One week for a bot: if the overdraft has run out, take a rescue first (an investor while one is
+// available, otherwise back to the garage), so the calendar never stalls. Counts rescues taken.
+export function botTick(s) {
+  if (s.money && s.money.rescueDue && s.cash < 0) {
+    s = act(s, 'takeRescue', { id: s.money.shares < B.money.sharesMax ? 'investor' : 'garage' });
+  }
+  return act(s, 'tick');
+}
+
 // A sensible player: a tidy hatchback at the suggested price, flyers when they run out,
 // tools and a helper when the orders are there, the Brand Studio after the first sale.
 function sensible(s) {
@@ -59,7 +68,7 @@ export function playLevel1(kind, seed = 1, maxWeeks = 400) {
   const policy = kind === 'careless' ? careless : sensible;
   while (s.level < 2 && s.week < maxWeeks) {
     s = policy(s);
-    s = act(s, 'tick');
+    s = botTick(s);
     if (s.report) s = act(s, 'closeReport');
     lowest = Math.min(lowest, s.cash);
     if (s.week % 4 === 0) cash.push(s.cash);
@@ -168,7 +177,7 @@ export function playLevel2(seed = 1, maxWeeks = 900) {
   let lineWeek = null; let lowestWeek = start;
   while (s.level < 3 && s.week < maxWeeks) {
     s = factoryPlayer(s);
-    s = act(s, 'tick');
+    s = botTick(s);
     if (s.report) s = act(s, 'closeReport');
     if (lineWeek === null && s.factory.lines.length) lineWeek = s.week;
     if (s.cash < lowest) { lowest = s.cash; lowestWeek = s.week; }

@@ -13,11 +13,12 @@ import { validateEngine } from './engine.js';
 import { newFactory, validateFactory } from './factory.js';
 import { validatePrototype, validateReview } from './track.js';
 import { newMoney, validateMoney } from './money.js';
+import { newSuppliers, validateSuppliers } from './suppliers.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 8;
+export const GAME_VERSION = 9;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -65,6 +66,7 @@ export function createNewGame(seedValue) {
     prototype: null,       // the car on the Test Track, if there is one
     pendingReview: null,   // the model whose launch and review the player has not seen yet
     money: newMoney(),     // the overdraft, rescue deals and investors' shares
+    suppliers: newSuppliers(), // spend and contracts with each supplier
   };
 }
 
@@ -135,6 +137,7 @@ export function validateState(s) {
   if (!Array.isArray(s.models) || !validateFactory(s.factory, s.models)) p.push('factory');
   if (!validatePrototype(s.prototype)) p.push('prototype');
   if (!validateMoney(s.money)) p.push('money');
+  if (!validateSuppliers(s.suppliers)) p.push('suppliers');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

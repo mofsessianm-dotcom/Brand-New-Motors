@@ -4,6 +4,7 @@
 import { BALANCE as B } from '../data/balance.js';
 import { SLOTS } from '../data/parts.js';
 import { carStats, partOf } from './car.js';
+import { discountOf, onTimeOf, deliveryOnTime } from './suppliers.js';
 
 const F = B.factory;
 export const STATIONS = ['body', 'paint', 'powertrain', 'assembly', 'inspection'];
@@ -71,15 +72,22 @@ export function defectRate(line) {
 }
 
 // ---------- Parts ----------
-// What one car's worth of each slot costs at catalogue prices. The body panels line also
-// carries the shell, the paint and the trim, so the ten add up to the car's build cost.
-export function slotCosts(design, level) {
+// What one car's worth of each slot costs. The body panels line also carries the shell, the paint
+// and the trim, so the ten add up to the car's build cost. With `sup` (the brand's supplier record),
+// each part is priced after that supplier's discount; without it, at catalogue prices.
+export function slotCosts(design, level, sup) {
   const total = carStats(design, level).numbers.cost;
-  const costs = SLOTS.map((slot) => Math.round(partOf(design, slot).cost));
+  const parts = SLOTS.map((slot) => partOf(design, slot));
+  const costs = parts.map((p) => Math.round(p.cost));
   const panels = SLOTS.indexOf('panels');
   costs[panels] = Math.max(0, total - costs.reduce((n, c, i) => (i === panels ? n : n + c), 0));
+  if (sup) parts.forEach((p, i) => { costs[i] = Math.round(costs[i] - p.cost * discountOf(sup, p.supplier)); });
   return costs;
 }
+// Who makes each slot's part (null for one the brand makes itself).
+export const slotSuppliers = (design) => SLOTS.map((slot) => partOf(design, slot).supplier || null);
+// What one car really costs the brand to build, after supplier discounts.
+export const unitCost = (state, design) => slotCosts(design, state.level, state.suppliers).reduce((a, b) => a + b, 0);
 const slotKey = (design, slot) => (slot === 'powertrain' && design.parts[slot] === 'own' && design.ownEngine ? `own${design.ownEngine.id}` : design.parts[slot]);
 
 export const lineById = (state, id) => state.factory.lines.find((l) => l.id === id) || null;
@@ -100,7 +108,7 @@ export const factoryWeeklyCost = (state) => state.factory.lines.reduce((n, l) =>
 export function lineStatus(state, line) {
   const model = state.models.find((m) => m.id === line.modelId) || null;
   const caps = lineCapacities(line);
-  const costs = model ? slotCosts(model.design, state.level) : zeros();
+  const costs = model ? slotCosts(model.design, state.level, state.suppliers) : zeros();
   return {
     model, caps, bottleneck: bottleneck(line), costs,
     defect: defectRate(line) + (model ? model.hiddenFaults || 0 : 0),
@@ -157,7 +165,7 @@ export function retoolInfo(state, line, modelId) {
   let refund = 0;
   const keep = SLOTS.map(() => false);
   if (old) {
-    const before = slotCosts(old.design, state.level); const after = slotCosts(model.design, state.level);
+    const before = slotCosts(old.design, state.level, state.suppliers); const after = slotCosts(model.design, state.level, state.suppliers);
     SLOTS.forEach((slot, i) => {
       keep[i] = slotKey(old.design, slot) === slotKey(model.design, slot) && before[i] === after[i];
       if (!keep[i]) refund += (line.stock[i] + line.incoming[i]) * before[i] * F.partsReturnShare;
@@ -253,15 +261,20 @@ export function partsOrderInfo(state, line, slot, count) {
   const n = Math.round(count);
   const index = slot === null || slot === undefined ? -1 : SLOTS.indexOf(slot);
   if (!model || !Number.isFinite(n) || n < 1 || n > F.targetMax * 4 || (slot != null && index < 0)) return { ok: false, reason: 'invalid' };
-  const costs = slotCosts(model.design, state.level);
+  const costs = slotCosts(model.design, state.level, state.suppliers);
   const cost = index < 0 ? n * costs.reduce((a, b) => a + b, 0) : n * costs[index];
   if (state.cash - cost < -partsCredit(state.factory, line, costs)) return { ok: false, reason: 'cash', cost };
-  return { ok: true, cost, index, n };
+  // What goes to each supplier, for their stars and any contract.
+  const bySupplier = {};
+  slotSuppliers(model.design).forEach((id, i) => { if (id && (index < 0 || i === index)) bySupplier[id] = (bySupplier[id] || 0) + n * costs[i]; });
+  return { ok: true, cost, index, n, bySupplier };
 }
 export function orderParts(state, lineId, slot, count) {
   const info = partsOrderInfo(state, lineById(state, lineId), slot, count);
   if (!info.ok) return state;
-  const s = { ...state, cash: state.cash - info.cost, weekSpend: { ...state.weekSpend, parts: (state.weekSpend.parts || 0) + info.cost } };
+  const sup = { ...(state.weekSpend.sup || {}) };
+  for (const [id, v] of Object.entries(info.bySupplier)) sup[id] = (sup[id] || 0) + v;
+  const s = { ...state, cash: state.cash - info.cost, weekSpend: { ...state.weekSpend, parts: (state.weekSpend.parts || 0) + info.cost, sup } };
   return withLine(s, lineId, (l) => ({ ...l, incoming: l.incoming.map((v, i) => (info.index < 0 || i === info.index ? v + info.n : v)) }));
 }
 
@@ -285,17 +298,25 @@ export function clearModel(state, modelId, addNews) {
 
 // ---------- The weekly step. These work on the fresh copy the weekly step made ----------
 
-// Deliveries arrive, then every line builds what its slowest station, its target, its parts
-// and the yard allow. Returns { built, ownEngine, stopped: [{ line, slot }] }.
-export function produce(fac, models, level, week) {
+// Deliveries arrive (a few a week late, depending on the supplier), then every line builds what its
+// slowest station, its target, its parts and the yard allow. `delivery` is { seed, suppliers }.
+// Returns { built, ownEngine, stopped: [{ line, slot }], late: [{ line, slot }] }.
+export function produce(fac, models, level, week, delivery = null) {
   let built = 0; let ownEngine = false;
-  const stopped = [];
+  const stopped = []; const late = [];
   let room = Math.max(0, F.yardMax - Math.round(totalFinished(fac)));
   fac.lines.forEach((line, n) => {
-    line.stock = line.stock.map((v, i) => v + line.incoming[i]);
-    line.incoming = zeros();
-    const before = line.last;
     const model = models.find((m) => m.id === line.modelId);
+    const makers = model ? slotSuppliers(model.design) : SLOTS.map(() => null);
+    line.stock = line.stock.map((v, i) => {
+      if (!line.incoming[i]) return v;
+      const ok = !delivery || deliveryOnTime(delivery.seed, week, line.id, i, onTimeOf(delivery.suppliers, makers[i]));
+      if (!ok) { late.push({ line: n + 1, slot: SLOTS[i] }); return v; }
+      const got = line.incoming[i];
+      line.incoming[i] = 0;
+      return v + got;
+    });
+    const before = line.last;
     const stats = model ? carStats(model.design, level) : null;
     const neck = bottleneck(line);
     const last = { built: 0, limit: 'idle', slot: null };
@@ -321,7 +342,7 @@ export function produce(fac, models, level, week) {
     }
     line.last = last;
   });
-  return { built, ownEngine, stopped };
+  return { built, ownEngine, stopped, late };
 }
 
 // Takes one car of a model out of finished stock. Returns the share of it that carries a fault.
@@ -354,12 +375,14 @@ export function warrantyMonth(fac) {
 
 // Auto-reorder tops each line up to a few weeks of parts, counting what is already on its way.
 // Returns what it spent.
-export function autoReorder(fac, models, level, cashIn) {
+// `sup` is the brand's supplier record, for discounts; `bySupplier` collects what each supplier is paid.
+export function autoReorder(fac, models, level, cashIn, sup = null, bySupplier = {}) {
   let cash = cashIn; let spent = 0;
   for (const line of fac.lines) {
     const model = models.find((m) => m.id === line.modelId);
     if (!line.auto || !model || !model.onSale || line.target <= 0) continue;
-    const costs = slotCosts(model.design, level);
+    const costs = slotCosts(model.design, level, sup);
+    const makers = slotSuppliers(model.design);
     const want = Math.ceil(line.target * F.reorderWeeks);
     const credit = partsCredit(fac, line, costs);
     // Order whole cars' worth first, so one missing part never strands the rest.
@@ -368,7 +391,7 @@ export function autoReorder(fac, models, level, cashIn) {
       let cost = 0;
       need.forEach((n, i) => { if (n >= round) cost += costs[i]; });
       if (cash - cost < -credit) break;
-      need.forEach((n, i) => { if (n >= round) line.incoming[i] += 1; });
+      need.forEach((n, i) => { if (n >= round) { line.incoming[i] += 1; if (makers[i]) bySupplier[makers[i]] = (bySupplier[makers[i]] || 0) + costs[i]; } });
       cash -= cost; spent += cost;
     }
   }

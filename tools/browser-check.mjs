@@ -319,13 +319,15 @@ try {
   check('the factory animation keeps a steady frame rate', frame.samples > 60 && frame.p95Ms < 25, `average ${frame.averageMs} ms, 95th percentile ${frame.p95Ms} ms, worst ${frame.worstMs} ms over ${frame.samples} frames`);
   const neck = sceneB.neck;
   check('the slowest station glows, and the list marks the same one', neck === 0 && await page.evaluate(() => { const tags = [...document.querySelectorAll('.screen.factory *')].filter((e) => e.children.length === 0 && e.textContent.trim() === 'Slowest'); return tags.length === 1 && /Body shop/.test(tags[0].closest('button, .fx-row, .fx-station-box, li, div').parentElement.textContent); }), `scene marks station ${neck}`);
-  await page.evaluate(() => { BNM.pause(true); BNM.skipWeeks(1); });
-  const builtBefore = await page.evaluate(() => BNM.state().factory.lines[0].last.built);
+  // Output is measured in a week when no delivery was late, so a missing part does not hide the change.
+  const cleanWeek = () => page.evaluate(() => { let l; for (let i = 0; i < 6; i += 1) { BNM.skipWeeks(1); l = BNM.state().factory.lines[0].last; if (l.limit !== 'parts') break; } return l.built; });
+  await page.evaluate(() => BNM.pause(true));
+  const builtBefore = await cleanWeek();
   await page.evaluate((i) => BNM.factory().openStation(i), neck);
   await page.click('.fx-upgrade');
   await page.click('.fx-hire');
-  await page.evaluate(() => { BNM.closeDialogs(); BNM.skipWeeks(1); });
-  const builtAfter = await page.evaluate(() => BNM.state().factory.lines[0].last.built);
+  await page.evaluate(() => BNM.closeDialogs());
+  const builtAfter = await cleanWeek();
   check('fixing the slowest station raises the next week\'s output', builtAfter > builtBefore, `${builtBefore} -> ${builtAfter} cars a week`);
   check('the weekly factory report has a suggestion', await page.evaluate(() => { BNM.closeDialogs(); BNM.factoryTab('report'); return !!BNM.state().factory.report && [...document.querySelectorAll('.fx-tip-text')].some((e) => e.textContent.trim().length > 15); }));
   await page.evaluate(() => { BNM.goto('hub'); BNM.saveNow(); });
@@ -379,6 +381,20 @@ try {
   await page.evaluate(() => BNM.saveNow());
   await page.reload(); await ready(page);
   check('a launch the player has not seen yet comes back after a reload', await page.waitForSelector('.reveal-go', { timeout: 3000 }).then(() => true).catch(() => false));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+
+  // ---- Suppliers ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(97); BNM.pause(true); BNM.goto('parts'); });
+  check('at Level 1 the Parts screen lists the shop and the suppliers to come', await page.evaluate(() => document.querySelectorAll('.sup-card').length === 12 && document.querySelectorAll('.sup-card.is-locked').length === 11 && !document.querySelector('.sup-sign')));
+  await page.evaluate(() => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.goto('hub'); BNM.goto('parts'); });
+  await page.click('.sup-sign-quillmore');
+  await page.click('.sup-sign-48');
+  check('a contract is signed by clicking, and the card shows it', await page.evaluate(() => { const c = BNM.state().suppliers.quillmore; return c && c.contract && c.contract.weeks === 48 && /48 weeks left/.test(document.querySelector('.sup-card[data-supplier="quillmore"]').textContent); }));
+  const cashBeforeCancel = await page.evaluate(() => BNM.state().cash);
+  await page.click('.sup-card[data-supplier="quillmore"] .sup-cancel');
+  await page.click('.sup-cancel-yes');
+  check('cancelling a contract charges the fee', await page.evaluate((c) => BNM.state().suppliers.quillmore.contract === null && BNM.state().cash === c - 48 * 500 * 0.5, cashBeforeCancel));
+  check('an exclusive part is locked in the Car Designer until three stars', await page.evaluate(() => { BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[4].click(); return [...document.querySelectorAll('.part-card.is-locked')].some((b) => /Exclusive/.test(b.textContent)); }));
   await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
   // ---- Going broke ----

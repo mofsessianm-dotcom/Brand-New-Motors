@@ -1,6 +1,7 @@
 // The Car Designer: shape a body, fit parts, style it, and watch the ratings react.
 // The player works on a draft. Every change redraws the car and recalculates the ratings at once.
 import { BALANCE as B } from '../data/balance.js';
+import { partUnlocked } from '../sim/suppliers.js';
 import { STRINGS, t } from '../data/strings.js';
 import { BODIES, bodyById, shapeValues, presetShape } from '../data/bodies.js';
 import { SLOTS, partById, partsForSlot, RATINGS } from '../data/parts.js';
@@ -161,16 +162,20 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
       }
     }
     for (const p of partsForSlot(slot)) {
-      const locked = p.level > level();
+      // Exclusive parts are listed only once the brand can see them coming: at Level 2 and above.
+      if (p.exclusive && level() < p.level) continue;
+      const shut = !partUnlocked(store.get().suppliers, p);
+      const locked = p.level > level() || shut;
       const current = draft.parts[slot] === p.id;
       const line = t('designer.partLine', { cost: formatMoney(p.cost), weight: formatWeight(p.weight, units()) });
       const b = h(`button.part-card${current ? '.is-active' : ''}${locked ? '.is-locked' : ''}`, { type: 'button' },
         h('span.part-head', null, h('strong.part-name', { text: STRINGS.parts[p.id] }),
-          h('span.part-tier', { text: locked ? t('designer.locked', { level: p.level }) : current ? D.current : STRINGS.tiers[p.tier] })),
+          h('span.part-tier', { text: shut ? D.exclusiveTag : locked ? t('designer.locked', { level: p.level }) : current ? D.current : STRINGS.tiers[p.tier] })),
         h('span.part-line', { text: `${line} · ${STRINGS.suppliers[p.supplier]}` }),
         p.kw ? h('span.part-line', { text: t('designer.engineLine', { power: formatPower(p.kw, units()), torque: formatTorque(p.nm, units()) }) }) : null,
         h('span.fx-row', null, effectChips(p)));
       b.addEventListener('click', () => {
+        if (shut) { play('ui_denied'); toast(t('designer.exclusiveLocked', { part: STRINGS.parts[p.id], supplier: STRINGS.suppliers[p.supplier], stars: B.suppliers.exclusiveStars }), 'warn'); return; }
         if (locked) { lockedToast(STRINGS.parts[p.id], p.level); return; }
         play('part_fit'); d.close();
         change((dr) => { dr.parts[slot] = p.id; if (slot === 'powertrain') delete dr.ownEngine; }, { rebuild: true });

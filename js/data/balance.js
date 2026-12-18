@@ -146,7 +146,7 @@ export const BALANCE = {
     backlogMax: 40, backlogWeeks: 4, lostOrderReputation: 0.15,
     clearanceShare: 0.7,                 // stock of a model taken off sale is sold to a trader at this share of its cost
     // Parts
-    reorderWeeks: 1.5,                   // auto-reorder keeps this many weeks of parts on hand and on the way
+    reorderWeeks: 2,                     // auto-reorder keeps this many weeks of parts on hand and on the way, enough to ride out one late delivery
     creditCars: 3,                       // with an empty till, the supplier still sends parts on account for this many waiting buyers
     // Sales from stock
     // A factory sells far more cars than a garage, so each sale moves Reputation less than a hand-built one,
@@ -202,6 +202,19 @@ export const BALANCE = {
     awarenessPerBuzz: 10,            // Awareness gained with every buyer group for a full-strength buzz
     reputationPerPoint: 0.9, reputationFrom: 6, // Reputation with every buyer group for each point above or below this score
     clippingsMax: 12,
+  },
+
+  // Suppliers (Level 2): contracts, relationship stars and deliveries.
+  suppliers: {
+    unlockLevel: 2,
+    starSpend: [4000, 15000, 45000, 120000, 300000], // total spend that earns stars 1 to 5
+    starDiscount: 0.015,             // off that supplier's parts for every star
+    exclusiveStars: 3,               // stars needed for the supplier's exclusive part
+    contractWeeks: [24, 48, 96],
+    contractDiscount: [0.05, 0.08, 0.12], // for 24, 48 and 96 weeks
+    contractMinimum: 500,            // a contract expects at least this much spent a week; the shortfall is charged
+    cancelShare: 0.5,                // cancelling costs this share of the minimum for every week left
+    contractLateCut: 3,              // under contract, late deliveries are this many times rarer
   },
 
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.

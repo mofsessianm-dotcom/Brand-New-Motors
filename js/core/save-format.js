@@ -3,6 +3,7 @@ import { GAME_VERSION, validateState } from '../sim/state.js';
 import { newMeters } from '../sim/meters.js';
 import { newFactory } from '../sim/factory.js';
 import { newMoney } from '../sim/money.js';
+import { newSuppliers } from '../sim/suppliers.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -54,6 +55,8 @@ export const GAME_MIGRATIONS = {
   // Version 8 adds the overdraft, rescue deals and investors.
   7: (d) => ({ ...d, money: newMoney() }),
   // (Version 8 saves made before lastStart and explain existed are filled in by readGame below.)
+  // Version 9 adds suppliers: spend and contracts.
+  8: (d) => ({ ...d, suppliers: newSuppliers() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

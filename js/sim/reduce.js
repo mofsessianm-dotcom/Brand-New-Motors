@@ -17,6 +17,7 @@ import { emptyYear } from './state.js';
 import { cleanEngine, toolingFor } from './engine.js';
 import { trackOpen, buildPrototype, runTests, trackWeek, fixFault, scrapPrototype, launchPrototype } from './track.js';
 import { overdraftWeek, takeRescue, buyBackShare, takeGrant } from './money.js';
+import { signContract, cancelContract } from './suppliers.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 
 export function addNews(state, kind, key, params = {}) {
@@ -221,6 +222,15 @@ export function reduce(state, action) {
       s = tickWeek(state);
       break;
     // ---------- Going broke ----------
+    // ---------- Suppliers ----------
+    case 'signContract':
+      s = signContract(state, action.supplier, Number(action.weeks), addNews);
+      if (s === state) return state;
+      break;
+    case 'cancelContract':
+      s = cancelContract(state, action.supplier, addNews);
+      if (s === state) return state;
+      break;
     case 'takeRescue':
       s = takeRescue(state, action.id, addNews);
       if (s === state) return state;

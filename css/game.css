@@ -1177,3 +1177,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .grant-offer .list-head { padding: 0; }
 .grant-offer .btn { max-width: 100%; }
 [data-compact="1"][data-text="large"] .topbar.has-home .tb-badge { display: none; }
+
+/* ---------- Suppliers ---------- */
+.suppliers { grid-template-rows: auto minmax(0, 1fr); }
+.sup-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 0.5rem; align-content: start; padding-right: 0.2rem; }
+.sup-intro { grid-column: 1 / -1; color: var(--muted); }
+.sup-intro .btn { flex: none; }
+.sup-card { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.7rem; border: var(--line) solid var(--ink); border-radius: var(--radius); background: var(--panel); box-shadow: 0 0.2rem 0 var(--ink); }
+.sup-card.is-locked { opacity: 0.7; }
+.sup-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.3rem 0.6rem; }
+.sup-name { font: 800 1.1rem/1.2 var(--font-display); }
+.sup-stars { display: inline-flex; gap: 0.1rem; }
+.sup-star { width: 1.1rem; height: 1.1rem; color: #4a5575; }
+.sup-star.is-on { color: var(--warn); }
+.sup-text { margin: 0; }
+.sup-meta { margin: 0; color: var(--muted); }
+.sup-ex { display: flex; align-items: flex-start; gap: 0.35rem; }
+.sup-ex .icon { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.1rem; }
+.sup-ex.is-open { color: var(--good); }
+.sup-contract { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem 0.6rem; margin-top: 0.2rem; padding-top: 0.4rem; border-top: 0.12rem solid rgba(255, 255, 255, 0.1); font-weight: 700; }
+.sup-contract > span { flex: 1 1 10rem; min-width: 0; }
+.sup-contract .btn { flex: none; }
+.sup-options { display: flex; flex-direction: column; gap: 0.4rem; }

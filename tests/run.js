@@ -41,7 +41,9 @@ import { reduce, effectiveSpeed, rebrandCost, focusChange } from '../js/sim/redu
 import { goalsForLevel } from '../js/sim/goals.js';
 import { TESTS, FAULTS, faultById } from '../js/data/faults.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, investorOffer, investorCut, buyBackPrice, equipmentValue, rescueOptions, grantAmount } from '../js/sim/money.js';
-import { lineCost } from '../js/sim/factory.js';
+import { lineCost, slotCosts } from '../js/sim/factory.js';
+import { starsOf, discountOf, partUnlocked, suppliersWeek, contractOf, onTimeOf, cancelCost, deliveryOnTime } from '../js/sim/suppliers.js';
+import { partById } from '../js/data/parts.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -358,7 +360,7 @@ test('the parts catalogue covers every slot at three tiers', () => {
   }
   for (const p of PARTS) {
     assert.equal(typeof STRINGS.parts[p.id], 'string', p.id);
-    assert.ok(p.cost >= 0 && p.weight >= 0 && [1, 2].includes(p.level), p.id);
+    assert.ok(p.cost >= 0 && p.weight >= 0 && p.level >= 1 && p.level <= 5, p.id);
     assert.ok(SUPPLIERS.some((s) => s.id === p.supplier), `${p.id} supplier`);
     for (const r of Object.keys(p.fx)) assert.ok(RATINGS.includes(r), `${p.id} fx ${r}`);
   }
@@ -1180,6 +1182,86 @@ test('track: a save from before the Test Track still loads, and a prototype surv
   assert.equal(scrapped.models.length, 0);
 });
 
+// ---------- Suppliers ----------
+test('suppliers: twelve, every part made by an open supplier, and every slot has a specialist', () => {
+  assert.equal(SUPPLIERS.length, 12);
+  for (const p of PARTS) {
+    const sup = SUPPLIERS.find((x) => x.id === p.supplier);
+    assert.ok(sup && sup.level <= p.level && sup.slots.includes(p.slot), `${p.id} from ${p.supplier}`);
+  }
+  for (const sup of SUPPLIERS) {
+    assert.ok(sup.onTime > 0.9 && sup.onTime <= 1, sup.id);
+    assert.ok(STRINGS.suppliers[sup.id] && STRINGS.supplierDesk.speciality[sup.id], sup.id);
+    for (const word of REAL_MAKERS) assert.ok(!STRINGS.suppliers[sup.id].toLowerCase().includes(word.toLowerCase()), `${sup.id} sounds like ${word}`);
+  }
+  for (const slot of SLOTS) assert.ok(SUPPLIERS.some((x) => x.level === 2 && x.slots.includes(slot)) || slot === 'powertrain', slot);
+  for (const p of PARTS.filter((x) => x.exclusive)) assert.ok(p.level === 2, p.id);
+});
+
+test('suppliers: spending earns stars and discounts; three stars unlock the exclusive part', () => {
+  const ex = PARTS.find((p) => p.supplier === 'quillmore' && p.exclusive);
+  let sup = {};
+  assert.equal(starsOf(sup, 'quillmore'), 0);
+  assert.ok(!partUnlocked(sup, ex));
+  const week = (s, spend) => suppliersWeek({ suppliers: s, week: 10 }, spend);
+  let r = week(sup, { quillmore: B.suppliers.starSpend[2] });
+  sup = r.suppliers;
+  assert.equal(starsOf(sup, 'quillmore'), 3);
+  assert.ok(partUnlocked(sup, ex));
+  assert.ok(r.news.some((n) => n[1] === 'supplier_exclusive'));
+  assert.equal(discountOf(sup, 'quillmore'), 3 * B.suppliers.starDiscount);
+  assert.equal(discountOf(sup, null), 0, 'in-house parts have no supplier');
+  // Discounts lower what the brand pays for a car, never the catalogue figure.
+  const d = cleanDesign({ ...newDesign('hatchback'), parts: { ...newDesign('hatchback').parts, suspension: 'su_sport' } });
+  const plain = slotCosts(d, 2).reduce((a, b) => a + b, 0);
+  const cheap = slotCosts(d, 2, sup).reduce((a, b) => a + b, 0);
+  assert.equal(plain, carStats(d, 2).numbers.cost);
+  assert.equal(cheap, plain - Math.round(partById('su_sport').cost * discountOf(sup, 'quillmore')));
+});
+
+test('suppliers: a contract gives a discount and fewer late deliveries, charges shortfalls, ends, and costs a fee to cancel', () => {
+  let s = factoryGame();
+  assert.equal(reduce(reduce(createNewGame(1), { type: 'signContract', supplier: 'quillmore', weeks: 24 }), { type: 'tick' }).suppliers.quillmore, undefined, 'no contracts at Level 1');
+  s = reduce(s, { type: 'signContract', supplier: 'sparrowline', weeks: 48 });
+  assert.equal(contractOf(s.suppliers, 'sparrowline').ends, s.week + 48);
+  assert.equal(reduce(s, { type: 'signContract', supplier: 'sparrowline', weeks: 24 }), s, 'one contract per supplier');
+  assert.equal(discountOf(s.suppliers, 'sparrowline'), B.suppliers.contractDiscount[1]);
+  const base = SUPPLIERS.find((x) => x.id === 'sparrowline').onTime;
+  assert.ok(onTimeOf(s.suppliers, 'sparrowline') > base);
+  assert.equal(onTimeOf(s.suppliers, null), 1);
+  // Nothing bought from them this week: the minimum is charged.
+  const r = suppliersWeek(s, {});
+  assert.equal(r.shortfall, B.suppliers.contractMinimum);
+  assert.equal(suppliersWeek(s, { sparrowline: B.suppliers.contractMinimum + 1 }).shortfall, 0);
+  // Cancelling costs half the minimum for every week left.
+  const fee = cancelCost(s, 'sparrowline');
+  assert.equal(fee, 48 * B.suppliers.contractMinimum * B.suppliers.cancelShare);
+  const c = reduce(s, { type: 'cancelContract', supplier: 'sparrowline' });
+  assert.equal(c.cash, s.cash - fee);
+  assert.equal(contractOf(c.suppliers, 'sparrowline'), null);
+  // It ends on its own.
+  const end = suppliersWeek({ ...s, week: s.week + 48 }, {});
+  assert.equal(end.suppliers.sparrowline.contract, null);
+  assert.ok(end.news.some((n) => n[1] === 'contract_ended'));
+  assert.deepEqual(validateState(s), []);
+});
+
+test('suppliers: late deliveries are decided by the seed, and stars build up as a factory runs', () => {
+  let late = 0;
+  for (let w = 0; w < 4000; w += 1) if (!deliveryOnTime(7, w, 1, 3, 0.9)) late += 1;
+  assert.ok(late > 300 && late < 500, `${late} late of 4000`);
+  assert.equal(deliveryOnTime(7, 12, 1, 3, 0.9), deliveryOnTime(7, 12, 1, 3, 0.9));
+  assert.ok(deliveryOnTime(7, 12, 1, 3, 1));
+  const s = tickN(factoryGame(), 60);
+  assert.ok(Object.values(s.suppliers).some((r) => r.spend > 0), 'the factory paid its suppliers');
+  assert.ok(starsOf(s.suppliers, 'brindlewick') >= 1);
+  assert.deepEqual(validateState(s), []);
+  const old = playLevel1('sensible', 3).state;
+  const { suppliers, ...rest } = old;
+  void suppliers;
+  assert.deepEqual(readGame(wrap(8, rest)).suppliers, {});
+});
+
 // ---------- Going broke ----------
 function brokeGame(debt = 4000) {
   let s = factoryGame();
@@ -1344,13 +1426,14 @@ test('money: a save from before the overdraft still loads, and every new line of
   for (const id of ['investor', 'sell', 'snapshot', 'garage']) assert.ok(STRINGS.rescue.options[id].name && STRINGS.rescue.options[id].text && STRINGS.rescue.done[id]);
 });
 
-test('factory bot: Level 3 is reached through all four Level 2 goals, review included, without going broke', () => {
+test('factory bot: Level 3 is reached through all four Level 2 goals, review included, without needing a rescue', () => {
   const runs = [1, 2, 3, 4].map((seed) => playLevel2(seed));
   const weeks = runs.map((r) => r.goalsMetWeek);
   const average = weeks.reduce((a, b) => a + b, 0) / weeks.length;
   assert.ok(runs.every((r) => r.goalsMetWeek !== null && r.reached), `goals met: ${weeks}`);
   assert.ok(average >= 280 && average <= 420, `average week ${average}`);
-  assert.ok(runs.every((r) => r.lowest >= 0), `lowest cash ${runs.map((r) => r.lowest)}`);
+  // Bills are paid in full, so a big parts order can dip below zero for a week; the bot must never need a rescue.
+  assert.ok(runs.every((r) => r.state.money.rescues === 0 && r.lowest > -15000), `lowest cash ${runs.map((r) => r.lowest)}, rescues ${runs.map((r) => r.state.money.rescues)}`);
   for (const r of runs) {
     assert.deepEqual(validateState(r.state), []);
     assert.ok(r.review && r.review.score >= B.goalReviewScore2 && r.state.stats.bestReview === r.review.score, 'the review goal came from a real review');
