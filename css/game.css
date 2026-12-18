@@ -1222,3 +1222,22 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .rs-next .icon { flex: none; width: 1.2rem; height: 1.2rem; color: var(--good); }
 .rs-lock { align-self: flex-start; white-space: normal; border-radius: 0.8rem; }
 .slot-row.is-fixed { opacity: 0.8; }
+
+/* ---------- Marketing: the Ad Maker ---------- */
+.mk-running { grid-column: 1 / -1; }
+.mk-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.6rem; padding: 0.35rem 0; border-top: 0.07rem solid #2b3550; width: 100%; }
+.mk-row-text { flex: 1 1 14rem; min-width: 0; color: var(--muted); }
+.mk-tag { flex: none; padding: 0.05rem 0.55rem; border-radius: 999px; border: 0.12rem solid var(--ink); background: var(--panel-hi); font-weight: 700; }
+.mk-tag.is-strength { background: var(--good); color: var(--ink); }
+.mk-tag.is-overclaim { background: var(--bad); color: var(--ink); }
+.mk-maker { display: flex; flex-direction: column; gap: 0.55rem; }
+.mk-maker > p { margin: 0; }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.4rem; }
+.mk-choice { display: flex; align-items: center; gap: 0.5rem; min-height: var(--tap); padding: 0.45rem 0.6rem; border: var(--line) solid var(--ink); border-radius: 0.7rem; background: var(--panel-lo); text-align: left; }
+.mk-choice.is-active { background: var(--panel-hi); box-shadow: inset 0 0 0 0.16rem var(--accent); }
+[data-input="mouse"] .mk-choice:hover { filter: brightness(1.12); }
+.mk-choice-main { display: flex; flex-direction: column; gap: 0.1rem; flex: 1 1 auto; min-width: 0; }
+.mk-choice-sub { color: var(--muted); }
+.mk-preview { font-weight: 700; }
+.mk-nav { justify-content: space-between; }
+.mk-nav .btn { flex: 0 1 auto; }

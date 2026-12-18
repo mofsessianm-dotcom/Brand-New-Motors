@@ -46,6 +46,7 @@ import { starsOf, discountOf, partUnlocked, suppliersWeek, contractOf, onTimeOf,
 import { partById } from '../js/data/parts.js';
 import { projectInfo, focusDiscount, statsCtx, researchBonus } from '../js/sim/research.js';
 import { BRANCHES, RESEARCH } from '../js/data/research.js';
+import { CHANNELS, adPreview, campaignCost } from '../js/sim/marketing.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -1341,6 +1342,70 @@ test('research: hybrids and electric units need the Electric branch and the bran
   const { research, ...rest } = old;
   void research;
   assert.equal(readGame(wrap(9, rest)).research.done.engines, 0);
+});
+
+// ---------- Marketing ----------
+function adGame(seed = 31) {
+  let s = reduce(reduce(createNewGame(seed), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 200000 });
+  s = reduce(s, { type: 'launchModel', design: goodCar(), price: 11000 });
+  return s;
+}
+
+test('marketing: an honest ad aimed at a group that cares beats an overclaiming one', () => {
+  const s = adGame();
+  const st = carStats(s.models[0].design, statsCtx(s));
+  const best = RATINGS.slice().sort((a, b) => st.ratings[b] - st.ratings[a])[0];
+  const worst = RATINGS.slice().sort((a, b) => st.ratings[a] - st.ratings[b])[0];
+  const liker = BUYERS.find((b) => b.likes.includes(best));
+  const honest = adPreview(s, { channel: 'radio', model: s.models[0].id, group: liker.id, message: best, tone: 'honest' });
+  const lie = adPreview(s, { channel: 'radio', model: s.models[0].id, group: liker.id, message: worst, tone: 'honest' });
+  assert.equal(honest.honesty, st.ratings[best] >= B.marketing.honestAt ? 'strength' : 'fair');
+  assert.equal(lie.honesty, 'overclaim');
+  assert.ok(honest.power > lie.power);
+  assert.ok(adPreview(s, { channel: 'tv', model: s.models[0].id, group: liker.id, message: best, tone: 'honest' }).power > honest.power, 'TV reaches further');
+  assert.ok(adPreview(s, { channel: 'radio', model: s.models[0].id, group: liker.id, message: best, tone: 'bold' }).power > honest.power, 'bold reaches further');
+});
+
+test('marketing: a campaign costs money up front, lifts Awareness for its weeks, then ends', () => {
+  let s = adGame();
+  const ad = { channel: 'radio', model: s.models[0].id, group: 'commuters', message: 'efficiency', tone: 'honest' };
+  assert.equal(reduce(s, { type: 'launchAd', ad: { ...ad, channel: 'tv' } }).marketing.campaigns.length, 0, 'TV waits for Level 3');
+  const before = s;
+  s = reduce(s, { type: 'launchAd', ad });
+  assert.equal(s.cash, before.cash - campaignCost('radio'));
+  assert.equal(s.marketing.campaigns.length, 1);
+  assert.equal(reduce(s, { type: 'launchAd', ad }), s, 'one ad per channel at a time');
+  const plain = reduce(before, { type: 'tick' });
+  const aired = reduce(s, { type: 'tick' });
+  assert.ok(aired.meters.awareness.portside.commuters > plain.meters.awareness.portside.commuters + 0.5);
+  assert.ok(aired.meters.awareness.portside.executives > plain.meters.awareness.portside.executives, 'a little spills over to everyone');
+  let t2 = s;
+  for (let i = 0; i < B.marketing.channels.radio.weeks; i += 1) t2 = reduce(t2, { type: 'tick' });
+  assert.equal(t2.marketing.campaigns.length, 0);
+  assert.ok(t2.news.some((n) => n.key === 'ad_ended'));
+  assert.deepEqual(validateState(t2), []);
+});
+
+test('marketing: overclaiming costs Reputation while it runs, and a later review remembers', () => {
+  let s = adGame(32);
+  const st = carStats(s.models[0].design, statsCtx(s));
+  const worst = RATINGS.slice().sort((a, b) => st.ratings[a] - st.ratings[b])[0];
+  const lie = reduce(s, { type: 'launchAd', ad: { channel: 'radio', model: s.models[0].id, group: 'families', message: worst, tone: 'bold' } });
+  assert.equal(lie.marketing.overclaims.length, 1);
+  const a = reduce(s, { type: 'tick' }); const b = reduce(lie, { type: 'tick' });
+  assert.ok(b.meters.reputation.families < a.meters.reputation.families);
+  // A new car weak at the same rating gets marked down in its review.
+  const proto = (state) => reduce(state, { type: 'buildPrototype', design: { ...s.models[0].design, name: 'Again' }, price: 11000 });
+  const [rA] = [proto(a)].map((x) => reduce(x, { type: 'launchPrototype' }).models.at(-1).review);
+  const [rB] = [proto(b)].map((x) => reduce(x, { type: 'launchPrototype' }).models.at(-1).review);
+  assert.deepEqual(rB.claims, [worst]);
+  assert.ok(rB.score < rA.score || rA.score === 1, `${rB.score} against ${rA.score}`);
+  assert.equal(reviewBreakdown(rB).ads, -B.marketing.reviewPenalty);
+  // Old saves load without campaigns.
+  const { marketing, ...rest } = playLevel1('sensible', 5).state;
+  void marketing;
+  assert.deepEqual(readGame(wrap(10, rest)).marketing, { campaigns: [], overclaims: [], seq: 0 });
+  for (const ch of CHANNELS) assert.ok(STRINGS.marketingScreen.channels[ch] && STRINGS.marketingScreen.channelText[ch]);
 });
 
 // ---------- Going broke ----------

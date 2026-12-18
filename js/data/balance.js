@@ -226,6 +226,25 @@ export const BALANCE = {
     hybridLevel: 3, electricLevel: 4, inhouseLevel: 3, // the unlocks also need these brand levels
   },
 
+  // Marketing (Level 2): the Ad Maker and its channels. Flyers stay a one-button buy (see flyers).
+  marketing: {
+    campaignsMax: 3,
+    channels: {
+      radio: { level: 2, perWeek: 900, weeks: 4, reach: 1.6, spill: 0.4 },
+      billboards: { level: 2, perWeek: 1300, weeks: 6, reach: 1.1, spill: 0.8 },
+      magazines: { level: 3, perWeek: 2600, weeks: 4, reach: 2.8, spill: 0.25, reputation: 0.15 },
+      tv: { level: 3, perWeek: 6500, weeks: 4, reach: 4.2, spill: 0.6 },
+      creators: { level: 4, perWeek: 4200, weeks: 6, reach: 3.6, spill: 0.3, identity: 0.15 },
+    },
+    tones: { honest: { reach: 1, spill: 1, backfire: 0.5 }, bold: { reach: 1.2, spill: 1, backfire: 1.5 }, fun: { reach: 1.1, spill: 1.3, backfire: 1 } },
+    honestAt: 60, overclaimAt: 45,   // a message rating at or above honestAt is a strength; below overclaimAt it overclaims
+    fitHonest: 1.3, fitOverclaim: 0.7,
+    likedBoost: 1.25, unlikedCut: 0.8, // the message is, or is not, one of the target group's three favourite ratings
+    overclaimReputation: 0.25,       // Reputation lost a week with the target group, times the tone's backfire
+    overclaimWeeks: 36,              // how long the press remembers an ad that overclaimed
+    reviewPenalty: 0.8,              // points off a review for a claim the car cannot back up
+  },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

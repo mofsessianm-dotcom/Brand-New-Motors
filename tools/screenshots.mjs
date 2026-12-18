@@ -87,6 +87,10 @@ const VIEWS = {
   'part-picker-exclusive': () => { BNM.setLevel(2); BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[4].click(); },
   research: () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.goto('research'); },
   'research-busy': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.state().research.project || BNM.dispatch({ type: 'startResearch', branch: 'electric' }); BNM.skipWeeks(2); BNM.goto('hub'); BNM.goto('research'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'marketing-l2': () => { BNM.factoryReady(2); BNM.goto('hub'); BNM.dispatch({ type: 'launchAd', ad: { channel: 'billboards', model: BNM.state().models[0].id, group: 'families', message: 'safety', tone: 'honest' } }); BNM.goto('marketing'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'admaker-group': () => { BNM.factoryReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.adMaker('radio'); }, 150); },
+  'admaker-message': () => { BNM.factoryReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.adMaker('radio'); document.querySelectorAll('.mk-choice')[1].click(); }, 150); },
+  'admaker-tone': () => { BNM.factoryReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.adMaker('radio'); document.querySelectorAll('.mk-choice')[1].click(); document.querySelectorAll('.mk-choice')[0].click(); }, 150); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

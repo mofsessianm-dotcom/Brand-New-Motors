@@ -217,6 +217,20 @@ Channels unlock by level: flyers at Level 1; radio and billboards at Level 2; ma
 
 An Ad Maker asks for a target group, a message (one of the 8 ratings) and a tone. Ads that match the car's real strengths work best, and ads that overclaim backfire in reviews. From Level 2 a motoring magazine scores every new car out of 10 with a generated review (see Test Track and Reviews).
 
+As built (session 8): flyers stay a one-button buy (220 for four weeks of a little Awareness with everyone in Portside). Every other channel goes through the Ad Maker, four steps with at most eight choices on screen: the car (any model on sale), the target buyer group, the message (one of the eight ratings, each marked as a real strength, fair, or an overclaim for that car) and the tone. The whole campaign is paid up front. Up to three campaigns run at once, one per channel.
+
+| Channel | Opens | Cost | Weeks | What it is good at |
+| --- | --- | --- | --- | --- |
+| Radio | Level 2 | 900 a week | 4 | Reaching one group |
+| Billboards | Level 2 | 1,300 a week | 6 | A little with everyone |
+| Magazines | Level 3 | 2,600 a week | 4 | One group, plus a little Reputation with it |
+| TV | Level 3 | 6,500 a week | 4 | A lot of Awareness |
+| Online creators | Level 4 | 4,200 a week | 6 | One group, plus Identity when the message is a real strength |
+
+Each week an ad adds Awareness with its target group and a share with every other group. It works 30% better when the message is a real strength (the car's rating is 60 or more) and 30% worse when it overclaims (below 45), 25% better when the message is one of the target group's three favourite ratings, and 20% worse when it is not. Tones: honest (plain, small backlash), bold (20% more reach, bigger backlash) and fun (10% more reach, spreads further beyond the target).
+
+Overclaiming backfires twice. While the ad runs, the target group's Reputation drops every week. And the press remembers for 36 weeks: a car launched from the Test Track in that time that is also weak at the claimed rating loses 0.8 points in its review for each such claim (at most two), and the review says so.
+
 The yearly awards night starts at Level 4.
 
 ## RESEARCH AND STAFF

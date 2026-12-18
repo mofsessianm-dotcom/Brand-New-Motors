@@ -407,6 +407,20 @@ try {
   check('a finished project shows a filled tier and frees the lab', await page.evaluate(() => BNM.state().research.done.safety === 1 && document.querySelectorAll('.rs-card[data-branch="safety"] .rs-pip.is-on').length === 1 && /empty/.test(document.querySelector('.rs-top').textContent)));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Marketing ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(99); BNM.pause(true); BNM.factoryReady(2); BNM.closeDialogs(); BNM.goto('marketing'); });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => BNM.closeDialogs());
+  check('the Marketing screen offers radio and billboards at Level 2, and locks TV', await page.evaluate(() => !!document.querySelector('.mk-make-radio') && !!document.querySelector('.mk-make-billboards') && !document.querySelector('.mk-make-tv')));
+  await page.click('.mk-make-radio');
+  await page.locator('.mk-choice').nth(1).click();   // commuters
+  check('the message step marks each rating as a strength, fair or an overclaim', await page.evaluate(() => document.querySelectorAll('.mk-choice .mk-tag').length === 8 && [...document.querySelectorAll('.mk-choice .mk-tag')].every((e) => /is-(strength|fair|overclaim)/.test(e.className))));
+  await page.locator('.mk-choice').nth(5).click();   // efficiency
+  const cashBeforeAd = await page.evaluate(() => BNM.state().cash);
+  await page.click('.mk-launch');
+  check('an ad is made in four steps and goes on air', await page.evaluate((c) => { const k = BNM.state().marketing.campaigns[0]; return k && k.channel === 'radio' && k.group === 'commuters' && k.message === 'efficiency' && BNM.state().cash === c - 3600 && /Running now/.test(document.querySelector('.mk-running').textContent) && document.querySelectorAll('.mk-row').length === 1; }, cashBeforeAd));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

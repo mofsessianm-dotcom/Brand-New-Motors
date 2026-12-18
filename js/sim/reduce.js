@@ -19,6 +19,7 @@ import { trackOpen, buildPrototype, runTests, trackWeek, fixFault, scrapPrototyp
 import { overdraftWeek, takeRescue, buyBackShare, takeGrant } from './money.js';
 import { signContract, cancelContract } from './suppliers.js';
 import { startProject, cancelProject, researchWeek } from './research.js';
+import { launchAd, marketingWeek } from './marketing.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 import { statsCtx } from './research.js';
 
@@ -51,6 +52,7 @@ function tickWeek(state) {
   s = runWeek(s, addNews);
   s = trackWeek(s, addNews);
   s = researchWeek(s, addNews);
+  s = marketingWeek(s, s.meters, addNews);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -233,6 +235,11 @@ export function reduce(state, action) {
       break;
     case 'cancelResearch':
       s = cancelProject(state, addNews);
+      if (s === state) return state;
+      break;
+    // ---------- Marketing ----------
+    case 'launchAd':
+      s = launchAd(state, action.ad, addNews);
       if (s === state) return state;
       break;
     case 'signContract':

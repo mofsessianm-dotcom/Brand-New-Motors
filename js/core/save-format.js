@@ -5,6 +5,7 @@ import { newFactory } from '../sim/factory.js';
 import { newMoney } from '../sim/money.js';
 import { newSuppliers } from '../sim/suppliers.js';
 import { newResearch } from '../sim/research.js';
+import { newMarketing } from '../sim/marketing.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -60,6 +61,8 @@ export const GAME_MIGRATIONS = {
   8: (d) => ({ ...d, suppliers: newSuppliers() }),
   // Version 10 adds research.
   9: (d) => ({ ...d, research: newResearch() }),
+  // Version 11 adds ad campaigns.
+  10: (d) => ({ ...d, marketing: newMarketing() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

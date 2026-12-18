@@ -112,9 +112,10 @@ export function openReview(state, model, onClose, { again = false } = {}) {
     h('p.review-line.is-down', null, icon('minus'), h('span', { text: V.worst[r.worst] })),
     ...r.seen.map((id) => h('p.review-line.is-down', null, icon('warning'), h('span', { text: STRINGS.track.faults[id].press }))),
     r.clean ? h('p.review-line.is-up', null, icon('check'), h('span', { text: V.clean })) : null,
+    ...(r.claims || []).map((rating) => h('p.review-line.is-down', null, icon('marketing'), h('span', { text: t('review.claim', { rating: STRINGS.ratings[rating].toLowerCase() }) }))),
     h(`p.review-line.${r.value === 'pricey' ? 'is-down' : 'is-up'}`, null, icon('cash'), h('span', { text: t(`review.value.${r.value}`, { price: formatMoney(model.price) }) })),
   ];
-  const why = [['car', parts.car, parts.car.toFixed(1)], ['value', parts.value, signed(parts.value)], ['faults', parts.faults, signed(parts.faults)], ['clean', parts.clean, signed(parts.clean)]]
+  const why = [['car', parts.car, parts.car.toFixed(1)], ['value', parts.value, signed(parts.value)], ['faults', parts.faults, signed(parts.faults)], ['clean', parts.clean, signed(parts.clean)], ['ads', parts.ads, signed(parts.ads)]]
     .filter(([id, v]) => id === 'car' || v !== 0)
     .map(([id, v, text]) => h('div.review-why-row', null, h('span', { text: V.parts[id] }), h(`strong.${id === 'car' ? '' : v > 0 ? 'is-up' : 'is-down'}`, { text })));
   const d = dialog({ title: `${V.magazine} · ${V.roadTest}`, wide: true, className: 'moment review', onClose,
