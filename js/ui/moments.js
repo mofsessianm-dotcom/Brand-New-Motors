@@ -115,7 +115,7 @@ export function openReview(state, model, onClose, { again = false } = {}) {
     ...(r.claims || []).map((rating) => h('p.review-line.is-down', null, icon('marketing'), h('span', { text: t('review.claim', { rating: STRINGS.ratings[rating].toLowerCase() }) }))),
     h(`p.review-line.${r.value === 'pricey' ? 'is-down' : 'is-up'}`, null, icon('cash'), h('span', { text: t(`review.value.${r.value}`, { price: formatMoney(model.price) }) })),
   ];
-  const why = [['car', parts.car, parts.car.toFixed(1)], ['value', parts.value, signed(parts.value)], ['faults', parts.faults, signed(parts.faults)], ['clean', parts.clean, signed(parts.clean)], ['ads', parts.ads, signed(parts.ads)]]
+  const why = [['car', parts.car, parts.car.toFixed(1)], ['value', parts.value, signed(parts.value)], ['faults', parts.faults, signed(parts.faults)], ['clean', parts.clean, signed(parts.clean)], ['ads', parts.ads, signed(parts.ads)], ['press', parts.press, signed(parts.press)]]
     .filter(([id, v]) => id === 'car' || v !== 0)
     .map(([id, v, text]) => h('div.review-why-row', null, h('span', { text: V.parts[id] }), h(`strong.${id === 'car' ? '' : v > 0 ? 'is-up' : 'is-down'}`, { text })));
   const d = dialog({ title: `${V.magazine} · ${V.roadTest}`, wide: true, className: 'moment review', onClose,

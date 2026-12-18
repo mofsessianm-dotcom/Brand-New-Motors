@@ -419,6 +419,15 @@ try {
   const cashBeforeAd = await page.evaluate(() => BNM.state().cash);
   await page.click('.mk-launch');
   check('an ad is made in four steps and goes on air', await page.evaluate((c) => { const k = BNM.state().marketing.campaigns[0]; return k && k.channel === 'radio' && k.group === 'commuters' && k.message === 'efficiency' && BNM.state().cash === c - 3600 && /Running now/.test(document.querySelector('.mk-running').textContent) && document.querySelectorAll('.mk-row').length === 1; }, cashBeforeAd));
+  await page.evaluate(() => BNM.researchTab('team'));
+  await page.click('.st-hire-engineering');
+  await page.click('.st-hire-engineering');
+  await page.click('.st-train-engineering');
+  check('engineers are hired and trained on the Team tab, and the card shows their effect', await page.evaluate(() => { const t = BNM.state().staff.teams.engineering; return t.size === 2 && t.skill === 2 && /Research \d+% faster/.test(document.querySelector('.st-team[data-team="engineering"]').textContent); }));
+  check('star hires are locked at Level 2', await page.evaluate(() => !document.querySelector('.st-sign') && /open at Level 3/.test(document.querySelector('.st-stars-head').textContent)));
+  await page.evaluate(() => { BNM.setLevel(3); BNM.addCash(60000); BNM.goto('hub'); BNM.researchTab('team'); });
+  await page.click('.st-sign-brennan');
+  check('a star is signed by clicking', await page.evaluate(() => BNM.state().staff.stars.includes('brennan') && !!document.querySelector('.st-star.is-hired')));
   await page.evaluate(() => BNM.goto('hub'));
 
   // ---- Going broke ----

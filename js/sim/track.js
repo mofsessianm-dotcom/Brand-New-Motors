@@ -9,6 +9,7 @@ import { carStats, cleanDesign, validateDesign, freeDesignName } from './car.js'
 import { checkText } from './text-filter.js';
 import { verdict } from './market.js';
 import { brokenClaims } from './marketing.js';
+import { testWeeksOff, reviewBonus } from './staff.js';
 import { next, nextInt } from './rng.js';
 import { statsCtx } from './research.js';
 
@@ -97,6 +98,9 @@ export function buildPrototype(state, designIn, price, addNews) {
   return addNews(s, 'info', 'prototype_built', { model: name });
 }
 
+// How long a test takes for this brand: the test driver takes a week off, never below one.
+export const testWeeks = (state, id) => Math.max(1, T.tests[id].weeks - testWeeksOff(state));
+
 export const testsLeft = (p) => TESTS.filter((id) => !p.done.includes(id) && !p.queue.includes(id));
 export const testsCost = (ids) => ids.reduce((n, id) => n + T.tests[id].cost, 0);
 
@@ -110,7 +114,7 @@ export function runTests(state, idsIn) {
   const queue = [...p.queue, ...ids];
   return {
     ...state, cash: state.cash - cost, weekSpend: { ...state.weekSpend, other: state.weekSpend.other + cost },
-    prototype: { ...p, queue, left: p.queue.length ? p.left : T.tests[queue[0]].weeks },
+    prototype: { ...p, queue, left: p.queue.length ? p.left : testWeeks(state, queue[0]) },
   };
 }
 
@@ -126,7 +130,7 @@ export function trackWeek(state, addNews) {
     count += 1;
     return { ...f, s: FOUND };
   });
-  const s = { ...state, prototype: { ...p, faults, done: [...p.done, test], queue, left: queue.length ? T.tests[queue[0]].weeks : 0 } };
+  const s = { ...state, prototype: { ...p, faults, done: [...p.done, test], queue, left: queue.length ? testWeeks(state, queue[0]) : 0 } };
   return addNews(s, count ? 'bad' : 'good', count ? 'test_found' : 'test_clear', { model: p.name, test, count });
 }
 
@@ -186,7 +190,7 @@ export function carScore(ratings) {
  * Returns [review, rng]. review: { score, car, week, v, best, worst, value, seen: [fault ids], clean }.
  * `faults` is the prototype's list; a fault that was not fixed may show up in the road test.
  */
-export function writeReview(design, level, price, faults, testsDone, week, rngIn, claims = []) {
+export function writeReview(design, level, price, faults, testsDone, week, rngIn, claims = [], press = 0) {
   const R = T.review;
   const st = carStats(design, level);
   let rng = rngIn; let roll; let v;
@@ -204,9 +208,11 @@ export function writeReview(design, level, price, faults, testsDone, week, rngIn
   if (clean) score += R.cleanBonus;
   // Ads that promised what the car does not have: the road tester noticed.
   score -= Math.min(2, claims.length) * B.marketing.reviewPenalty;
+  // A press officer on the staff gets the brand a slightly kinder hearing.
+  score += press;
   const ranked = [...RATINGS].sort((a, b) => st.ratings[b] - st.ratings[a]);
   [v, rng] = nextInt(rng, R.headlines);
-  return [{ score: round1(clamp(score, 1, 10)), car: round1(car), week, v, best: ranked[0], worst: ranked[ranked.length - 1], value, seen, clean, claims: claims.slice(0, 2) }, rng];
+  return [{ score: round1(clamp(score, 1, 10)), car: round1(car), week, v, best: ranked[0], worst: ranked[ranked.length - 1], value, seen, clean, claims: claims.slice(0, 2), press }, rng];
 }
 
 // The parts of a review's score, for the "why this score" list.
@@ -218,6 +224,7 @@ export function reviewBreakdown(review) {
     faults: -round1(review.seen.reduce((n, id) => n + R.faultPenalty[faultById(id).size], 0)),
     clean: review.clean ? R.cleanBonus : 0,
     ads: -round1((review.claims || []).length * B.marketing.reviewPenalty),
+    press: review.press || 0,
   };
 }
 
@@ -240,7 +247,7 @@ export const buzzWeeksLeft = (model, week) => (model.review ? Math.max(0, T.buzz
 export function launchPrototype(state, makeModel, addNews) {
   const p = state.prototype;
   if (!p) return state;
-  const [review, rng] = writeReview(p.design, statsCtx(state), p.price, p.faults, p.done.length, state.week, state.rng, state.marketing ? brokenClaims(state, p.design) : []);
+  const [review, rng] = writeReview(p.design, statsCtx(state), p.price, p.faults, p.done.length, state.week, state.rng, state.marketing ? brokenClaims(state, p.design) : [], reviewBonus(state));
   let s = makeModel(state, p.design, p.price, { hiddenFaults: hiddenShare(p), review });
   if (s === state) return state;
   const model = s.models[s.models.length - 1];
@@ -276,7 +283,8 @@ export function validateReview(r) {
     && typeof r.car === 'number' && Number.isInteger(r.week) && Number.isInteger(r.v) && r.v >= 0
     && RATINGS.includes(r.best) && RATINGS.includes(r.worst) && ['bargain', 'fair', 'pricey'].includes(r.value)
     && Array.isArray(r.seen) && r.seen.every((id) => !!faultById(id)) && typeof r.clean === 'boolean'
-    && (r.claims === undefined || (Array.isArray(r.claims) && r.claims.every((x) => RATINGS.includes(x))));
+    && (r.claims === undefined || (Array.isArray(r.claims) && r.claims.every((x) => RATINGS.includes(x))))
+    && (r.press === undefined || Number.isFinite(r.press));
 }
 
 export function validatePrototype(p) {

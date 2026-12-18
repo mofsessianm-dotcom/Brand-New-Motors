@@ -4,6 +4,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { BRANCHES, RESEARCH } from '../data/research.js';
 import { FOCUS_AREAS } from '../data/focus.js';
 import { RATINGS } from '../data/parts.js';
+import { staffRatings, staffFaultCut } from './staff.js';
 
 const R = B.research;
 
@@ -35,15 +36,22 @@ export function researchBonus(research) {
 // The stats context: the brand's level and research bonus, the same object for the same research
 // so it can be passed everywhere a level used to be. car.js reads `level` and `bonus` from it.
 const cache = new WeakMap();
+// The staff add to it too: the Design team and star hires put points on every car, and the Factory
+// team and the production chief cut faults.
 export function statsCtx(state) {
   if (!state.research) return state.level;
-  let byLevel = cache.get(state.research);
-  if (!byLevel) { byLevel = new Map(); cache.set(state.research, byLevel); }
-  let ctx = byLevel.get(state.level);
+  let byKey = cache.get(state.research);
+  if (!byKey) { byKey = new Map(); cache.set(state.research, byKey); }
+  const st = state.staff;
+  const key = st ? `${state.level}|${st.teams.design.size}.${st.teams.design.skill}|${st.teams.factory.size}.${st.teams.factory.skill}|${st.stars.join(',')}` : `${state.level}`;
+  let ctx = byKey.get(key);
   if (!ctx) {
     const bonus = researchBonus(state.research);
-    ctx = { level: state.level, bonus: { ...bonus, hybrid: bonus.hybrid && state.level >= R.hybridLevel, electric: bonus.electric && state.level >= R.electricLevel, inhouse: bonus.inhouse && state.level >= R.inhouseLevel } };
-    byLevel.set(state.level, ctx);
+    const extra = staffRatings(state);
+    const ratings = { ...bonus.ratings };
+    for (const [r, v] of Object.entries(extra)) ratings[r] = (ratings[r] || 0) + v;
+    ctx = { level: state.level, bonus: { ...bonus, ratings, faultCut: Math.min(0.85, bonus.faultCut + staffFaultCut(state)), hybrid: bonus.hybrid && state.level >= R.hybridLevel, electric: bonus.electric && state.level >= R.electricLevel, inhouse: bonus.inhouse && state.level >= R.inhouseLevel } };
+    byKey.set(key, ctx);
   }
   return ctx;
 }

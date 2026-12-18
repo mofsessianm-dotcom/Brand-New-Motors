@@ -152,7 +152,8 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 
 - Suppliers and contracts: built. `js/data/suppliers.js` (12), `js/sim/suppliers.js`, `js/ui/suppliers.js` (the Parts screen). Save version 9. Exclusive, carbon (Level 3) and performance (Level 4) parts added to `js/data/parts.js`. Deliveries can be a week late; auto-reorder now keeps two weeks of parts. Bots call `botTick`, which takes a rescue if one is due.
 - Research: built. `js/data/research.js`, `js/sim/research.js`, `js/ui/research.js`. Save version 10. Car stats now take a stats context (`statsCtx(state)`: level plus research bonus) wherever a level was passed; a plain level still works and means no research. Hybrid and electric units fit cars once researched (electric cars get the fixed `gb_single` gearbox and a range figure).
-- Marketing: built. `js/sim/marketing.js`, Ad Maker in `createMarketing` (`js/ui/loop-screens.js`). Save version 11. Overclaims feed `writeReview` through `brokenClaims`. `staffBoost` reads `state.staff.marketing.boost` once staff exists.
+- Marketing: built. `js/sim/marketing.js`, Ad Maker in `createMarketing` (`js/ui/loop-screens.js`). Save version 11. Overclaims feed `writeReview` through `brokenClaims`. `staffBoost` adds the Marketing team's boost.
+- Staff: built. `js/sim/staff.js`, `js/data/stars.js`, Team tab of the Research screen. Save version 12. Staff effects reach cars through `statsCtx` (Design team, star perks for Style, Comfort, Handling, Factory faults), research speed, ads, track test length (`testWeeks`) and reviews (`press`).
 
 ### Going broke: how it is built
 

@@ -257,6 +257,15 @@ Hybrid and electric units designed in the Engine Workshop can now be fitted to c
 
 Four teams (Engineering, Design, Factory, Marketing), each with a size and a skill level. Three star-hire slots with perks open at Level 3.
 
+As built (session 8): teams open at Level 2 and live on the Team tab of the Research screen. Each team holds up to five people (1,500 to hire each) and has a skill from 1 to 5. Wages are 450 a week per person at skill 1, plus 30% for every skill level above it, paid with the rent. Training raises the whole team's skill by one for 2,500 per person times the skill being left. Each skill level above 1 makes the team 25% more effective. Per person at skill 1:
+
+- Engineering: research moves 12% faster.
+- Design: 0.8 Style on every car (rounded).
+- Factory: 3% of line faults removed.
+- Marketing: every ad 5% stronger.
+
+Star hires open at Level 3: three seats, eight invented specialists, each with a signing fee (20,000 to 34,000), a weekly wage (1,400 to 2,000) and one perk: research 30% faster (chief engineer), +6 Style (car designer), 25% fewer line faults (production chief), ads 30% stronger (marketing director), every track test a week shorter but never under one (test driver), +0.4 on every review (press officer), +5 Comfort (comfort engineer) or +4 Handling (development driver). Letting a star go ends the perk; the fee is not refunded.
+
 ## MONEY
 
 Cash, a weekly profit and loss, a bank loan sized by brand value, and the brand value figure itself.

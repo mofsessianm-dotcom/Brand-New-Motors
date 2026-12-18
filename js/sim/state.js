@@ -16,11 +16,12 @@ import { newMoney, validateMoney } from './money.js';
 import { newSuppliers, validateSuppliers } from './suppliers.js';
 import { newResearch, validateResearch } from './research.js';
 import { newMarketing, validateMarketing } from './marketing.js';
+import { newStaff, validateStaff } from './staff.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 11;
+export const GAME_VERSION = 12;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -71,6 +72,7 @@ export function createNewGame(seedValue) {
     suppliers: newSuppliers(), // spend and contracts with each supplier
     research: newResearch(), // tiers done in each branch, and the project in the lab
     marketing: newMarketing(), // ad campaigns running, and claims the press remembers
+    staff: newStaff(),     // the four teams and the star hires
   };
 }
 
@@ -144,6 +146,7 @@ export function validateState(s) {
   if (!validateSuppliers(s.suppliers)) p.push('suppliers');
   if (!validateResearch(s.research)) p.push('research');
   if (!validateMarketing(s.marketing)) p.push('marketing');
+  if (!validateStaff(s.staff)) p.push('staff');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

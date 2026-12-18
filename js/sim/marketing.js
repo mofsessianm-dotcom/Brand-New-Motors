@@ -5,6 +5,7 @@ import { RATINGS } from '../data/parts.js';
 import { BUYERS, BUYER_GROUPS } from '../data/buyers.js';
 import { carStats } from './car.js';
 import { statsCtx } from './research.js';
+import { adBoost } from './staff.js';
 
 const M = B.marketing;
 export const CHANNELS = Object.keys(M.channels);
@@ -39,10 +40,8 @@ export function adPreview(state, { channel, model, group, message, tone }) {
   return { honesty, liked, power, rating };
 }
 
-// The Marketing team (when there is one) makes every ad work harder. Filled in by the staff phase.
-export function staffBoost(state) {
-  return state.staff && state.staff.marketing ? 1 + state.staff.marketing.boost : 1;
-}
+// The Marketing team and the marketing director make every ad work harder.
+export const staffBoost = (state) => 1 + adBoost(state);
 
 // Why an ad can or cannot run: { ok, cost, reason }
 export function adInfo(state, ad) {

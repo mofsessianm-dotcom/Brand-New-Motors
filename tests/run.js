@@ -47,7 +47,9 @@ import { partById } from '../js/data/parts.js';
 import { projectInfo, focusDiscount, statsCtx, researchBonus } from '../js/sim/research.js';
 import { BRANCHES, RESEARCH } from '../js/data/research.js';
 import { CHANNELS, adPreview, campaignCost } from '../js/sim/marketing.js';
-import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
+import { TEAMS, researchSpeed, adBoost, staffWeeklyCost, reviewBonus } from '../js/sim/staff.js';
+import { STARS } from '../js/data/stars.js';
+import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
 // A save exactly as version 1 of the game wrote it, to prove old saves still load.
@@ -1406,6 +1408,56 @@ test('marketing: overclaiming costs Reputation while it runs, and a later review
   void marketing;
   assert.deepEqual(readGame(wrap(10, rest)).marketing, { campaigns: [], overclaims: [], seq: 0 });
   for (const ch of CHANNELS) assert.ok(STRINGS.marketingScreen.channels[ch] && STRINGS.marketingScreen.channelText[ch]);
+});
+
+// ---------- Staff ----------
+test('staff: teams are hired, trained and paid, and each does its job', () => {
+  let s = reduce(reduce(createNewGame(41), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 300000 });
+  assert.equal(reduce(reduce(createNewGame(41), { type: 'debugAddCash', amount: 9000 }), { type: 'changeTeam', team: 'design', what: 'hire' }).staff.teams.design.size, 0, 'closed at Level 1');
+  const base = { research: researchSpeed(s), style: carStats(newDesign('hatchback'), statsCtx(s)).ratings.style, cut: statsCtx(s).bonus.faultCut, ads: adBoost(s) };
+  for (const team of TEAMS) for (let i = 0; i < 3; i += 1) s = reduce(s, { type: 'changeTeam', team, what: 'hire' });
+  s = reduce(s, { type: 'changeTeam', team: 'design', what: 'train' });
+  assert.equal(s.staff.teams.design.skill, 2);
+  assert.ok(researchSpeed(s) > base.research);
+  assert.ok(carStats(newDesign('hatchback'), statsCtx(s)).ratings.style > base.style);
+  assert.ok(statsCtx(s).bonus.faultCut > base.cut);
+  assert.ok(adBoost(s) > base.ads);
+  const wages = staffWeeklyCost(s);
+  assert.ok(wages > 0);
+  const quiet = { ...s, models: [], stats: { ...s.stats, carsSold: 0 } };
+  const next = reduce(quiet, { type: 'tick' });
+  assert.equal(next.cash, quiet.cash - wages, 'wages are paid every week');
+  const fired = reduce(s, { type: 'changeTeam', team: 'marketing', what: 'fire' });
+  assert.equal(fired.staff.teams.marketing.size, 2);
+  assert.deepEqual(validateState(s), []);
+  // Research goes faster with engineers.
+  let r = reduce(s, { type: 'startResearch', branch: 'design' });
+  let weeks = 0;
+  while (r.research.project && weeks < 20) { r = reduce(r, { type: 'tick' }); weeks += 1; }
+  assert.ok(weeks < B.research.weeks[0], `${weeks} weeks with engineers`);
+});
+
+test('staff: star hires open at Level 3, take three seats, and bring their perks', () => {
+  let s = reduce(reduce(createNewGame(42), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 400000 });
+  assert.equal(reduce(s, { type: 'hireStar', star: 'calloway' }), s, 'no stars at Level 2');
+  s = reduce(s, { type: 'debugSetLevel', level: 3 });
+  const speed = researchSpeed(s);
+  s = reduce(s, { type: 'hireStar', star: 'calloway' });
+  assert.ok(Math.abs(researchSpeed(s) - speed * 1.3) < 1e-9);
+  s = reduce(s, { type: 'hireStar', star: 'brennan' });
+  assert.equal(testWeeks(s, 'endurance'), B.track.tests.endurance.weeks - 1);
+  assert.equal(testWeeks(s, 'brakes'), 1, 'never under one week');
+  s = reduce(s, { type: 'hireStar', star: 'okafor' });
+  assert.equal(reviewBonus(s), 0.4);
+  assert.equal(reduce(s, { type: 'hireStar', star: 'walsh' }), s, 'three seats');
+  s = reduce(s, { type: 'letStarGo', star: 'brennan' });
+  s = reduce(s, { type: 'hireStar', star: 'marchetti' });
+  assert.ok(s.staff.stars.includes('marchetti'));
+  assert.deepEqual(validateState(s), []);
+  for (const st of STARS) { const T2 = STRINGS.stars[st.id]; assert.ok(T2 && T2.name && T2.role && T2.perk, st.id); }
+  const { staff, ...rest } = playLevel1('sensible', 6).state;
+  void staff;
+  assert.equal(readGame(wrap(11, rest)).staff.teams.design.size, 0);
 });
 
 // ---------- Going broke ----------

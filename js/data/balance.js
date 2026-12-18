@@ -245,6 +245,22 @@ export const BALANCE = {
     reviewPenalty: 0.8,              // points off a review for a claim the car cannot back up
   },
 
+  // Staff (Level 2): four teams, and three star-hire slots from Level 3.
+  staff: {
+    unlockLevel: 2, starsLevel: 3, starSlots: 3,
+    teamMax: 5, skillMax: 5,
+    hireCost: 1500,                  // per person
+    wage: 450,                       // a week per person at skill 1
+    wageSkillStep: 0.3,              // each skill level above 1 adds this share to the wage
+    trainCost: 2500,                 // per person, times the skill level being left
+    skillStep: 0.25,                 // each skill level above 1 makes a team this much more effective
+    // What one person at skill 1 does
+    engineering: 0.12,               // extra weeks of research progress a week
+    design: 0.8,                     // Style on every car
+    factory: 0.03,                   // share of line faults removed
+    marketing: 0.05,                 // share added to every ad's reach
+  },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

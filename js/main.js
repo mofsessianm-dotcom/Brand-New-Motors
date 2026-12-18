@@ -189,7 +189,8 @@ export async function loadGame(report, startedAt) {
     if (store.get().level < B.engine.unlockLevel) { toast(t('workshop.lockedNote', { level: B.engine.unlockLevel }), 'warn'); return; }
     screens.show('engines');
   } }));
-  screens.register('research', () => createResearch({ store }));
+  let research = null;
+  screens.register('research', () => { research = createResearch({ store }); return research; });
   screens.register('factory', () => {
     factory = createFactory({ store, getSettings: () => settings, onOpenModel: (id) => openPricing({ modelId: id }) });
     const leave = factory.leave;
@@ -247,6 +248,7 @@ export async function loadGame(report, startedAt) {
     getTrack: () => track,
     showRescue: () => showRescue(),
     getMarketing: () => marketing,
+    getResearch: () => research,
     showOverdraft: () => showOverdraft(),
     openPricing,
   });
@@ -293,7 +295,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.

@@ -10,6 +10,7 @@ import { buzzFactor } from './track.js';
 import { investorCut } from './money.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers } from './factory.js';
 import { suppliersWeek } from './suppliers.js';
+import { staffWeeklyCost } from './staff.js';
 import { statsCtx } from './research.js';
 
 const G = B.garage;
@@ -171,7 +172,8 @@ export function runWeek(stateIn, addNews) {
   // Rent and wages.
   // Bills are paid in full. If that takes cash below zero, the overdraft begins.
   const due = s.models.length || s.stats.carsSold ? G.rent + (s.garage.helper ? G.helperWage : 0) : 0;
-  const fixed = due;
+  // Staff wages are paid with the rent.
+  const fixed = due + staffWeeklyCost(s);
   cash -= fixed;
   week.fixed = fixed;
   week.marketing = s.weekSpend.marketing;
