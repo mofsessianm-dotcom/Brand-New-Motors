@@ -189,7 +189,7 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
-UPLOAD50
+- `brand-new-motors-0.5.0` (archive `cmxsj4tzp0osirj0h40497u1i`): adds the overdraft, rescue deals, investors, brand value and the investor grant. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
 
 ### GitHub
 
