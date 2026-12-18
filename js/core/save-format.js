@@ -53,6 +53,7 @@ export const GAME_MIGRATIONS = {
   6: (d) => ({ ...d, prototype: null, pendingReview: null, models: (d.models || []).map((m) => ({ review: null, ...m })) }),
   // Version 8 adds the overdraft, rescue deals and investors.
   7: (d) => ({ ...d, money: newMoney() }),
+  // (Version 8 saves made before lastStart and explain existed are filled in by readGame below.)
 };
 export const SETTINGS_MIGRATIONS = {};
 
@@ -82,6 +83,7 @@ export function unwrap(raw, currentVersion, migrations) {
 
 export function readGame(raw) {
   const data = unwrap(raw, GAME_VERSION, GAME_MIGRATIONS);
+  if (data && data.money && !('explain' in data.money)) data.money = { lastStart: null, explain: false, ...data.money };
   return data && validateState(data).length === 0 ? data : null;
 }
 

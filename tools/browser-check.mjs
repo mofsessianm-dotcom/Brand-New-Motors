@@ -381,6 +381,55 @@ try {
   check('a launch the player has not seen yet comes back after a reload', await page.waitForSelector('.reveal-go', { timeout: 3000 }).then(() => true).catch(() => false));
   await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
+  // ---- Going broke ----
+  await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
+  await page.waitForTimeout(300);
+  check('going below zero opens the overdraft, explains it once, and caps speed at 1x', await page.evaluate(() => { const s = BNM.state(); return s.cash < 0 && !!s.money.overdraft && [...document.querySelectorAll('.dialog-title')].filter((e) => e.textContent === 'Overdrawn').length === 1; }));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.setSpeed(4); });
+  check('speed stays at 1x while overdrawn', await page.evaluate(() => { const on = document.querySelector('.tb-speed .seg.is-active[data-speed]'); return BNM.state().speed === 4 && BNM.state().cash < 0 && on && on.dataset.speed === '1'; }));
+  await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('due'); });
+  await page.waitForTimeout(300);
+  check('when the overdraft runs out, time stops and the rescue deals open', await page.evaluate(() => { const w = BNM.state().week; BNM.skipWeeks(3); return BNM.state().week === w && BNM.state().money.rescueDue && document.querySelectorAll('.rescue-option').length === 4; }));
+  await page.click('.rescue-option[data-rescue="sell"] .rescue-go');
+  check('a deal that is not possible does nothing', await page.evaluate(() => BNM.state().money.rescueDue && document.querySelectorAll('.rescue-option').length === 4));
+  await page.evaluate(() => BNM.closeDialogs());
+  await page.evaluate(() => BNM.goto('money'));
+  await page.click('.money-rescue');
+  await page.click('.rescue-investor');
+  check('an investor clears the debt and time runs again', await page.evaluate(() => { const s = BNM.state(); const w = s.week; BNM.skipWeeks(1); return s.cash > 0 && s.money.shares === 1 && !s.money.rescueDue && BNM.state().week === w + 1; }));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.addCash(80000); BNM.goto('hub'); BNM.goto('money'); });
+  await page.click('.money-buyback');
+  check('a share is bought back from the Money screen', await page.evaluate(() => BNM.state().money.shares === 0 && !document.querySelector('.money-buyback')));
+  await page.evaluate(() => { BNM.newGame(94); BNM.pause(true); BNM.brokeReady('due'); });
+  await page.waitForTimeout(300);
+  await page.click('.rescue-garage');
+  check('back to the garage clears the debt and keeps the brand and its level', await page.evaluate(() => { const s = BNM.state(); return s.cash > 0 && s.factory.lines.length === 0 && s.level === 2 && s.money.factoryLost && document.getElementById('app').dataset.screen === 'hub' && BNM.valid().length === 0; }));
+  check('the factory can be leased again at a discount', await page.evaluate(() => { BNM.goto('factory'); return /\$15,000/.test(document.querySelector('.fx-buy-line').textContent); }));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(96); BNM.pause(true); BNM.goto('money'); });
+  const cashShown = await page.evaluate(() => document.querySelector('.money-tiles .stat-value').textContent);
+  await page.evaluate(() => BNM.brokeReady('due'));
+  await page.waitForTimeout(200);
+  check('the Money screen updates while it is open, and offers the rescue', await page.evaluate((before) => document.getElementById('app').dataset.screen === 'money' && document.querySelector('.money-tiles .stat-value').textContent !== before && !!document.querySelector('.money-rescue'), cashShown));
+  await page.evaluate(() => BNM.closeDialogs());
+  // The investor grant: a rewarded ad on the year-end report.
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(95); BNM.dispatch({ type: 'skipGuide' }); BNM.setRewarded(null); BNM.skipWeeks(48); });
+  await page.waitForTimeout(300);
+  check('the grant is hidden where rewarded ads are not supported', await page.evaluate(() => !!BNM.state().report && !document.querySelector('.grant-go')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.setRewarded('closed'); BNM.skipWeeks(48); });
+  await page.waitForTimeout(300);
+  const cashClosed = await page.evaluate(() => BNM.state().cash);
+  await page.click('.grant-go');
+  await page.waitForTimeout(400);
+  check('an ad closed early pays nothing and the offer stays', await page.evaluate((c) => BNM.state().cash === c && !BNM.state().report.grant && !!document.querySelector('.grant-go') && BNM.metrics().pauseReasons.indexOf('ad') === -1, cashClosed));
+  await page.evaluate(() => BNM.setRewarded('rewarded'));
+  const adsBeforeGrant = await page.evaluate(() => BNM.metrics().storage.adRequests);
+  await page.click('.grant-go');
+  await page.waitForTimeout(400);
+  check('a watched ad pays the grant once', await page.evaluate((c) => BNM.state().cash > c && BNM.state().report.grant > 0 && !document.querySelector('.grant-go'), cashClosed));
+  await page.click('.moment .dialog-actions .btn-primary, .moment footer .btn-primary');
+  check('no interstitial is requested straight after the rewarded ad', await page.evaluate((n) => BNM.state().report === null && BNM.metrics().storage.adRequests === n, adsBeforeGrant));
+  await page.evaluate(() => { BNM.setRewarded(null); BNM.closeDialogs(); BNM.goto('hub'); });
+
   // Slots: drop files in, rebuild the manifest, reload. No code changes.
   for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), data); }
   manifest();

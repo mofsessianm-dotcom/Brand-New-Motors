@@ -386,6 +386,7 @@ export const STRINGS = {
     points: ['You have {weeks} weeks to get back above zero.', 'Time runs at 1x until you do.', 'If you are still below zero after that, you pick a rescue deal. The brand always survives.'],
     tip: 'Quick fixes: raise a price that is too low, take a slow car off sale, lower a factory target, or stop paying for crew you do not need.',
     close: 'Understood',
+    again: 'Overdrawn again: {weeks} weeks to get back above zero.',
   },
   rescue: {
     title: 'Time for a rescue',

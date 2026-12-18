@@ -1212,6 +1212,12 @@ test('overdraft: opens below zero, caps speed at 1x, closes on recovery, and cal
   ok = reduce(reduce(s, { type: 'debugAddCash', amount: 9000 }), { type: 'tick' });
   assert.ok(!ok.money.rescueDue && ok.money.overdraft === null && ok.week === s.week + 1);
   assert.equal(reduce(reduce(createNewGame(3), { type: 'tick' }), { type: 'takeRescue', id: 'garage' }).money.rescues, 0, 'no rescue unless one is due');
+  // The full explanation comes with the first overdraft, and again only after a long gap.
+  assert.ok(s.money.explain);
+  let dip = reduce(reduce(ok, { type: 'debugAddCash', amount: -ok.cash - 100 }), { type: 'tick' });
+  assert.ok(dip.money.overdraft && !dip.money.explain, 'a quick second dip is not explained again');
+  dip = reduce(reduce({ ...ok, week: ok.week + B.money.explainGapWeeks + 1 }, { type: 'debugAddCash', amount: -ok.cash - 100 }), { type: 'tick' });
+  assert.ok(dip.money.explain, 'a year later it is');
 });
 
 test('bills are paid in full, so an empty till goes below zero instead of leaving them unpaid', () => {

@@ -6,7 +6,9 @@ import { awarenessOfGroup, overallAwareness } from '../sim/meters.js';
 import { formatMoney, formatMoneyShort } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { button, tabs, statTile, toast, progress } from './kit.js';
+import { button, tabs, statTile, toast, progress, popover } from './kit.js';
+import { play } from '../core/audio.js';
+import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -23,12 +25,12 @@ function profitChart(rows) {
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${STRINGS.money.chart}"><line x1="0" y1="50" x2="100" y2="50" stroke="#56628a" stroke-width="0.6"/>${bars}</svg>`;
 }
 
-export function createMoney({ store }) {
+export function createMoney({ store, onRescue }) {
   const M = STRINGS.money;
   const render = (mode) => {
     const s = store.get();
     const rows = mode === 'weeks'
-      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: w.parts + w.fixed + w.marketing + (w.other || 0) + (w.warranty || 0), built: w.built }))
+      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: w.parts + w.fixed + w.marketing + (w.other || 0) + (w.warranty || 0) + (w.investors || 0), built: w.built }))
       : s.ledger.months.slice(-12).map((m) => ({ label: t('money.monthLabel', { year: Math.floor(m.m / 12) + 1, month: (m.m % 12) + 1 }), income: m.income, costs: m.costs, built: m.built }));
     for (const r of rows) r.profit = r.income - r.costs;
     if (!rows.length) return h('p.hint', { text: M.empty });
@@ -40,17 +42,71 @@ export function createMoney({ store }) {
     }
     return h('div.money-pane', null, h('div.money-chart', { html: profitChart(rows) }), list);
   };
+  // The screen is drawn again whenever the week, the cash or the overdraft changes, keeping the open tab.
+  const el = h('div.screen.money');
+  let tab = 'weeks';
+  let drawn = '';
+  const keyOf = (st) => `${st.week}|${st.cash}|${JSON.stringify(st.money)}|${st.level}|${st.ledger.weeks.length}`;
+  function build() {
   const s = store.get();
+  drawn = keyOf(s);
   const last = s.ledger.weeks[s.ledger.weeks.length - 1];
   const month = s.ledger.months[s.ledger.months.length - 1];
-  const el = h('div.screen.money', null, head('money', 'money'),
-    h('div.stat-grid.money-tiles', null,
+  clear(el);
+  el.append(head('money', 'money'),
+    h('div.scroll.money-top', null, h('div.stat-grid.money-tiles', null,
       statTile({ label: M.cash, value: formatMoney(s.cash), iconName: 'cash' }),
-      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0) - (last.warranty || 0)) : formatMoney(0) }),
-      statTile({ label: M.thisMonth, value: month ? formatMoney(month.income - month.costs) : formatMoney(0) })),
-    tabs({ className: 'panel money-tabs', items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }] }),
+      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0) - (last.warranty || 0) - (last.investors || 0)) : formatMoney(0) }),
+      statTile({ label: M.thisMonth, value: month ? formatMoney(month.income - month.costs) : formatMoney(0) }),
+      valueTile(s)),
+    standing(s)),
+    tabs({ className: 'panel money-tabs', initial: tab, onChange: (id) => { tab = id; }, items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }] }),
     h('p.hint', { text: t('money.rentNote', { rent: formatMoney(B.garage.rent) }) }));
-  return { el };
+  }
+  let seen = false;
+  const stop = store.subscribe((st) => {
+    if (!el.isConnected) { if (seen) stop(); return; }
+    seen = true;
+    if (keyOf(st) !== drawn) build();
+  });
+  build();
+  return { el, leave() { stop(); return true; } };
+
+  // Brand value, with what it is made of one tap away.
+  function valueTile(st) {
+    const p = brandValueParts(st);
+    const b = h('button.stat.money-value', { type: 'button' }, icon('star'), h('span.stat-text', null, h('span.stat-label', { text: M.brandValue }), h('span.stat-value', { text: formatMoney(brandValue(st)) })));
+    b.addEventListener('click', () => {
+      play('ui_open');
+      popover(b, M.valueTitle, h('div', null,
+        h('div.review-why', null, [['level', p.level], ['meters', p.meters], ['profit', p.profit]].map(([id, v]) => h('div.review-why-row', null, h('span', { text: t(`money.valueParts.${id}`, { level: st.level }) }), h('strong', { text: formatMoney(v) })))),
+        h('p.popover-text', { text: M.valueNote })));
+    });
+    return b;
+  }
+
+  // The overdraft, the rescue waiting to be chosen, and the investors' shares.
+  function standing(st) {
+    const rows = [];
+    if (st.money.rescueDue && st.cash < 0) {
+      rows.push(h('div.money-alert.is-bad', null, icon('warning'), h('span', { text: M.rescueDue }),
+        button({ label: M.rescueOpen, variant: 'primary', className: 'money-rescue', onClick: () => onRescue() })));
+    } else if (st.money.overdraft) {
+      const weeks = overdraftWeeksLeft(st);
+      rows.push(h('div.money-alert', null, icon('warning'), h('span', { text: t('money.overdraft', { weeks: weeks === 1 ? M.weeksOne : t('money.weeksMany', { count: weeks }) }) })));
+    }
+    if (st.money.shares > 0) {
+      const price = buyBackPrice(st);
+      rows.push(h('div.money-alert', null, icon('market'), h('span', { text: t('money.investors', { share: Math.round(B.money.shareOfProfit * 100 * st.money.shares) }) }),
+        button({ label: t('money.buyBack', { cost: formatMoney(price) }), locked: st.cash < price, sound: null, className: 'money-buyback', onClick: () => {
+          if (store.get().cash < price) { play('ui_denied'); toast(t('money.cannotAfford', { cost: formatMoney(price) }), 'warn'); return; }
+          play('cash_big');
+          store.dispatch({ type: 'buyBackShare' });
+          toast(M.buyBackDone, 'good');
+        } })));
+    }
+    return rows.length ? h('div.money-standing', null, rows) : null;
+  }
 }
 
 export function createMarketing({ store }) {

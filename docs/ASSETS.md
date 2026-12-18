@@ -82,7 +82,7 @@ Folder: `assets/audio/sfx/`.
 | `event_alert.mp3` | 1 | An event card appears | Neutral attention ping | 0.4 s |
 | `event_good.mp3` | 2 | Good news, such as a track test that finds nothing | Rising three-note figure | 0.6 to 0.9 s |
 | `event_bad.mp3` | 2 | Bad news, such as a track test that finds problems | Falling two-note figure. Serious, not scary | 0.6 to 0.9 s |
-| `overdraft_warning.mp3` | 1 | Cash drops below zero | Low, firm warning tone played on a real instrument | 0.8 to 1.2 s |
+| `overdraft_warning.mp3` | 1 | The overdraft opens | Low, firm warning tone played on a real instrument | 0.8 to 1.2 s |
 | `year_end.mp3` | 1 | The year-end report opens | Short "curtain up" sting | 1.5 to 2 s |
 | `factory_loop.mp3` | 2 | Background on the factory screen | Steady production-line hum with soft clanks. Loops with no gap | 8 to 12 s loop |
 | `line_stop.mp3` | 2 | The line stops for a missing part | Machinery winding down | 1 to 1.5 s |

@@ -29,7 +29,7 @@ import { createFactory } from './ui/factory.js';
 import { createTrack } from './ui/track.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
-import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview } from './ui/moments.js';
+import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -207,7 +207,7 @@ export async function loadGame(report, startedAt) {
     track.leave = () => { const ok = leave(); track = null; return ok; };
     return track;
   });
-  screens.register('money', () => createMoney({ store }));
+  screens.register('money', () => createMoney({ store, onRescue: () => showRescue() }));
   screens.register('marketing', () => createMarketing({ store }));
   screens.register('market', () => createMarket({ store }));
   screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
@@ -249,6 +249,8 @@ export async function loadGame(report, startedAt) {
     getWorkshop: () => workshop,
     getFactory: () => factory,
     getTrack: () => track,
+    showRescue: () => showRescue(),
+    showOverdraft: () => showOverdraft(),
     openPricing,
   });
 
@@ -293,9 +295,20 @@ export async function loadGame(report, startedAt) {
     } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) audio.play('cash_in');
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
-      'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
+      'takeRescue', 'buyBackShare', 'takeGrant'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
+    // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.
+    if (action.type !== 'replace' && s.money.overdraft && !prev.money.overdraft) {
+      audio.play('overdraft_warning');
+      worthSaving = worthSaving || 'overdraft';
+      if (s.money.explain) setTimeout(showOverdraft, 70);
+      else toast(t('overdraft.again', { weeks: B.money.overdraftWeeks }), 'warn');
+    }
+    if (s.money.rescueDue && (!prev.money.rescueDue || action.type === 'replace')) { worthSaving = worthSaving || 'rescue_due'; setTimeout(showRescue, 90); }
+    // Pressing play while a rescue is waiting brings the choice back up.
+    if (s.money.rescueDue && s.cash < 0 && (action.type === 'setSpeed' || (action.type === 'setPaused' && !s.paused))) setTimeout(showRescue, 30);
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();
     if (screens.current() === 'hub') hub.render();
@@ -308,10 +321,21 @@ export async function loadGame(report, startedAt) {
     const r = store.get().report;
     if (!r || reportOpen) return;
     reportOpen = true;
+    let grantTaken = !!r.grant;
     openYearReport(store.get(), () => {
       reportOpen = false;
       store.dispatch({ type: 'closeReport' });
-      if (r.year > 1 && store.get().guide === 'done') platform.adBreak('year_end');
+      // No interstitial straight after a rewarded ad: a report whose grant was taken closes quietly.
+      if (r.year > 1 && store.get().guide === 'done' && !grantTaken) platform.adBreak('year_end');
+    }, {
+      supported: platform.isRewardedSupported(),
+      watch: async () => {
+        const earned = await platform.rewardedAd('investor_grant');
+        if (!earned) return false; // closed early or failed: nothing is paid
+        store.dispatch({ type: 'takeGrant' });
+        grantTaken = true;
+        return true;
+      },
     });
   }
 
@@ -328,6 +352,42 @@ export async function loadGame(report, startedAt) {
       if (store.get().guide === 'done') platform.adBreak('launch_review');
     };
     openReveal(s, model, { reducedMotion: settings.reducedMotion, onSkip: done, onRead: () => openReview(store.get(), model, done) });
+  }
+
+  // The overdraft explained, never more than one at a time.
+  let overdraftOpen = false;
+  function showOverdraft() {
+    if (overdraftOpen || !store.get().money.overdraft) return;
+    overdraftOpen = true;
+    openOverdraft(store.get(), () => { overdraftOpen = false; });
+  }
+
+  // The rescue deals. Time cannot move on until one is taken, but the choice can be put off.
+  let rescueOpen = false;
+  function showRescue() {
+    const s = store.get();
+    if (!s.money.rescueDue || s.cash >= 0 || rescueOpen) return;
+    rescueOpen = true;
+    openRescue(s, {
+      hasSnapshot: !!save.getSnapshot(),
+      onClose: () => { rescueOpen = false; },
+      onChoose: (id) => {
+        rescueOpen = false;
+        if (id === 'snapshot') {
+          const old = save.getSnapshot();
+          if (!old) return;
+          closeAllDialogs();
+          store.replace(old);
+          screens.show('hub');
+          save.saveGame('rescue_snapshot');
+        } else {
+          store.dispatch({ type: 'takeRescue', id });
+          if (id === 'garage') screens.show('hub');
+        }
+        audio.play('cash_big');
+        toast(STRINGS.rescue.done[id], 'good');
+      },
+    });
   }
 
   // ---- Reasons to stop time and sound ----
@@ -383,6 +443,7 @@ export async function loadGame(report, startedAt) {
   guide.render();
   if (store.get().report) setTimeout(showReport, 400);
   else if (store.get().pendingReview !== null) setTimeout(showLaunch, 400);
+  else if (store.get().money.rescueDue) setTimeout(showRescue, 400);
   report(95);
   await nextFrame();
   await nextFrame();

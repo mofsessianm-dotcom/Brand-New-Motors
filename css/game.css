@@ -834,10 +834,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .thumb.is-down { color: var(--bad); }
 .verdict-count { color: var(--muted); font-weight: 700; }
 
-.money { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.money { grid-template-rows: auto minmax(0, auto) minmax(11rem, 1fr) auto; }
+.money-top { display: flex; flex-direction: column; gap: var(--gap); min-height: 0; padding-right: 0.2rem; }
+.money-top > * { flex: none; }
+.money-tabs { min-height: 0; }
 .money-tabs { padding: 0.55rem; }
 .money-pane { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; flex: 1 1 auto; }
-.money-chart { flex: none; height: clamp(3.5rem, 14vh, 8rem); border-radius: 0.6rem; background: var(--panel-lo); border: 0.12rem solid var(--ink); padding: 0.3rem; }
+.money-chart { flex: 0 1 auto; height: clamp(3.5rem, 14vh, 8rem); min-height: 2.5rem; border-radius: 0.6rem; background: var(--panel-lo); border: 0.12rem solid var(--ink); padding: 0.3rem; }
 .money-chart svg { width: 100%; height: 100%; display: block; }
 .money-list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .money-row { display: grid; grid-template-columns: minmax(4.5rem, 1.2fr) 1fr 1fr 1fr; gap: 0.4rem; padding: 0.3rem 0.2rem; border-top: 0.07rem solid #2b3550; font-variant-numeric: tabular-nums; text-align: right; }
@@ -846,6 +849,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .money-row .is-up { color: var(--good); }
 .money-row .is-down { color: var(--bad); }
 [data-compact="1"] .money-tiles, [data-compact="1"] .money > .hint { display: none; }
+[data-compact="1"] .money { grid-template-rows: minmax(0, auto) minmax(8rem, 1fr); }
+[data-compact="1"] .money .screen-head { display: none; }
 
 .loop-screen { grid-template-rows: auto minmax(0, 1fr); }
 .loop-list { display: flex; flex-direction: column; gap: var(--gap); padding: 0 0.3rem 0.5rem 0; }
@@ -1149,3 +1154,26 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 [data-short="1"][data-narrow="0"] .hub-tiles .tile-icon { display: none; }
 [data-compact="1"] .hub-tiles { column-gap: 0.25rem; }
 [data-compact="1"] .hub-tiles .tile { padding-left: 0; padding-right: 0; }
+
+/* ---------- Going broke: the Money screen, the overdraft and the rescue ---------- */
+.money-value { text-align: left; }
+[data-input="mouse"] .money-value:hover { filter: brightness(1.12); }
+.money-standing { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.money-alert { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.6rem; padding: 0.4rem 0.6rem; min-height: var(--tap); border: var(--line) solid var(--ink); border-radius: 0.7rem; background: var(--panel-hi); font-weight: 700; }
+.money-alert > span:not(.icon) { flex: 1 1 12rem; min-width: 0; }
+.money-alert > .icon { flex: none; width: 1.3rem; height: 1.3rem; color: var(--warn); }
+.money-alert.is-bad { box-shadow: inset 0.3rem 0 0 var(--bad); }
+.money-alert .btn { flex: none; }
+.moment-star.is-warn { background: var(--bad); }
+.overdraft-points .icon { color: var(--warn); }
+.rescue-list { display: flex; flex-direction: column; gap: 0.45rem; }
+.rescue-option { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; border: var(--line) solid var(--ink); border-radius: 0.7rem; background: var(--panel-lo); }
+.rescue-option.is-off { opacity: 0.7; }
+.rescue-main { display: flex; flex-direction: column; gap: 0.15rem; flex: 1 1 auto; min-width: 0; }
+.rescue-text { color: var(--muted); }
+.rescue-option .btn { flex: none; }
+[data-narrow="1"] .rescue-option { flex-direction: column; align-items: stretch; }
+.grant-offer { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding: 0.6rem 0.7rem; border: var(--line) solid var(--ink); border-radius: 0.7rem; background: var(--panel-hi); box-shadow: inset 0.3rem 0 0 var(--good); }
+.grant-offer .list-head { padding: 0; }
+.grant-offer .btn { max-width: 100%; }
+[data-compact="1"][data-text="large"] .topbar.has-home .tb-badge { display: none; }

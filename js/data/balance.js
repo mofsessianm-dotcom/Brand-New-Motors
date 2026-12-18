@@ -207,6 +207,7 @@ export const BALANCE = {
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero
+    explainGapWeeks: 48,             // the full overdraft explanation is shown again only after this long
     // Rescue: an investor
     sharesMax: 3, shareOfProfit: 0.1, // each deal gives away this share of every profitable week
     investorCushion: 6000,           // paid on top of clearing the debt, for each brand level

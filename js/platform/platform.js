@@ -11,10 +11,13 @@ let audioEnabled = true;
 let platformPaused = false;
 let adOpen = false;
 let pendingAd = null;        // resolver of the interstitial being requested
+let pendingReward = null;    // resolver of the rewarded ad being requested
+let rewardEarned = false;    // the Bridge reported the `rewarded` state for the ad now open
+let testRewarded = null;     // test tools only: pretend rewarded ads exist and end this way
 let beforeAdHook = null;     // set by the save system: runs before any ad
 const memory = new Map();    // fallback storage when the Bridge is unavailable
 const listeners = { pause: new Set(), audio: new Set(), ad: new Set(), resize: new Set() };
-const counters = { storageReads: 0, storageWrites: 0, adRequests: 0, adsOpened: 0 };
+const counters = { storageReads: 0, storageWrites: 0, adRequests: 0, adsOpened: 0, rewardedRequests: 0, rewardsEarned: 0 };
 
 const AD_START_TIMEOUT_MS = 6000; // if an ad neither opens nor fails, stop waiting and carry on
 
@@ -35,6 +38,16 @@ function finishAd(shown) {
     const done = pendingAd;
     pendingAd = null;
     done(shown);
+  }
+}
+
+function finishReward() {
+  setAdOpen(false);
+  if (pendingReward) {
+    const done = pendingReward;
+    pendingReward = null;
+    if (rewardEarned) counters.rewardsEarned += 1;
+    done(rewardEarned);
   }
 }
 
@@ -67,6 +80,12 @@ export async function init() {
       else if (state === 'failed') finishAd(false);
     });
     if (b.advertisement.interstitialState === 'opened') setAdOpen(true);
+    // A rewarded ad pays out only if the Bridge reports `rewarded` before it closes.
+    b.advertisement.on(b.EVENT_NAME.REWARDED_STATE_CHANGED, (state) => {
+      if (state === 'opened') setAdOpen(true);
+      else if (state === 'rewarded') rewardEarned = true;
+      else if (state === 'closed' || state === 'failed') finishReward();
+    });
     b.device.on(b.EVENT_NAME.SCREEN_SIZE_CHANGED, () => emit('resize'));
     b.device.on(b.EVENT_NAME.ORIENTATION_STATE_CHANGED, () => emit('resize'));
   } catch {
@@ -170,4 +189,39 @@ export async function adBreak(placement) {
       finishAd(false);
     }
   });
+}
+
+// ---- Rewarded ads ----
+
+// Offers that need a rewarded ad are hidden when this is false.
+export function isRewardedSupported() {
+  if (testRewarded) return true;
+  if (!online) return false;
+  try { return bridge().advertisement.isRewardedSupported === true; } catch { return false; }
+}
+
+// Shows a rewarded ad the player asked for. Resolves true only if the Bridge reported the
+// `rewarded` state, which means the ad was watched to the end. Closing early or a failed ad gives false.
+export async function rewardedAd(placement) {
+  if (pendingReward || pendingAd || !isRewardedSupported()) return false;
+  counters.rewardedRequests += 1;
+  if (beforeAdHook) {
+    try { await beforeAdHook(); } catch { /* an ad must never be blocked by a failed save */ }
+  }
+  rewardEarned = false;
+  return new Promise((resolve) => {
+    pendingReward = resolve;
+    if (testRewarded) {
+      setAdOpen(true);
+      setTimeout(() => { rewardEarned = testRewarded === 'rewarded'; finishReward(); }, 150);
+      return;
+    }
+    setTimeout(() => { if (pendingReward === resolve && !adOpen) finishReward(); }, AD_START_TIMEOUT_MS);
+    try { bridge().advertisement.showRewarded(placement); } catch { finishReward(); }
+  });
+}
+
+// Test tools only: 'rewarded' or 'closed' makes rewardedAd end that way without the Bridge; null switches it off.
+export function setTestRewarded(mode) {
+  testRewarded = mode === 'rewarded' || mode === 'closed' ? mode : null;
 }

@@ -76,6 +76,11 @@ const VIEWS = {
   'track-review': () => { BNM.state().models.forEach((m) => BNM.dispatch({ type: 'setOnSale', id: m.id, onSale: false })); BNM.trackReady('found'); BNM.dispatch({ type: 'launchPrototype' }); setTimeout(() => { document.querySelector('.reveal-go').click(); document.querySelector('.reveal-go').click(); }, 150); },
   'track-press': () => { BNM.state().models.some((m) => m.review) || (BNM.state().models.forEach((m) => BNM.dispatch({ type: 'setOnSale', id: m.id, onSale: false })), BNM.trackReady('fixed'), BNM.dispatch({ type: 'launchPrototype' }), BNM.dispatch({ type: 'closeReview' })); BNM.closeDialogs(); BNM.trackTab('press'); },
   'pricing-proto': () => { BNM.setLevel(2); BNM.addCash(30000); BNM.designerTab('body'); document.querySelector('.dz-sell').click(); },
+  overdraft: () => { BNM.brokeReady('overdraft'); setTimeout(() => { BNM.closeDialogs(); BNM.showOverdraftForShot(); }, 150); },
+  rescue: () => { BNM.brokeReady('due'); setTimeout(() => { BNM.closeDialogs(); BNM.showRescue(); }, 150); },
+  'money-broke': () => { BNM.brokeReady('due'); setTimeout(() => { BNM.closeDialogs(); BNM.goto('money'); }, 150); },
+  'money-investor': () => { BNM.brokeReady('investor'); setTimeout(() => { BNM.closeDialogs(); BNM.goto('money'); }, 150); },
+  grant: () => { BNM.dispatch({ type: 'skipGuide' }); BNM.setRewarded('rewarded'); BNM.goto('hub'); BNM.skipWeeks(48 - (BNM.state().week % 48)); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
@@ -173,7 +178,7 @@ for (const [label, width, height, device] of MATRIX) {
   for (const view of wanted) {
     await page.evaluate(`(${VIEWS[view]})()`);
     await page.evaluate(() => BNM.clearToasts());
-    await page.waitForTimeout(view.startsWith('factory') || view.startsWith('track') ? 450 : 250);
+    await page.waitForTimeout(/^(factory|track|overdraft|rescue|money-)/.test(view) ? 450 : 250);
     const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
     await page.screenshot({ path: join(outDir, file) });
     const problems = [...await page.evaluate(audit), ...errors.splice(0)];

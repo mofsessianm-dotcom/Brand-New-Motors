@@ -113,13 +113,13 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 6 (the Test Track and review system, Prompt 6 of the owner's working document).
+Last updated: end of session 7. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant, chosen by the owner from the design document because the text of Prompt 8 was not available.
 
 ### Phases
 
 | Phase | State |
 | --- | --- |
-| Project setup, Playgama rules, design revisions 1 to 4 | Built |
+| Project setup, Playgama rules, design revisions 1 to 5 | Built |
 | Foundation (platform, layout, saving, audio, kit, settings, debug tools) | Built |
 | Brand Studio and `renderLogo` | Built |
 | Car Designer, `renderCar`, parts catalogue, car stats model | Built |
@@ -127,7 +127,7 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 | Engine Workshop | Built. Hybrid and electric units can be designed but not fitted to cars. The tech level is fixed at 1. |
 | Factory (Level 2) | Built, with the gaps listed below. |
 | Test Track, prototypes, hidden faults, launch reveal, reviews, press cuttings | Built, with the gaps listed below. |
-| Overdraft and rescue deals, rewarded ad | Not built |
+| Overdraft and rescue deals, investors, brand value, rewarded investor grant | Built, with the gaps listed below. The bank loan is not built. |
 | Suppliers with contracts and delivery, research, staff, rivals, regions after Portside, marketing beyond flyers, Levels 3 to 5 features | Not built |
 
 ### Test Track: how it is built
@@ -148,21 +148,39 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 - Not built: ads that overclaim hurting a review (no Ad Maker yet), the `reviewer` and `dummy` portraits, recalls. `bestEcoReview` (Level 4 goal) is never set, because hybrids and electrics cannot be fitted yet.
 - The older browser check "the top bar and the garage sign show the saved logo" depended on a random logo and failed about one run in several. It now looks for the brand name anywhere on the sign.
 
+### Going broke: how it is built
+
+- Rules: `js/sim/money.js` (pure). Numbers: `money` in `js/data/balance.js`. Dialogs: `openOverdraft`, `openRescue` and the grant panel in `js/ui/moments.js`. Money screen: `createMoney` in `js/ui/loop-screens.js`, which now redraws itself as time passes.
+- Bills are paid in full every week, so cash can go below zero. Before this session the landlord and the factory waited when the till was empty; that is gone. A hand-built car that sells for more than its parts is still built from an overdraft.
+- State: `money` = { overdraft (start and end week, or null), rescueDue, shares (0 to 3), rescues, factoryLost, lastStart, explain }. Save version 8, with a migration from 7.
+- `overdraftWeek` runs at the end of each week: it opens the overdraft below zero, closes it at zero or above, and sets `rescueDue` when the 12 weeks run out. While `rescueDue` and cash is below zero, the reducer refuses `tick`, so time cannot move until a rescue is taken.
+- Rescue deals: `takeRescue` handles investor, sell and garage. "Go back a year" is handled in `js/main.js` from the save system's yearly snapshot, because the snapshot lives outside the game state.
+- Investors take their cut in the weekly step (`investorCut`), shown in the books as `investors`.
+- The investor grant: `platform.rewardedAd` resolves true only after the Bridge's `rewarded` state; only then does the interface dispatch `takeGrant`. `platform.isRewardedSupported` hides the offer. A report whose grant was taken closes without `adBreak`.
+- Debug hooks: `BNM.brokeReady('overdraft' | 'due' | 'investor')`, `BNM.showRescue()`, `BNM.setRewarded('rewarded' | 'closed' | null)`. The last one only fakes rewarded ads locally, for tests; it is off unless called.
+
+### Going broke: gaps and caveats
+
+- No rewarded ad has been seen for real. The grant was tested with the local stand-in above. Confirm in the Playgama QA tool that the button appears, that closing the ad early pays nothing, and that watching it pays once.
+- The rewarded placement is called `investor_grant`. The Bridge config file has no rewarded placements listed; if a platform needs one mapped, add it to `playgama-bridge-config.json`.
+- None of the bots ever goes below zero, so the overdraft and rescue numbers are tuned by hand, not by bots. A careless bot that overspends would be worth adding.
+- The rescue buttons are plain lists; the `banker` and `investor` portraits are not used yet.
+- The bank loan from the design's Money section is not built.
+
 ### Factory: gaps and caveats
 
 - Money still piles up once a line runs: in the factory bot's seed 1, cash is about 33,000 at the end of Year 1 and over a million by Year 5. The cause is that the later money sinks (research, dealerships, staff, more marketing) do not exist yet. Rebalance when those systems arrive.
-- There is no overdraft. Factory bills can take cash below zero for a player who over-hires, and a large automatic parts order can do the same for a week or two; at Level 1 the landlord still waits instead. The overdraft and rescue phase must handle negative cash.
-- With one model on sale and a fully crewed line, a factory only just breaks even. The bot stays afloat because its second car arrives. A player who hires ahead of demand will feel this before the overdraft exists.
+- With one model on sale and a fully crewed line, a factory only just breaks even. The bot stays afloat because its second car arrives. A player who hires ahead of demand will now meet the overdraft.
 - The animation was measured in headless desktop Chromium (60 frames a second, worst frame 33 ms), not on a real low-end laptop.
 - The second and third lines are checked by tests and the layout audit, but not clicked through in the browser check.
 - `factory_outside` and the five `station_` scene art slots are not used by the scene yet.
 
-### Last measured results (end of session 6)
+### Last measured results (end of session 7)
 
-- `npm test`: 54 tests, 54 pass, 0 fail. Eight are new Test Track tests (closed at Level 1 and the prototype's cost; risk follows the design; each test takes its weeks and finds only its own faults, and fixing costs money; unfixed faults reach the model and a tested car carries none; review scoring; launch buzz, Reputation and the review goal; result numbers and that every fault, test and headline has its words; old saves and a prototype surviving a save). The factory bot test now requires Level 3 through all four goals.
-- `node tools/browser-check.mjs`: 112 of 112 checks pass, 14 of them Test Track checks, clicked through from the price screen to the press cutting and across two reloads. First playable frame 133 ms, initial download 1,035,831 bytes in 78 requests.
-- `node tools/screenshots.mjs`: eleven Test Track views (empty, tests, a test running, tests done, problems, launch, launch warning, reveal, review, press, and the price screen's prototype button) at 15 sizes: 165 screenshots, 0 problems in normal text and 0 in large text. The hub was re-checked with nine doors: 0 problems in normal and large text.
-- `node tests/bot.js`: Level 1 sensible bot reaches Level 2 at week 60 on average (40 to 77); careless bot averages week 142 and never goes below 3,680 cash. Factory bot reaches Level 3 through all four Level 2 goals at week 379 on average (281 to 430), with a review of 9.3 in every run; lowest cash in any run 497.
+- `npm test`: 61 tests, 61 pass, 0 fail. Seven are new going-broke tests (the overdraft opens, caps speed, closes and runs out, and is explained only once a year; bills are paid in full; the investor deal, its cut and buying shares back; selling equipment; back to the garage and the re-lease discount; brand value and the grant; an old save loading). The old test "a careless start never goes below zero" now checks that a car nobody buys ends in an overdraft and a rescue.
+- `node tools/browser-check.mjs`: 125 of 125 checks pass, 14 of them new (overdraft, speed cap, rescue opening and stopping time, a refused deal, investor, buy-back, back to the garage, re-lease discount, the Money screen updating live, and the grant hidden, refused on an early close, paid once, with no interstitial after it). First playable frame 153 ms, initial download 1,067,313 bytes in 79 requests.
+- `node tools/screenshots.mjs`: ten views (the overdraft explanation, the rescue deals, the Money screen new, overdrawn and with an investor, the year-end report with the grant offer, the report without it, the factory setup, the Test Track and the hub) at 15 sizes: 150 screenshots, 0 problems in normal text and 0 in large text. Fixed on the way: the Money screen's chart was pushed off small screens (its top part now scrolls), and on a phone held sideways with large text the top bar's badge overlapped the level, so it is hidden there.
+- `node tests/bot.js`: unchanged from session 6. Level 2 at week 60 on average (40 to 77); careless bot averages week 142. Factory bot reaches Level 3 at week 379 on average (281 to 430); lowest cash in any run 497, so none of them ever uses the overdraft.
 
 ### Playgama uploads
 
@@ -170,7 +188,8 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 - `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed.
 - `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
-- `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
+- `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+UPLOAD50
 
 ### GitHub
 
@@ -185,5 +204,5 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.4.1 and fix anything broken first (the working document's fix-it prompts).
-2. Prompt 8 of the owner's working document, then Prompts 9 to 14 in order. The owner's working document is not in the repository: ask for the prompt text.
+1. Ask the owner what they found play-testing 0.5.0 and fix anything broken first (the working document's fix-it prompts).
+2. Ask the owner for the text of the next prompt in their working document (it is not in the repository). The prompt numbering no longer matches the build order: Prompt 8's text was never seen, and session 7 built the overdraft and rescue deals from the design document instead. If no prompt text is available, the next unbuilt phase in the table above is suppliers with contracts and delivery, then research.

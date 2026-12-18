@@ -1,6 +1,6 @@
 # DESIGN
 
-Revision 4. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements, updated in session 3 with the answers to questions S1 to S12, and in session 6 with the Test Track and reviews. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
+Revision 5. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements, updated in session 3 with the answers to questions S1 to S12, in session 6 with the Test Track and reviews, and in session 7 with the overdraft, rescue deals and investor grant. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
 
 ## GAME
 
@@ -224,16 +224,25 @@ Four teams (Engineering, Design, Factory, Marketing), each with a size and a ski
 
 Cash, a weekly profit and loss, a bank loan sized by brand value, and the brand value figure itself.
 
-Going broke: when cash drops below zero, an event pauses the game and explains a 12-week overdraft. Speed is capped at 1x while cash is negative. If cash is still below zero when the overdraft ends, the player picks a rescue deal:
+Brand value is one money figure: 4,000 for each brand level, plus 180 for each point of overall Awareness and Reputation times the brand level, plus 30 weeks of recent average profit. The Money screen shows it, and a tap shows the three parts.
 
-- An investor takes 10% of profits. This can happen up to three times, 30% in total. Shares can be bought back at any time for a price based on brand value.
-- Sell equipment.
+The investor grant is the one rewarded offer. It sits on the year-end report: 1,500 per brand level plus 2% of the year's income, at most 60,000. The button says an ad will play and how much it pays. It is hidden where rewarded ads are not supported, pays out only when the Bridge reports the ad was watched to the end, can be taken once per report, and a report whose grant was taken closes without an interstitial.
+
+Not built yet: the bank loan.
+
+Bills (rent, wages, the factory lease, warranty repairs, parts) are always paid in full, so an empty till goes below zero rather than leaving a bill unpaid. A hand-built car that sells for more than its parts cost is still built when the till is empty.
+
+Going broke: when cash drops below zero at the end of a week, an event pauses the game and explains a 12-week overdraft. The full explanation appears the first time, and again only if a year has passed since the last overdraft began; a quick dip after that gets a short warning instead. Speed is capped at 1x while cash is negative. The overdraft closes as soon as cash is back at zero or above. If cash is still below zero when the overdraft ends, time stops until the player picks a rescue deal (the choice can be put off, but the calendar will not move until one is taken or money arrives):
+
+- An investor clears the debt and adds a cushion (6,000 per brand level, or a tenth of brand value if that is more), and takes 10% of every profitable week from then on. Losing weeks pay them nothing. This can happen up to three times, 30% in total. A share can be bought back from the Money screen at any time for 1.25 times its share of brand value, at least 15,000.
+- Sell equipment: robots, machine upgrades and the second and third lines sell for half what they cost. The first line stays, with level 1 machines and one worker a station. Offered only when the sale would clear the debt.
 - Reload the last yearly snapshot, if one exists.
 - Back to the garage. This one is always available when no other rescue is. The bank takes the factory and clears the debt, and the player restarts hand-building with a small grant.
   - Kept: the brand, logo, brand level, unlocked regions, research, designs, the museum and most Reputation.
   - The factory is gone and can be leased again at a discount.
   - Dealerships are mothballed. They cost nothing while closed and reopen for half their original price.
-  - Weekly fixed costs after the reset are low enough that the player cannot slide straight back into the red.
+  - Weekly fixed costs after the reset are low enough that the player cannot slide straight back into the red: the helper leaves, so only the garage rent remains, and the grant of 3,000 covers a full year of it with no sales at all.
+  - The first production line can be set up again for half price, once.
 
 There is no game over screen.
 

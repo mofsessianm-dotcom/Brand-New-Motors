@@ -68,6 +68,26 @@ export function installDebug(game) {
       api.goto('track');
       return store.get().prototype;
     },
+    // Test tools only: make rewarded ads exist locally and end as watched ('rewarded') or closed early ('closed').
+    setRewarded: (mode) => { platform.setTestRewarded(mode); return platform.isRewardedSupported(); },
+    showRescue: () => game.showRescue(),
+    showOverdraftForShot: () => game.showOverdraft(),
+    // Jumps to a brand in trouble. stage: 'overdraft' (just overdrawn), 'due' (the overdraft has run out), 'investor' (one investor on board).
+    brokeReady(stage = 'due') {
+      api.factoryReady(6);
+      const s0 = store.get();
+      for (let i = 0; i < 3; i += 1) { const id = s0.factory.lines[0].id; api.dispatch({ type: 'changeStation', line: id, station: i, what: 'upgrade' }); }
+      // Deep enough in debt that a few sales cannot rescue it.
+      api.addCash(-store.get().cash - (stage === 'overdraft' ? 3000 : 60000));
+      for (let i = 0; i < 40; i += 1) {
+        if (stage === 'overdraft' ? store.get().money.overdraft : store.get().money.rescueDue) break;
+        api.skipWeeks(1);
+      }
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      if (stage === 'investor') { api.dispatch({ type: 'takeRescue', id: 'investor' }); api.addCash(40000); api.skipWeeks(4); closeAllDialogs(); if (store.get().report) api.dispatch({ type: 'closeReport' }); }
+      return store.get().money;
+    },
     trackTab(id) { api.goto('track'); return getTrack().debug.setTab(id); },
     factoryTab(id) { api.goto('factory'); return getFactory().debug.setTab(id); },
     workshopTab(id) { api.goto('engines'); return getWorkshop().debug.setTab(id); },
@@ -100,6 +120,7 @@ export function installDebug(game) {
       initialRequests: bootInfo.initialRequests,
       frame: frameStats(),
       storage: platform.getCounters(),
+      rewardedSupported: platform.isRewardedSupported(),
       saves: save.getSaveLog(),
       saveBytes: save.exportText().length,
       saveBudgetBytes: B.saveBudgetBytes,

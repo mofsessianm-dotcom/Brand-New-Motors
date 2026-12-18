@@ -6,7 +6,7 @@ import { SLOTS } from '../data/parts.js';
 import { brandHexes } from '../sim/state.js';
 import {
   STATIONS, lineStatus, stationCapacity, machineCapacity, bottleneck, nextLineInfo, retoolInfo, stationOptions, trainingInfo,
-  partsOrderInfo, finishedOf, backlogOf, lineOfModel, wageAt, defectRate,
+  partsOrderInfo, finishedOf, backlogOf, lineOfModel, wageAt, defectRate, lineCost,
 } from '../sim/factory.js';
 import { formatMoney, formatNumber } from '../core/format.js';
 import { play, startLoop } from '../core/audio.js';
@@ -331,7 +331,7 @@ export function createFactory({ store, getSettings, onOpenModel }) {
     h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens.factory.name }), h('p.screen-blurb', { text: STRINGS.screens.factory.blurb })));
 
   function setupPanel() {
-    const cost = F.lineCost[0];
+    const cost = lineCost(state(), 0);
     return h('section.panel.fx-setup', null,
       h('div.scroll.fx-setup-text', null,
         h('h2.panel-title', { text: K.setup.title }),
@@ -384,7 +384,7 @@ export function createFactory({ store, getSettings, onOpenModel }) {
     if (lines().length) { refreshTiles(); refreshTab(force); }
     else {
       const b = el.querySelector('.fx-buy-line');
-      if (b) b.classList.toggle('is-locked', state().cash < F.lineCost[0]);
+      if (b) b.classList.toggle('is-locked', state().cash < lineCost(state(), 0));
     }
     hum();
   }

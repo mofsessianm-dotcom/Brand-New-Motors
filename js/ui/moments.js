@@ -5,6 +5,9 @@ import { brandHexes } from '../sim/state.js';
 import { formatMoney, formatNumber, formatDate } from '../core/format.js';
 import { play } from '../core/audio.js';
 import { scoreBand, reviewBreakdown, buzzOf, buzzWeeksLeft } from '../sim/track.js';
+import { BALANCE as B } from '../data/balance.js';
+import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js';
+import { toast } from './kit.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { button, dialog, statTile, progress } from './kit.js';
@@ -32,7 +35,8 @@ export function openLevelUp(level, onClose) {
   return d;
 }
 
-export function openYearReport(state, onClose) {
+// grant: { supported, watch() -> Promise<true when the ad was watched to the end and the grant paid> }
+export function openYearReport(state, onClose, grant) {
   const R = STRINGS.report;
   const r = state.report;
   const best = r.best ? state.models.find((m) => m.id === r.best.id) : null;
@@ -47,6 +51,7 @@ export function openYearReport(state, onClose) {
       h('div.report-best', null, h('p.list-head', { text: R.best }),
         best ? h('div.report-best-row', null, h('span.report-car', { html: renderCar(best.design, { colours: brandHexes(state), logo: state.brand.logo, fit: true, ground: false }) }),
           h('strong', { text: t('report.bestLine', { name: r.best.name, count: r.best.sold }) })) : h('p.hint', { text: R.none })),
+      grantPanel(state, grant),
       goals.length ? h('div', null, h('p.list-head', { text: R.goals }), goals.map((g) => {
         const done = g.id in state.goalsDone;
         const { value, target } = goalProgress(state, g);
@@ -124,5 +129,58 @@ export function openReview(state, model, onClose, { again = false } = {}) {
       !again && weeks > 0 ? h('p.chip.review-buzz', null, icon(buzz < 0 ? 'thumb_down' : 'thumb_up'), h('span', { text: buzz > 0.01 ? t('review.buzzUp', { weeks }) : buzz < -0.01 ? t('review.buzzDown', { weeks }) : V.buzzNone })) : null),
     actions: [button({ label: again ? V.again : V.close, variant: 'primary', sound: 'ui_confirm', className: 'review-close', onClick: () => d.close() })] });
   if (!again) { play('review_drumroll'); setTimeout(() => play('review_stamp'), 1200); }
+  return d;
+}
+
+// The one rewarded offer: an investor grant on the year-end report. The button says an ad will play
+// and what it pays. It is not shown where rewarded ads are not supported, or once the grant is taken.
+function grantPanel(state, grant) {
+  const R = STRINGS.report;
+  if (!grant || !grant.supported || !state.report || state.report.grant) return null;
+  const amount = formatMoney(grantAmount(state));
+  const text = h('p', { text: t('report.grantText', { amount }) });
+  let busy = false;
+  const go = button({ label: t('report.grantButton', { amount }), iconName: 'cash', variant: 'primary', sound: 'ui_confirm', className: 'grant-go', onClick: async () => {
+    if (busy) return;
+    busy = true;
+    go.classList.add('is-locked');
+    const paid = await grant.watch();
+    if (paid) { go.remove(); text.textContent = t('report.grantDone', { amount }); play('cash_big'); } else { busy = false; go.classList.remove('is-locked'); toast(R.grantMissed, 'warn'); }
+  } });
+  return h('section.grant-offer', null, h('p.list-head', { text: R.grantTitle }), text, go);
+}
+
+// ---------- Going broke ----------
+export function openOverdraft(state, onClose) {
+  const O = STRINGS.overdraft;
+  const weeks = overdraftWeeksLeft(state) || B.money.overdraftWeeks;
+  const d = dialog({ title: O.title, className: 'moment overdraft', onClose,
+    body: h('div.moment-body', null, h('span.moment-star.is-warn', null, icon('warning')),
+      h('p.dialog-text', { text: O.text }),
+      h('ul.moment-list.overdraft-points', null, O.points.map((x) => h('li', null, icon('next'), h('span', { text: x.replace('{weeks}', weeks) })))),
+      h('p.hint', { text: O.tip })),
+    actions: [button({ label: O.close, variant: 'primary', sound: 'ui_confirm', onClick: () => d.close() })] });
+  return d;
+}
+
+// The four rescue deals. `onChoose(id)` takes one; closing without choosing leaves time stopped.
+export function openRescue(state, { hasSnapshot, onChoose, onClose }) {
+  const R = STRINGS.rescue;
+  const sharePct = Math.round(B.money.shareOfProfit * 100);
+  const cards = rescueOptions(state, hasSnapshot).map((o) => {
+    const S = R.options[o.id];
+    const amount = formatMoney(o.amount);
+    let text;
+    if (o.ok) text = t(`rescue.options.${o.id}.${o.id === 'garage' && !state.factory.lines.length ? 'textSmall' : 'text'}`, { amount, share: sharePct });
+    else if (o.id === 'sell') text = o.reason === 'short' ? t('rescue.options.sell.noShort', { amount }) : S.noNothing;
+    else text = S.no;
+    return h(`div.rescue-option${o.ok ? '' : '.is-off'}`, { data: { rescue: o.id } },
+      h('span.rescue-main', null, h('strong', { text: S.name }), h('span.rescue-text', { text })),
+      button({ label: R.choose, variant: o.ok ? 'primary' : 'secondary', locked: !o.ok, sound: o.ok ? 'ui_confirm' : 'ui_denied', className: `rescue-go rescue-${o.id}`, onClick: () => { if (!o.ok) return; chosen = true; d.close(); onChoose(o.id); } }));
+  });
+  let chosen = false;
+  const d = dialog({ title: R.title, wide: true, className: 'moment rescue', onClose: () => { if (!chosen && onClose) onClose(); },
+    body: h('div.moment-body', null, h('p.dialog-text', { text: t('rescue.text', { debt: formatMoney(Math.max(0, -state.cash)) }) }), h('div.rescue-list', null, cards)),
+    actions: [button({ label: R.later, onClick: () => d.close() })] });
   return d;
 }
