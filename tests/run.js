@@ -39,6 +39,8 @@ import { PALETTE, contrast, paletteHex } from '../js/data/palette.js';
 import { createNewGame, validateState, dateOf, GAME_VERSION } from '../js/sim/state.js';
 import { reduce, effectiveSpeed, rebrandCost, focusChange } from '../js/sim/reduce.js';
 import { goalsForLevel } from '../js/sim/goals.js';
+import { TESTS, FAULTS, faultById } from '../js/data/faults.js';
+import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
 // A save exactly as version 1 of the game wrote it, to prove old saves still load.
@@ -943,12 +945,245 @@ test('factory: every action keeps the state valid, and a long run stays valid an
   assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes, `${Buffer.byteLength(writeGame(s))} bytes`);
 });
 
-test('factory bot: the three real Level 2 goals land around week 350, without going broke', () => {
+// ---------- The Test Track ----------
+function trackGame(seed = 5, cash = 200000) {
+  let s = createNewGame(seed);
+  s = reduce(s, { type: 'debugSetLevel', level: 2 });
+  s = reduce(s, { type: 'debugAddCash', amount: cash });
+  return s;
+}
+const goodCar = () => cleanDesign({ ...newDesign('hatchback'), name: 'Wren', parts: { ...newDesign('hatchback').parts, suspension: 'su_sport', brakes: 'br_vent', tyres: 'ty_sport', gearbox: 'gb_hd', safety: 'sf_airbag', panels: 'bd_galv' } });
+// A buildable design the engineers are worried about: the first random one with a long list of expected faults.
+let weakCarCache = null;
+const weakCar = () => {
+  let rng = 11;
+  while (!weakCarCache) { let d; [d, rng] = randomDesign(rng, 2); if (riskInfo(d, 2).expected >= 3.2) weakCarCache = cleanDesign({ ...d, name: 'Lump' }); }
+  return weakCarCache;
+};
+const priceOf = (s, d) => { const st = carStats(d, s.level); return suggestPrice(s, st.ratings, st.numbers.cost, 12).best; };
+
+test('track: closed at Level 1; a prototype costs money and hides its faults', () => {
+  let one = reduce(createNewGame(5), { type: 'debugAddCash', amount: 100000 });
+  assert.equal(reduce(one, { type: 'buildPrototype', design: goodCar(), price: 9000 }), one, 'no prototypes at Level 1');
+  const s0 = trackGame();
+  const design = goodCar();
+  const cost = prototypeCost(design, 2);
+  assert.ok(cost > carStats(design, 2).numbers.cost, 'a one-off costs more than a production car');
+  const s = reduce(s0, { type: 'buildPrototype', design, price: priceOf(s0, design) });
+  assert.equal(s.cash, s0.cash - cost);
+  assert.ok(s.prototype && s.prototype.faults.every((f) => f.s === HIDDEN));
+  assert.equal(s.models.length, 0, 'nothing is on sale yet');
+  assert.equal(reduce(s, { type: 'buildPrototype', design, price: 9000 }), s, 'one prototype at a time');
+  assert.deepEqual(validateState(s), []);
+  const poor = reduce(reduce(createNewGame(5), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 100 });
+  assert.equal(reduce(poor, { type: 'buildPrototype', design, price: 9000 }), poor, 'not without the money');
+});
+
+test('track: risk follows the design, and riskier designs hide more faults', () => {
+  const solid = riskInfo(goodCar(), 2);
+  const shaky = riskInfo(weakCar(), 2);
+  assert.ok(['low', 'medium', 'high'].includes(solid.band));
+  const own = cleanDesign({ ...goodCar(), parts: { ...goodCar().parts, powertrain: 'own' }, ownEngine: cleanEngine({ ...newEngine(), tech: 1 }) });
+  assert.ok(riskInfo(own, 2).expected > riskInfo(cleanDesign({ ...own, parts: { ...own.parts, powertrain: goodCar().parts.powertrain }, ownEngine: undefined }), 2).expected - 1e-9 || riskInfo(own, 2).reasons.includes('own_engine'));
+  assert.ok(riskInfo(own, 2).reasons.includes('own_engine'));
+  const count = (design) => { let n = 0; for (let seed = 1; seed <= 60; seed += 1) { const s = trackGame(seed); n += reduce(s, { type: 'buildPrototype', design, price: priceOf(s, design) }).prototype.faults.length; } return n / 60; };
+  const a = count(goodCar()); const b = count(weakCar());
+  assert.ok(Math.abs(a - solid.expected) < 0.5, `average ${a} against expected ${solid.expected}`);
+  if (shaky.expected > solid.expected + 0.3) assert.ok(b > a, `shaky ${b} against solid ${a}`);
+  assert.ok(a <= B.track.faultsMax && b <= B.track.faultsMax);
+});
+
+test('track: each test takes its weeks and finds only its own kind of fault; fixing costs money', () => {
+  // Find a seed whose prototype hides at least three faults in at least two test areas.
+  let s = null;
+  for (let seed = 1; seed < 200 && !s; seed += 1) {
+    const g = trackGame(seed);
+    const p = reduce(g, { type: 'buildPrototype', design: weakCar(), price: priceOf(g, weakCar()) });
+    if (p.prototype.faults.length >= 3 && new Set(p.prototype.faults.map((f) => faultById(f.id).test)).size >= 2) s = p;
+  }
+  assert.ok(s, 'a prototype with several faults');
+  const hiddenBefore = hiddenShare(s.prototype);
+  assert.ok(hiddenBefore > 0);
+  const first = faultById(s.prototype.faults[0].id).test;
+  const before = s.cash;
+  s = reduce(s, { type: 'runTests', tests: [first] });
+  assert.equal(s.cash, before - B.track.tests[first].cost);
+  assert.equal(reduce(s, { type: 'runTests', tests: [first] }), s, 'a test is not booked twice');
+  for (let i = 0; i < B.track.tests[first].weeks; i += 1) {
+    assert.ok(!s.prototype.done.includes(first), 'not finished early');
+    s = reduce(s, { type: 'tick' });
+  }
+  assert.ok(s.prototype.done.includes(first));
+  for (const f of s.prototype.faults) assert.equal(f.s, faultById(f.id).test === first ? FOUND : HIDDEN, f.id);
+  assert.ok(s.news.some((n) => n.key === 'test_found' && n.params.test === first));
+  // Fixing
+  const fault = s.prototype.faults.find((f) => f.s === FOUND);
+  const cashBefore = s.cash;
+  s = reduce(s, { type: 'fixFault', fault: fault.id });
+  assert.equal(s.cash, cashBefore - fixCost(fault.id));
+  assert.equal(s.prototype.faults.find((f) => f.id === fault.id).s, FIXED);
+  assert.ok(hiddenShare(s.prototype) < hiddenBefore, 'a fixed fault no longer reaches buyers');
+  const hidden = s.prototype.faults.find((f) => f.s === HIDDEN);
+  if (hidden) assert.equal(reduce(s, { type: 'fixFault', fault: hidden.id }), s, 'a fault that has not been found cannot be fixed');
+  // The rest, booked together, run one after another.
+  const left = testsLeft(s.prototype);
+  s = reduce(s, { type: 'runTests', tests: left });
+  const weeks = left.reduce((n, id) => n + B.track.tests[id].weeks, 0);
+  for (let i = 0; i < weeks; i += 1) { if (s.report) s = reduce(s, { type: 'closeReport' }); s = reduce(s, { type: 'tick' }); assert.deepEqual(validateState(s), []); }
+  assert.equal(s.prototype.done.length, TESTS.length);
+  assert.ok(s.prototype.faults.every((f) => f.s !== HIDDEN), 'every test run, nothing left hidden');
+});
+
+test('track: launching carries unfixed faults into the model, and a tested car carries none', () => {
+  const launch = (fixAll, seed) => {
+    let s = trackGame(seed);
+    s = reduce(s, { type: 'buildPrototype', design: weakCar(), price: priceOf(s, weakCar()) });
+    if (fixAll) {
+      s = reduce(s, { type: 'runTests', tests: TESTS });
+      for (let i = 0; i < 7; i += 1) s = reduce(s, { type: 'tick' });
+      for (const f of s.prototype.faults) s = reduce(s, { type: 'fixFault', fault: f.id });
+    }
+    const share = hiddenShare(s.prototype);
+    s = reduce(s, { type: 'launchPrototype' });
+    return { s, share };
+  };
+  let seed = 1; let raw = launch(false, seed);
+  while (raw.share === 0 && seed < 50) { seed += 1; raw = launch(false, seed); }
+  const m = raw.s.models[0];
+  assert.ok(raw.share > 0 && m.hiddenFaults === raw.share, `hidden faults ${m.hiddenFaults}`);
+  assert.equal(raw.s.prototype, null);
+  assert.equal(raw.s.pendingReview, m.id);
+  assert.ok(m.review && m.review.score >= 1 && m.review.score <= 10);
+  assert.equal(raw.s.stats.bestReview, m.review.score);
+  assert.ok(raw.s.news.some((n) => n.key === 'review_out'));
+  assert.deepEqual(validateState(raw.s), []);
+  const closed = reduce(raw.s, { type: 'closeReview' });
+  assert.equal(closed.pendingReview, null);
+  const clean = launch(true, seed);
+  assert.equal(clean.s.models[0].hiddenFaults, 0);
+  assert.ok(clean.s.models[0].review.clean);
+  assert.deepEqual(clean.s.models[0].review.seen, []);
+  // Faults left in the design reach buyers as faulty cars once a line builds it.
+  let f = reduce(raw.s, { type: 'closeReview' });
+  f = reduce(f, { type: 'buyLine' });
+  f = reduce(f, { type: 'setLineModel', line: f.factory.lines[0].id, model: m.id });
+  assert.ok(defectRate(f.factory.lines[0]) + m.hiddenFaults > defectRate(f.factory.lines[0]));
+});
+
+test('review: better cars score higher, faults and a steep price cost points, careful testing earns some', () => {
+  const ratings = (v) => Object.fromEntries(RATINGS.map((r) => [r, v]));
+  let last = 0;
+  for (let v = 20; v <= 100; v += 5) { const sc = carScore(ratings(v)); assert.ok(sc >= last && sc >= 1 && sc <= 10, `${v}: ${sc}`); last = sc; }
+  assert.ok(carScore(carStats(goodCar(), 2).ratings) > carScore(carStats(newDesign('hatchback'), 2).ratings), 'better parts review better');
+  const d = goodCar();
+  const st = carStats(d, 2);
+  const fair = writeReview(d, 2, Math.round(st.numbers.cost * 1.25), [], 5, 10, 99)[0];
+  assert.equal(fair.value, 'fair');
+  assert.equal(writeReview(d, 2, Math.round(st.numbers.cost * 0.9), [], 5, 10, 99)[0].value, 'bargain');
+  const dear = writeReview(d, 2, st.numbers.cost * 3, [], 5, 10, 99)[0];
+  assert.ok(dear.value === 'pricey' && dear.score < fair.score, `${dear.score} against ${fair.score}`);
+  assert.ok(fair.clean, 'five tests and nothing open is a clean car');
+  const untested = writeReview(d, 2, Math.round(st.numbers.cost * 1.25), [], 0, 10, 99)[0];
+  assert.ok(!untested.clean && untested.score < fair.score);
+  // A serious fault left in is always noticed; a fixed one never is.
+  const serious = FAULTS.find((x) => x.size === 2).id;
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const [bad] = writeReview(d, 2, Math.round(st.numbers.cost * 1.25), [{ id: serious, s: HIDDEN }], 5, 10, seed);
+    const [mended] = writeReview(d, 2, Math.round(st.numbers.cost * 1.25), [{ id: serious, s: FIXED }], 5, 10, seed);
+    assert.deepEqual(bad.seen, [serious]);
+    assert.ok(bad.score < mended.score);
+    assert.deepEqual(mended.seen, []);
+    const parts = reviewBreakdown(bad);
+    assert.ok(Math.abs(Math.max(1, Math.min(10, parts.car + parts.value + parts.faults + parts.clean)) - bad.score) <= 0.11, 'the breakdown adds up to the score');
+  }
+  for (const band of ['great', 'good', 'fair', 'poor', 'bad']) assert.equal(STRINGS.review.headlines[band].length, B.track.review.headlines);
+  assert.deepEqual([9.5, 7, 5.2, 3, 1].map(scoreBand), ['great', 'good', 'fair', 'poor', 'bad']);
+});
+
+test('review: a good score brings buyers for twelve weeks, a bad one keeps them away, and Reputation follows', () => {
+  const model = (score, week) => ({ review: { score, week } });
+  assert.equal(buzzFactor({ review: null }, 10), 1);
+  assert.ok(buzzFactor(model(9, 10), 10) > buzzFactor(model(7, 10), 10) && buzzFactor(model(7, 10), 10) > 1);
+  assert.ok(buzzFactor(model(3, 10), 10) < 1);
+  let last = buzzFactor(model(9, 10), 10);
+  for (let w = 11; w <= 10 + B.track.buzzWeeks; w += 1) { const f = buzzFactor(model(9, 10), w); assert.ok(f <= last && f >= 1); last = f; }
+  assert.equal(buzzFactor(model(9, 10), 10 + B.track.buzzWeeks), 1);
+  // The brand's meters move with the score.
+  const launch = (design) => {
+    let s = trackGame(9);
+    s = reduce(s, { type: 'buildPrototype', design, price: priceOf(s, design) });
+    s = reduce(s, { type: 'runTests', tests: TESTS });
+    for (let i = 0; i < 7; i += 1) s = reduce(s, { type: 'tick' });
+    for (const f of s.prototype.faults) s = reduce(s, { type: 'fixFault', fault: f.id });
+    const before = s;
+    return { before, after: reduce(s, { type: 'launchPrototype' }) };
+  };
+  const good = launch(goodCar());
+  const score = good.after.models[0].review.score;
+  assert.ok(score >= B.goalReviewScore2, `a well-built, well-tested car scores ${score}`);
+  assert.ok(overallReputation(good.after) > overallReputation(good.before));
+  assert.ok(overallAwareness(good.after) > overallAwareness(good.before));
+  assert.ok('review_7' in good.after.goalsDone, 'the review goal is met by a real review');
+  const plain = launch(cleanDesign({ ...newDesign('hatchback'), name: 'Plain' }));
+  assert.ok(plain.after.models[0].review.score < score);
+  assert.ok(!('review_7' in plain.after.goalsDone), `an ordinary car scores ${plain.after.models[0].review.score}`);
+});
+
+test('track: test results read like real numbers, and every fault, test and headline has its words', () => {
+  const d = goodCar();
+  const r = Object.fromEntries(TESTS.map((id) => [id, testResult(id, d, 2)]));
+  assert.ok(r.brakes.metres >= 30 && r.brakes.metres <= 72);
+  assert.ok(r.handling.seconds >= 55 && r.handling.seconds <= 110);
+  assert.ok(r.endurance.km > 5000);
+  assert.ok(r.rough.outOf10 >= 1 && r.rough.outOf10 <= 10);
+  assert.ok(r.crash.stars >= 1 && r.crash.stars <= 5);
+  assert.ok(testResult('crash', cleanDesign({ ...d, parts: { ...d.parts, safety: 'sf_twin' } }), 2).stars >= r.crash.stars);
+  assert.equal(new Set(FAULTS.map((f) => f.id)).size, FAULTS.length);
+  for (const f of FAULTS) {
+    assert.ok(TESTS.includes(f.test) && SLOTS.includes(f.slot) && [0, 1, 2].includes(f.size), f.id);
+    for (const key of ['name', 'note', 'press']) assert.equal(typeof STRINGS.track.faults[f.id][key], 'string', `${f.id}.${key}`);
+  }
+  for (const id of TESTS) {
+    assert.ok(FAULTS.filter((f) => f.test === id).length >= 3, `${id} has faults to find`);
+    assert.ok(STRINGS.track.tests[id].name && STRINGS.track.tests[id].text && B.track.tests[id].cost > 0 && B.track.tests[id].weeks >= 1);
+  }
+  for (const r2 of RATINGS) assert.ok(STRINGS.review.best[r2] && STRINGS.review.worst[r2]);
+  for (const key of ['prototype_built', 'prototype_scrapped', 'test_found', 'test_clear', 'review_out']) assert.equal(typeof STRINGS.news[key], 'string');
+  assert.ok(SCREENS.some((sc) => sc.id === 'track' && sc.level === B.track.unlockLevel) && STRINGS.screens.track.name);
+});
+
+test('track: a save from before the Test Track still loads, and a prototype survives a save', () => {
+  const old = playLevel1('sensible', 2).state;
+  const { prototype, pendingReview, ...rest } = old;
+  void prototype; void pendingReview;
+  const v6 = wrap(6, { ...rest, models: rest.models.map(({ review, ...m }) => { void review; return m; }) });
+  const loaded = readGame(v6);
+  assert.ok(loaded, 'a version 6 save loads');
+  assert.equal(loaded.prototype, null);
+  assert.ok(loaded.models.every((m) => m.review === null));
+  let s = trackGame(3);
+  s = reduce(s, { type: 'buildPrototype', design: goodCar(), price: priceOf(s, goodCar()) });
+  s = reduce(s, { type: 'runTests', tests: ['brakes', 'crash'] });
+  s = reduce(s, { type: 'tick' });
+  assert.deepEqual(readGame(writeGame(s)), s);
+  s = reduce(s, { type: 'launchPrototype' });
+  assert.deepEqual(readGame(writeGame(s)), s);
+  const scrapped = reduce(reduce(trackGame(3), { type: 'buildPrototype', design: goodCar(), price: 9000 }), { type: 'scrapPrototype' });
+  assert.equal(scrapped.prototype, null);
+  assert.equal(scrapped.models.length, 0);
+});
+
+test('factory bot: Level 3 is reached through all four Level 2 goals, review included, without going broke', () => {
   const runs = [1, 2, 3, 4].map((seed) => playLevel2(seed));
   const weeks = runs.map((r) => r.goalsMetWeek);
   const average = weeks.reduce((a, b) => a + b, 0) / weeks.length;
   assert.ok(runs.every((r) => r.goalsMetWeek !== null && r.reached), `goals met: ${weeks}`);
   assert.ok(average >= 280 && average <= 420, `average week ${average}`);
   assert.ok(runs.every((r) => r.lowest >= 0), `lowest cash ${runs.map((r) => r.lowest)}`);
-  for (const r of runs) assert.deepEqual(validateState(r.state), []);
+  for (const r of runs) {
+    assert.deepEqual(validateState(r.state), []);
+    assert.ok(r.review && r.review.score >= B.goalReviewScore2 && r.state.stats.bestReview === r.review.score, 'the review goal came from a real review');
+    assert.equal(r.hiddenFaults, 0, 'the bot tested and fixed everything');
+    assert.ok(JSON.stringify(writeGame(r.state)).length < B.saveBudgetBytes);
+  }
 });

@@ -6,6 +6,7 @@ import { FOCUS_AREAS } from '../data/focus.js';
 import { carStats } from './car.js';
 import { verdicts } from './market.js';
 import { next } from './rng.js';
+import { buzzFactor } from './track.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost } from './factory.js';
 
 const G = B.garage;
@@ -66,8 +67,9 @@ export function runWeek(stateIn, addNews) {
     const st = carStats(m.design, s.level);
     if (!st.buildable) continue;
     const before = { ...s, meters: { ...s.meters, awareness, reputation } };
+    const buzz = buzzFactor(m, s.week); // a fresh review brings buyers in, or keeps them away, for a while
     for (const v of verdicts(before, st.ratings, m.price)) {
-      const expected = v.perMonth / B.weeksPerMonth;
+      const expected = (v.perMonth / B.weeksPerMonth) * buzz;
       let roll;
       [roll, rng] = next(rng);
       const orders = Math.floor(expected) + (roll < expected - Math.floor(expected) ? 1 : 0);

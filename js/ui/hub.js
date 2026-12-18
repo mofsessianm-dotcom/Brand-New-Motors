@@ -32,6 +32,8 @@ export function newsText(item) {
   if (typeof params.cash === 'number') params.cash = formatMoney(params.cash);
   if (params.station && STRINGS.factory.stations[params.station]) params.stationName = STRINGS.factory.stations[params.station];
   if (params.slot && STRINGS.slots[params.slot]) params.slotName = STRINGS.slots[params.slot].toLowerCase();
+  if (params.test && STRINGS.track.tests[params.test]) params.testName = STRINGS.track.tests[params.test].name;
+  if (item.key === 'review_out') params.magazine = STRINGS.review.magazine;
   return t(`news.${item.key}`, params);
 }
 

@@ -11,11 +11,12 @@ import { validateDesign } from './car.js';
 import { BUYER_GROUPS } from '../data/buyers.js';
 import { validateEngine } from './engine.js';
 import { newFactory, validateFactory } from './factory.js';
+import { validatePrototype, validateReview } from './track.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 6;
+export const GAME_VERSION = 7;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -60,6 +61,8 @@ export function createNewGame(seedValue) {
     engineSeq: 0,
     tech: B.engine.startTech,
     factory: newFactory(),
+    prototype: null,       // the car on the Test Track, if there is one
+    pendingReview: null,   // the model whose launch and review the player has not seen yet
   };
 }
 
@@ -113,7 +116,8 @@ export function validateState(s) {
   if (!Array.isArray(s.models) || !s.models.every((m) => isInt(m.id) && typeof m.name === 'string' && m.name && validateDesign(m.design).length === 0
     && isInt(m.price) && m.price > 0 && typeof m.onSale === 'boolean' && isInt(m.sold) && isNum(m.revenue) && isInt(m.launchedWeek) && isInt(m.lastBuiltWeek)
     && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every((g) => BUYER_GROUPS.includes(g))
-    && isNum(m.hiddenFaults) && m.hiddenFaults >= 0 && m.hiddenFaults <= 1)) p.push('models');
+    && isNum(m.hiddenFaults) && m.hiddenFaults >= 0 && m.hiddenFaults <= 1
+    && (m.review === null || validateReview(m.review)))) p.push('models');
   if (!isInt(s.modelSeq)) p.push('modelSeq');
   if (!s.garage || typeof s.garage.tools !== 'boolean' || typeof s.garage.helper !== 'boolean') p.push('garage');
   if (!s.flyers || !isInt(s.flyers.weeksLeft) || s.flyers.weeksLeft < 0) p.push('flyers');
@@ -127,6 +131,8 @@ export function validateState(s) {
   if (!isInt(s.engineSeq)) p.push('engineSeq');
   if (!isInt(s.tech) || s.tech < 1) p.push('tech');
   if (!Array.isArray(s.models) || !validateFactory(s.factory, s.models)) p.push('factory');
+  if (!validatePrototype(s.prototype)) p.push('prototype');
+  if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }
 

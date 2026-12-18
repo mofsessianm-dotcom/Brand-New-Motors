@@ -161,6 +161,49 @@ export const BALANCE = {
     qualityTipAt: 0.06,                  // the weekly report suggests better quality above this defect rate
   },
 
+  // The Test Track (Level 2): prototypes, hidden faults, the launch and the magazine review.
+  track: {
+    unlockLevel: 2,
+    prototypeBase: 1000, prototypeShare: 1,   // a prototype costs the base plus this share of the car's build cost
+    // The five tests: what each costs and how many weeks it takes.
+    tests: {
+      brakes: { cost: 400, weeks: 1 },
+      handling: { cost: 500, weeks: 1 },
+      endurance: { cost: 900, weeks: 2 },
+      rough: { cost: 500, weeks: 1 },
+      crash: { cost: 1400, weeks: 1 },
+    },
+    // How many faults a new design hides. Engineers can estimate this before any test.
+    faultsBase: 1.5,                 // even a careful design hides a problem or two
+    faultsReliabilityFrom: 62,       // every point of Reliability below this adds...
+    faultsPerReliability: 1 / 12,    // ...this many faults
+    faultsPerWarning: 0.7,           // each orange hint in the designer
+    faultsOwnEngine: 0.6,            // an engine nobody has built before
+    faultsMax: 6,
+    riskBands: [1.6, 3.2],           // expected faults below the first is low risk, above the second is high
+    // What each size of fault does. Index 0 is minor, 1 medium, 2 serious.
+    faultShare: [0.02, 0.04, 0.07],  // share of cars built that carry the fault
+    fixCost: [500, 1300, 2800],
+    hiddenMax: 0.5,
+    // The magazine review, out of 10.
+    review: {
+      topShare: 0.4,                 // how much the three best ratings count, against the average of all eight
+      low: 42, high: 72,             // a blend this low scores 1, this high scores 10
+      value: { bargain: 0.5, fair: 0, pricey: -0.7 },
+      bargainAt: 0.78, priceyAt: 1,   // price compared with what the buyers who value the car most think it is worth
+      noticeChance: [0.45, 0.75, 1], // how likely the road tester is to hit a fault left in the car
+      faultPenalty: [0.4, 0.8, 1.4],
+      cleanBonus: 0.3,               // every test run and nothing left to fix
+      headlines: 3,                  // headline variants per score band
+    },
+    // Launch buzz: a good review brings extra buyers for a while, a bad one keeps them away.
+    buzzFrom: 5.5, buzzPerPoint: 0.14, buzzMin: -0.3, buzzMax: 0.6,
+    buzzWeeks: 12,
+    awarenessPerBuzz: 10,            // Awareness gained with every buyer group for a full-strength buzz
+    reputationPerPoint: 0.9, reputationFrom: 6, // Reputation with every buyer group for each point above or below this score
+    clippingsMax: 12,
+  },
+
   // News feed
   newsMax: 30,
   flavourGapMin: 6,         // weeks between flavour lines

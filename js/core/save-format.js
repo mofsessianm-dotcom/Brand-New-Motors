@@ -48,6 +48,8 @@ export const GAME_MIGRATIONS = {
   4: (d) => ({ ...d, engines: [], engineSeq: 0, tech: 1 }),
   // Version 6 adds the factory, and a place on every model for faults the test track will find.
   5: (d) => ({ ...d, factory: newFactory(), models: (d.models || []).map((m) => ({ hiddenFaults: 0, ...m })) }),
+  // Version 7 adds the Test Track: a prototype in testing, and a review on every model launched from it.
+  6: (d) => ({ ...d, prototype: null, pendingReview: null, models: (d.models || []).map((m) => ({ review: null, ...m })) }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

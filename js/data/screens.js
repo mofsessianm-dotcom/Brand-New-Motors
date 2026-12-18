@@ -5,6 +5,7 @@ export const SCREENS = [
   { id: 'design', icon: 'car_designer', level: 1, editor: true },
   { id: 'parts', icon: 'parts_shop', level: 1 },
   { id: 'factory', icon: 'factory', level: 2 },
+  { id: 'track', icon: 'test_track', level: 2 },
   { id: 'market', icon: 'market', level: 1 },
   { id: 'marketing', icon: 'marketing', level: 1 },
   { id: 'research', icon: 'research', level: 2 },

@@ -15,6 +15,7 @@ import { runWeek, garageCapacity } from './week.js';
 import { verdicts, suggestPrice } from './market.js';
 import { emptyYear } from './state.js';
 import { cleanEngine, toolingFor } from './engine.js';
+import { trackOpen, buildPrototype, runTests, trackWeek, fixFault, scrapPrototype, launchPrototype } from './track.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 
 export function addNews(state, kind, key, params = {}) {
@@ -44,6 +45,7 @@ function tickWeek(state) {
   s.rng = rng;
 
   s = runWeek(s, addNews);
+  s = trackWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
     const year = s.week / B.weeksPerYear; // the year that just ended
@@ -158,7 +160,7 @@ const cleanPrice = (price, cost) => {
 export const modelsOnSale = (state) => state.models.filter((m) => m.onSale).length;
 export const modelsMax = () => B.garage.modelsMax;
 
-function launchModel(state, designIn, priceIn) {
+function launchModel(state, designIn, priceIn, extra = null) {
   const design = cleanDesign(designIn);
   const stats = carStats(design, state.level);
   if (!stats.buildable || modelsOnSale(state) >= modelsMax()) return state;
@@ -172,8 +174,9 @@ function launchModel(state, designIn, priceIn) {
     const keen = verdicts(state, stats.ratings, price).sort((a, b) => b.appeal - a.appeal)[0];
     queue.push(keen.buyer.id);
   }
-  // hiddenFaults: the share of cars with a fault the design itself causes. The test track will set it; until then it is 0.
-  const model = { id, name, design: { ...design, name }, price, onSale: true, launchedWeek: state.week, sold: 0, revenue: 0, queue, lastBuiltWeek: state.week, hiddenFaults: 0 };
+  // hiddenFaults: the share of cars with a fault the design itself causes. A car launched from the
+  // Test Track carries whatever was not found and fixed there, and its magazine review.
+  const model = { id, name, design: { ...design, name }, price, onSale: true, launchedWeek: state.week, sold: 0, revenue: 0, queue, lastBuiltWeek: state.week, hiddenFaults: 0, review: null, ...(extra || {}) };
   return addNews({ ...state, modelSeq: id, models: [...state.models, model] }, 'good', 'launch', { model: name });
 }
 
@@ -199,7 +202,7 @@ function nextGuide(s) {
   return g === s.guide ? s : { ...s, guide: g };
 }
 
-export { garageCapacity, suggestPrice };
+export { garageCapacity, suggestPrice, trackOpen };
 
 // Cars a month that can be built of one model: its line if it is on one, the garage if not.
 export function buildCapacityPerMonth(state, modelId) {
@@ -258,6 +261,38 @@ export function reduce(state, action) {
     case 'launchModel':
       s = launchModel(state, action.design, action.price);
       if (s === state) return state;
+      break;
+    // ---------- The Test Track ----------
+    case 'buildPrototype':
+      s = buildPrototype(state, action.design, cleanPrice(action.price, carStats(cleanDesign(action.design), state.level).numbers.cost), addNews);
+      if (s === state) return state;
+      break;
+    case 'runTests':
+      s = runTests(state, action.tests);
+      if (s === state) return state;
+      break;
+    case 'fixFault':
+      s = fixFault(state, action.fault);
+      if (s === state) return state;
+      break;
+    case 'setPrototypePrice': {
+      if (!state.prototype) return state;
+      const price = cleanPrice(action.price, carStats(state.prototype.design, state.level).numbers.cost);
+      if (price === null || price === state.prototype.price) return state;
+      s = { ...state, prototype: { ...state.prototype, price } };
+      break;
+    }
+    case 'scrapPrototype':
+      s = scrapPrototype(state, addNews);
+      if (s === state) return state;
+      break;
+    case 'launchPrototype':
+      s = launchPrototype(state, launchModel, addNews);
+      if (s === state) return state;
+      break;
+    case 'closeReview':
+      if (state.pendingReview === null) return state;
+      s = { ...state, pendingReview: null };
       break;
     case 'setPrice':
       s = patchModel(state, action.id, (m) => {
