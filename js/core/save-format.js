@@ -10,6 +10,7 @@ import { newStaff } from '../sim/staff.js';
 import { newRegions } from '../sim/regions.js';
 import { newRivals } from '../sim/rivals.js';
 import { newMaterials } from '../sim/materials.js';
+import { newEvents } from '../sim/events.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -73,6 +74,8 @@ export const GAME_MIGRATIONS = {
   12: (d) => ({ ...d, regions: { ...newRegions(), sold: { ...newRegions().sold, portside: (d.stats && d.stats.carsSold) || 0 } }, rivals: newRivals(d.seed) }),
   // Version 14 adds the materials market and in-house bodies and chassis.
   13: (d) => ({ ...d, materials: newMaterials() }),
+  // Version 15 adds random events and the bank loan.
+  14: (d) => ({ ...d, events: { ...newEvents(), next: (d.week || 0) + 16 }, money: { ...d.money, loan: null } }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

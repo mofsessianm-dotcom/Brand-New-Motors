@@ -8,6 +8,7 @@ import { scoreBand, reviewBreakdown, buzzOf, buzzWeeksLeft } from '../sim/track.
 import { BALANCE as B } from '../data/balance.js';
 import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js';
 import { toast } from './kit.js';
+import { EVENTS as EVENT_LIST } from '../data/events.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { button, dialog, statTile, progress } from './kit.js';
@@ -183,5 +184,26 @@ export function openRescue(state, { hasSnapshot, onChoose, onClose }) {
   const d = dialog({ title: R.title, wide: true, className: 'moment rescue', onClose: () => { if (!chosen && onClose) onClose(); },
     body: h('div.moment-body', null, h('p.dialog-text', { text: t('rescue.text', { debt: formatMoney(Math.max(0, -state.cash)) }) }), h('div.rescue-list', null, cards)),
     actions: [button({ label: R.later, onClick: () => d.close() })] });
+  return d;
+}
+
+// ---------- Random events ----------
+// Closing the dialog without choosing takes the last option, which is always the cautious one.
+export function openEvent(state, onChoose) {
+  const open = state.events.open;
+  const ev = EVENT_LIST.find((x) => x.id === open.id);
+  const T = STRINGS.events[ev.id];
+  let chose = false;
+  const buttons = ev.options.map((o, i) => {
+    const cost = Math.max(0, -(o.cash || 0));
+    return button({ label: T.options[o.id], variant: i === 0 ? 'primary' : 'secondary', locked: cost > 0 && state.cash < cost, sound: i === 0 ? 'ui_confirm' : 'ui_tap', className: `ev-opt ev-opt-${o.id}`, onClick: () => {
+      if (cost > 0 && state.cash < cost) { play('ui_denied'); toast(t('loan.cannotAfford', { cost: formatMoney(cost) }), 'warn'); return; }
+      chose = true; d.close(); onChoose(o.id);
+    } });
+  });
+  const d = dialog({ title: T.title, className: 'moment event', onClose: () => { if (!chose) onChoose(ev.options[ev.options.length - 1].id); },
+    body: h('div.moment-body', null, h('span.moment-star', null, icon('news')), h('p.dialog-text', { text: T.text })),
+    actions: buttons });
+  play('event_alert');
   return d;
 }

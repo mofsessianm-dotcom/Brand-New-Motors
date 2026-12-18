@@ -11,6 +11,7 @@ import { investorCut } from './money.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers, slotNeeds } from './factory.js';
 import { suppliersWeek } from './suppliers.js';
 import { drawStock } from './materials.js';
+import { loanWeek } from './events.js';
 import { staffWeeklyCost } from './staff.js';
 import { sellingIn, orderKey, parseOrder, dealerUpkeep, REGION_IDS } from './regions.js';
 import { statsCtx } from './research.js';
@@ -189,8 +190,9 @@ export function runWeek(stateIn, addNews) {
   // Rent and wages.
   // Bills are paid in full. If that takes cash below zero, the overdraft begins.
   const due = s.models.length || s.stats.carsSold ? G.rent + (s.garage.helper ? G.helperWage : 0) : 0;
-  // Staff wages and dealership upkeep are paid with the rent.
-  const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s);
+  // Staff wages, dealership upkeep and the loan repayment are paid with the rent.
+  const loan = loanWeek(s.money);
+  const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s) + loan.paid;
   cash -= fixed;
   week.fixed = fixed;
   week.marketing = s.weekSpend.marketing;
@@ -256,7 +258,7 @@ export function runWeek(stateIn, addNews) {
     : [...months, { m: monthIndex, income: week.income, costs: cost, built: week.built }].slice(-B.ledgerMonths);
 
   s = {
-    ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers, materials,
+    ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers, materials, money: loan.money,
     regions: { ...s.regions, sold: soldIn },
     stats: {
       ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine,

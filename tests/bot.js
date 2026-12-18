@@ -13,6 +13,7 @@ import { goalsForLevel } from '../js/sim/goals.js';
 import { suggestPrice, monthlyDemand } from '../js/sim/market.js';
 import { prototypeCost, testsLeft, testsCost, fixCost, FOUND, FIXED } from '../js/sim/track.js';
 import { TESTS } from '../js/data/faults.js';
+import { EVENTS } from '../js/data/events.js';
 import { fileURLToPath } from 'node:url';
 
 const act = (s, type, extra = {}) => reduce(s, { type, ...extra });
@@ -20,6 +21,11 @@ const act = (s, type, extra = {}) => reduce(s, { type, ...extra });
 // One week for a bot: if the overdraft has run out, take a rescue first (an investor while one is
 // available, otherwise back to the garage), so the calendar never stalls. Counts rescues taken.
 export function botTick(s) {
+  // An event waiting for a choice: bots take the last option, which is always the cautious one.
+  if (s.events && s.events.open) {
+    const ev = EVENTS.find((x) => x.id === s.events.open.id);
+    s = act(s, 'chooseEvent', { option: ev.options[ev.options.length - 1].id });
+  }
   if (s.money && s.money.rescueDue && s.cash < 0) {
     s = act(s, 'takeRescue', { id: s.money.shares < B.money.sharesMax ? 'investor' : 'garage' });
   }

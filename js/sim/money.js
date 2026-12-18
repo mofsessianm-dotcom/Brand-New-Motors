@@ -12,14 +12,15 @@ const round50 = (v) => Math.round(v / 50) * 50;
 
 // lastStart: the week the most recent overdraft began, so the full explanation is not repeated every time cash dips.
 // explain: whether the interface should show the full explanation for the overdraft now open.
-export const newMoney = () => ({ overdraft: null, rescueDue: false, shares: 0, rescues: 0, factoryLost: false, lastStart: null, explain: false });
+export const newMoney = () => ({ overdraft: null, rescueDue: false, shares: 0, rescues: 0, factoryLost: false, lastStart: null, explain: false, loan: null });
 
 export function validateMoney(m) {
   if (!m || typeof m !== 'object') return false;
   const o = m.overdraft;
   if (o !== null && !(o && Number.isInteger(o.start) && Number.isInteger(o.ends) && o.ends > o.start)) return false;
   return typeof m.rescueDue === 'boolean' && Number.isInteger(m.shares) && m.shares >= 0 && m.shares <= M.sharesMax
-    && Number.isInteger(m.rescues) && m.rescues >= 0 && typeof m.factoryLost === 'boolean' && (m.lastStart === null || Number.isInteger(m.lastStart)) && typeof m.explain === 'boolean';
+    && Number.isInteger(m.rescues) && m.rescues >= 0 && typeof m.factoryLost === 'boolean' && (m.lastStart === null || Number.isInteger(m.lastStart)) && typeof m.explain === 'boolean'
+    && (m.loan == null || (Number.isInteger(m.loan.amount) && Number.isFinite(m.loan.left) && m.loan.left > 0 && Number.isInteger(m.loan.weekly)));
 }
 
 // ---------- Brand value ----------

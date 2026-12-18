@@ -1282,3 +1282,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 [data-shape="tall"] .mat-row .btn { grid-column: 1 / -1; }
 .shop-card .segmented { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
 .shop-card .btn { align-self: flex-start; }
+.loan-card { flex-direction: column; align-items: stretch; }
+.loan-card > .icon { display: none; }
+.loan-card .slider { width: 100%; }
+.loan-card .btn { align-self: flex-start; }
+.loan-terms { color: var(--muted); font-weight: 400; }
+.event .moment-star { background: var(--accent); }

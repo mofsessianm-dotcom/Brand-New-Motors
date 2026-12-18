@@ -24,6 +24,9 @@ import { changeTeam, hireStar, letStarGo, researchSpeed } from './staff.js';
 import { openDealer, closeDealer } from './regions.js';
 import { rivalsWeek, yearRankings } from './rivals.js';
 import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
+import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
+import { EVENTS } from '../data/events.js';
+const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
 import { brandValue } from './money.js';
 import { carStats as statsOf } from './car.js';
@@ -74,6 +77,7 @@ function tickWeek(state) {
   s = marketingWeek(s, s.meters, addNews);
   s = rivalsWeek(s, addNews, (region) => undercutting(s, region));
   s = materialsWeek(s);
+  s = eventsWeek(s, addNews);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -279,6 +283,19 @@ export function reduce(state, action) {
       break;
     // ---------- Regions ----------
     // ---------- Materials and in-house parts ----------
+    // ---------- Events and the loan ----------
+    case 'chooseEvent':
+      s = chooseEvent(state, action.option, addNews);
+      if (s === state) return state;
+      break;
+    case 'takeLoan':
+      s = takeLoan(state, Number(action.amount), brandValue(state), addNews);
+      if (s === state) return state;
+      break;
+    case 'repayLoan':
+      s = repayLoan(state, addNews);
+      if (s === state) return state;
+      break;
     case 'buyAhead':
       s = buyAhead(state, action.material);
       if (s === state) return state;
@@ -490,6 +507,10 @@ export function reduce(state, action) {
     case 'debugSetStat':
       if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
       s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };
+      break;
+    case 'debugOpenEvent':
+      if (state.events.open || !EVENT_IDS.includes(action.id)) return state;
+      s = { ...state, events: { ...state.events, open: { id: action.id, week: state.week } } };
       break;
     case 'debugSetResearch': {
       const tier = Math.max(0, Math.min(5, Math.round(action.tier)));

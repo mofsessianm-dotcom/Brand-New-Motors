@@ -98,6 +98,9 @@ const VIEWS = {
   'market-rivals': () => { BNM.setLevel(3); BNM.marketTab('rivals'); },
   'market-rankings': () => { BNM.dispatch({ type: 'skipGuide' }); BNM.skipWeeks(48 - (BNM.state().week % 48)); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.marketTab('rankings'); },
   'parts-l3': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.setResearch('chassis', 3); BNM.skipWeeks(6); BNM.closeDialogs(); BNM.goto('hub'); BNM.goto('parts'); },
+  event: () => { BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(20000); BNM.openEvent('film'); },
+  'money-loan': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.goto('hub'); BNM.goto('money'); },
+  'money-loan-taken': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.dispatch({ type: 'takeLoan', amount: 10000 }); BNM.goto('hub'); BNM.goto('money'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

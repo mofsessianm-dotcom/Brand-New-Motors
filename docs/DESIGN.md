@@ -290,7 +290,7 @@ Brand value is one money figure: 4,000 for each brand level, plus 180 for each p
 
 The investor grant is the one rewarded offer. It sits on the year-end report: 1,500 per brand level plus 2% of the year's income, at most 60,000. The button says an ad will play and how much it pays. It is hidden where rewarded ads are not supported, pays out only when the Bridge reports the ad was watched to the end, can be taken once per report, and a report whose grant was taken closes without an interstitial.
 
-Not built yet: the bank loan.
+The bank loan (from Level 2): up to half the brand value, at least 10,000, in steps of 5,000. It is repaid every week for 96 weeks with 8% on top, taken with the other bills, and can be paid off early (the rest of what is owed, no more). One loan at a time, and none while a rescue is due. It lives on the Money screen.
 
 Bills (rent, wages, the factory lease, warranty repairs, parts) are always paid in full, so an empty till goes below zero rather than leaving a bill unpaid. A hand-built car that sells for more than its parts cost is still built when the till is empty.
 
@@ -333,7 +333,11 @@ Reaching Level 5 is the win. It triggers the Legend ceremony, a short ending tha
 
 Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Week 60 for Level 2 is roughly 10 minutes of real time, because Level 1 is different from later levels: a new player is paused more than half the time (guided build, Brand Studio) and plays mostly at 1x. From Level 2 on, assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, the targets are roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
 
-Features named above but not yet described (events, dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
+Features named above but not yet described (dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
+
+## EVENTS
+
+As built (session 8): from the end of the guided start, a random event happens every 20 to 40 weeks (the first around week 16). The game pauses on a dialog with two or three choices; closing it without choosing takes the last, cautious one. Events the brand has seen least come up first, and each has a level it can happen from and sometimes a condition (a first sale, a factory, engineers on staff). Fourteen events so far: a newspaper interview, a school visit, a find in the shed, a charity rally, a rumour online, a famous driver's post, a flooded yard, a factory open day, a rival poaching an engineer, a trade fair, a film crew, an eco award, restoring one of the brand's first cars, and a charity gala. Choices cost money and move Awareness, Reputation, Identity or staff. A choice that costs nothing can always be taken, even in debt. Rule changes from the motoring standards board are part of Level 4 (see Level 4 below).
 
 ## FIRST TWO MINUTES
 

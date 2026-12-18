@@ -31,7 +31,7 @@ import { createSuppliers } from './ui/suppliers.js';
 import { createResearch } from './ui/research.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
-import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue } from './ui/moments.js';
+import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue, openEvent } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -297,7 +297,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer', 'chooseEvent', 'takeLoan', 'repayLoan', 'buyAhead', 'toolUp'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.
@@ -308,6 +308,8 @@ export async function loadGame(report, startedAt) {
       else toast(t('overdraft.again', { weeks: B.money.overdraftWeeks }), 'warn');
     }
     if (s.money.rescueDue && (!prev.money.rescueDue || action.type === 'replace')) { worthSaving = worthSaving || 'rescue_due'; setTimeout(showRescue, 90); }
+    if (s.events.open && (!prev.events.open || action.type === 'replace')) setTimeout(showEvent, 100);
+    if (action.type === 'chooseEvent') { const last = s.news[0]; if (last && last.key === 'event_done') toast(STRINGS.events[last.params.event].done[last.params.option], 'info'); }
     // Pressing play while a rescue is waiting brings the choice back up.
     if (s.money.rescueDue && s.cash < 0 && (action.type === 'setSpeed' || (action.type === 'setPaused' && !s.paused))) setTimeout(showRescue, 30);
     if (worthSaving) save.saveGame(worthSaving);
@@ -353,6 +355,14 @@ export async function loadGame(report, startedAt) {
       if (store.get().guide === 'done') platform.adBreak('launch_review');
     };
     openReveal(s, model, { reducedMotion: settings.reducedMotion, onSkip: done, onRead: () => openReview(store.get(), model, done) });
+  }
+
+  // A random event, one at a time.
+  let eventOpen = false;
+  function showEvent() {
+    if (eventOpen || !store.get().events.open) return;
+    eventOpen = true;
+    openEvent(store.get(), (option) => { eventOpen = false; store.dispatch({ type: 'chooseEvent', option }); });
   }
 
   // The overdraft explained, never more than one at a time.
@@ -445,6 +455,7 @@ export async function loadGame(report, startedAt) {
   if (store.get().report) setTimeout(showReport, 400);
   else if (store.get().pendingReview !== null) setTimeout(showLaunch, 400);
   else if (store.get().money.rescueDue) setTimeout(showRescue, 400);
+  else if (store.get().events.open) setTimeout(showEvent, 400);
   report(95);
   await nextFrame();
   await nextFrame();

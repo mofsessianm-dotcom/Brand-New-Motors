@@ -456,6 +456,26 @@ try {
   }));
   await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
+  // ---- Events and the loan ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(102); BNM.pause(true); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(20000); BNM.openEvent('rally'); });
+  await page.waitForSelector('.ev-opt-yes');
+  check('an event pauses the game with its choices', await page.evaluate(() => document.querySelectorAll('.ev-opt').length === 2 && BNM.metrics().pauseReasons.length > 0));
+  const cashBeforeRally = await page.evaluate(() => BNM.state().cash);
+  await page.click('.ev-opt-yes');
+  check('choosing pays and closes the event', await page.evaluate((c) => BNM.state().events.open === null && BNM.state().cash === c - 1500 && BNM.metrics().dialogsOpen === 0, cashBeforeRally));
+  await page.evaluate(() => BNM.openEvent('paper'));
+  await page.waitForSelector('.ev-opt-no');
+  await page.click('.event .dialog-close');
+  check('closing an event without choosing takes the cautious option', await page.evaluate(() => BNM.state().events.open === null && BNM.state().news[0].key === 'event_done' && BNM.state().news[0].params.option === 'no'));
+  await page.evaluate(() => { BNM.setLevel(2); BNM.goto('money'); });
+  const cashBeforeLoan = await page.evaluate(() => BNM.state().cash);
+  await page.click('.loan-take');
+  check('a bank loan is taken from the Money screen', await page.evaluate((c) => !!BNM.state().money.loan && BNM.state().cash > c && /left to pay/.test(document.querySelector('.loan-card').textContent), cashBeforeLoan));
+  await page.evaluate(() => { BNM.addCash(100000); BNM.goto('hub'); BNM.goto('money'); });
+  await page.click('.loan-repay');
+  check('the loan is paid off early by clicking', await page.evaluate(() => BNM.state().money.loan === null));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

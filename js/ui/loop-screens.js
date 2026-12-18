@@ -6,7 +6,7 @@ import { awarenessOfGroup, overallAwareness } from '../sim/meters.js';
 import { formatMoney, formatMoneyShort, formatNumber } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { button, tabs, statTile, toast, progress, popover, dialog, segmented } from './kit.js';
+import { button, tabs, statTile, toast, progress, popover, dialog, segmented, slider } from './kit.js';
 import { RATINGS } from '../data/parts.js';
 import { REGIONS_DATA } from '../data/regions.js';
 import { RIVALS } from '../data/rivals.js';
@@ -15,6 +15,7 @@ import { competition, activeRivals, rivalValue } from '../sim/rivals.js';
 import { CHANNELS, TONES, channelOpen, campaignCost, adPreview, adInfo } from '../sim/marketing.js';
 import { play } from '../core/audio.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
+import { loanInfo, loanTerms } from '../sim/events.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -33,6 +34,7 @@ function profitChart(rows) {
 
 export function createMoney({ store, onRescue }) {
   const M = STRINGS.money;
+  let borrow = null; // the amount chosen on the loan slider
   const render = (mode) => {
     const s = store.get();
     const rows = mode === 'weeks'
@@ -65,7 +67,7 @@ export function createMoney({ store, onRescue }) {
       statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0) - (last.warranty || 0) - (last.investors || 0)) : formatMoney(0) }),
       statTile({ label: M.thisMonth, value: month ? formatMoney(month.income - month.costs) : formatMoney(0) }),
       valueTile(s)),
-    standing(s)),
+    standing(s), loanCard(s)),
     tabs({ className: 'panel money-tabs', initial: tab, onChange: (id) => { tab = id; }, items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }] }),
     h('p.hint', { text: t('money.rentNote', { rent: formatMoney(B.garage.rent) }) }));
   }
@@ -89,6 +91,36 @@ export function createMoney({ store, onRescue }) {
         h('p.popover-text', { text: M.valueNote })));
     });
     return b;
+  }
+
+  // The bank loan: borrow up to half the brand value, repaid weekly.
+  function loanCard(st) {
+    const L = STRINGS.loan;
+    const box = h('section.money-alert.loan-card');
+    const info = loanInfo(st, brandValue(st));
+    box.append(icon('cash'), h('strong', { text: L.title }));
+    if (st.money.loan) {
+      const l = st.money.loan;
+      box.append(h('span', { text: t('loan.current', { left: formatMoney(l.left), weekly: formatMoney(l.weekly) }) }),
+        button({ label: t('loan.repay', { left: formatMoney(l.left) }), locked: st.cash < l.left, sound: null, className: 'loan-repay', onClick: () => {
+          if (store.get().cash < l.left) { play('ui_denied'); toast(t('loan.cannotAfford', { cost: formatMoney(l.left) }), 'warn'); return; }
+          play('cash_out'); store.dispatch({ type: 'repayLoan' }); toast(L.repaid, 'good');
+        } }));
+      return box;
+    }
+    if (info.reason === 'level') { box.append(h('span', { text: L.locked })); return box; }
+    borrow = Math.min(info.max, borrow || Math.min(info.max, Math.max(B.loan.min, Math.round(info.max / 2 / B.loan.step) * B.loan.step)));
+    const terms = h('span.loan-terms');
+    const show = () => { const k = loanTerms(borrow); terms.textContent = t('loan.terms', { amount: formatMoney(k.amount), weekly: formatMoney(k.weekly), weeks: k.weeks, total: formatMoney(k.total) }); };
+    box.append(h('span', { text: t('loan.text', { weeks: B.loan.weeks, pct: Math.round(B.loan.interest * 100) }) }),
+      slider({ label: `${L.amount} (${t('loan.max', { amount: formatMoney(info.max) })})`, value: borrow, min: B.loan.step, max: info.max, step: B.loan.step, format: formatMoney, onInput: (v) => { borrow = v; show(); } }),
+      terms,
+      button({ label: L.take, variant: 'primary', locked: !info.ok, className: 'loan-take', onClick: () => {
+        if (!loanInfo(store.get(), brandValue(store.get())).ok) { play('ui_denied'); return; }
+        play('cash_big'); store.dispatch({ type: 'takeLoan', amount: borrow }); toast(L.taken, 'good');
+      } }));
+    show();
+    return box;
   }
 
   // The overdraft, the rescue waiting to be chosen, and the investors' shares.

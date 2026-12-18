@@ -301,6 +301,12 @@ export const BALANCE = {
     prestigePerSale: 0.1,            // Reputation per hand-built sale with an in-house body or chassis
   },
 
+  // Random events.
+  events: { firstWeek: 16, gap: [20, 40] },
+
+  // The bank loan (Level 2).
+  loan: { level: 2, valueShare: 0.5, min: 10000, weeks: 96, interest: 0.08, step: 5000 },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

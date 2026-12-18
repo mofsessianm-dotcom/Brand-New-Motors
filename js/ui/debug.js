@@ -4,6 +4,7 @@
 import { BALANCE as B } from '../data/balance.js';
 import { SCREENS } from '../data/screens.js';
 import { STRINGS } from '../data/strings.js';
+import { EVENTS } from '../data/events.js';
 import { validateState } from '../sim/state.js';
 import { newDesign } from '../sim/car.js';
 import * as save from '../core/save.js';
@@ -24,7 +25,12 @@ export function installDebug(game) {
     addCash(amount) { store.dispatch({ type: 'debugAddCash', amount: Number(amount) }); return store.get().cash; },
     skipWeeks(weeks) {
       const n = Math.max(0, Math.min(5000, Math.round(Number(weeks) || 0)));
-      for (let i = 0; i < n; i += 1) store.dispatch({ type: 'tick' });
+      // Events met while skipping take their cautious (last) choice, so a skip is never stopped by one.
+      for (let i = 0; i < n; i += 1) {
+        store.dispatch({ type: 'tick' });
+        const open = store.get().events.open;
+        if (open) { const ev = EVENTS.find((x) => x.id === open.id); store.dispatch({ type: 'chooseEvent', option: ev.options[ev.options.length - 1].id }); }
+      }
       return store.get().week;
     },
     setResearch(branch, tier) { store.dispatch({ type: 'debugSetResearch', branch, tier: Number(tier) }); return store.get().research.done[branch]; },
@@ -72,6 +78,8 @@ export function installDebug(game) {
     // Test tools only: make rewarded ads exist locally and end as watched ('rewarded') or closed early ('closed').
     setRewarded: (mode) => { platform.setTestRewarded(mode); return platform.isRewardedSupported(); },
     showRescue: () => game.showRescue(),
+    // Opens a random event now (test tools only).
+    openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },
     researchTab(id) { api.goto('research'); return game.getResearch().debug.setTab(id); },
     adMaker: (channel = 'radio') => { api.goto('marketing'); return !!game.getMarketing().debug.adMaker(channel); },

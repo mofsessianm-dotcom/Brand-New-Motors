@@ -55,6 +55,8 @@ import { dealerInfo, sellingIn, coverage, dealerUpkeep, regionOpen, parseOrder, 
 import { competition, rivalFit, rivalValue, yearRankings } from '../js/sim/rivals.js';
 import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../js/data/materials.js';
 import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js';
+import { EVENTS } from '../js/data/events.js';
+import { loanInfo, loanTerms } from '../js/sim/events.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -1622,6 +1624,67 @@ test('in-house: the body shop opens with research, tooling costs money, and the 
   const { materials, ...rest } = playLevel1('sensible', 8).state;
   void materials;
   assert.deepEqual(readGame(wrap(13, rest)).materials.tooled, []);
+});
+
+// ---------- Events and the bank loan ----------
+test('events: one opens when due, waits for a choice, and the choice does what it says', () => {
+  let s = playLevel1('sensible', 9).state;
+  assert.equal(s.guide, 'done');
+  s = { ...s, events: { ...s.events, next: s.week + 1, open: null } };
+  s = reduce(s, { type: 'tick' });
+  assert.ok(s.events.open, 'an event opens');
+  const ev = EVENTS.find((x) => x.id === s.events.open.id);
+  assert.ok(s.events.next > s.week);
+  const option = ev.options[0];
+  const cash = s.cash;
+  const after = reduce(s, { type: 'chooseEvent', option: option.id });
+  assert.equal(after.events.open, null);
+  assert.equal(after.cash, cash + (option.cash || 0));
+  assert.ok(after.news.some((n) => n.key === 'event_done'));
+  assert.equal(reduce(after, { type: 'chooseEvent', option: option.id }), after, 'nothing to choose now');
+  // Each event's choices exist in the text, and the costly ones cannot be taken without the money.
+  for (const e of EVENTS) {
+    const T2 = STRINGS.events[e.id];
+    assert.ok(T2 && T2.title && T2.text, e.id);
+    for (const o of e.options) assert.ok(T2.options[o.id] && T2.done[o.id], `${e.id}.${o.id}`);
+  }
+  const poor = { ...s, cash: 0, events: { ...s.events, open: { id: 'film', week: s.week } } };
+  assert.equal(reduce(poor, { type: 'chooseEvent', option: 'lend' }), poor);
+  assert.notEqual(reduce(poor, { type: 'chooseEvent', option: 'no' }), poor);
+  const broke = { ...poor, cash: -5000 };
+  assert.equal(reduce(broke, { type: 'chooseEvent', option: 'no' }).events.open, null, 'a free choice works even in debt');
+  // The poaching event takes an engineer.
+  const team = { ...s, staff: { ...s.staff, teams: { ...s.staff.teams, engineering: { size: 2, skill: 3 } } }, events: { ...s.events, open: { id: 'poach', week: s.week } } };
+  assert.equal(reduce(team, { type: 'chooseEvent', option: 'let_go' }).staff.teams.engineering.size, 1);
+  assert.deepEqual(validateState(after), []);
+});
+
+test('loan: sized by brand value, repaid weekly with interest, and paid off early', () => {
+  let s = reduce(reduce(createNewGame(71), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 5000 });
+  assert.equal(loanInfo(reduce(createNewGame(71), { type: 'tick' }), 50000).reason, 'level');
+  const info = loanInfo(s, brandValue(s));
+  assert.ok(info.ok && info.max >= B.loan.min);
+  const cash = s.cash;
+  s = reduce(s, { type: 'takeLoan', amount: info.max });
+  assert.equal(s.cash, cash + info.max);
+  const terms = loanTerms(info.max);
+  assert.equal(s.money.loan.left, terms.total);
+  assert.equal(reduce(s, { type: 'takeLoan', amount: 5000 }), s, 'one loan at a time');
+  const next = reduce(s, { type: 'tick' });
+  assert.equal(next.money.loan.left, terms.total - terms.weekly);
+  assert.equal(next.ledger.weeks.at(-1).fixed >= terms.weekly, true, 'the repayment is in the books');
+  const rich = reduce(next, { type: 'debugAddCash', amount: 100000 });
+  const paid = reduce(rich, { type: 'repayLoan' });
+  assert.equal(paid.money.loan, null);
+  assert.equal(paid.cash, rich.cash - next.money.loan.left);
+  let full = s;
+  for (let i = 0; i < B.loan.weeks + 2; i += 1) full = reduce(reduce(full, { type: 'debugAddCash', amount: 2000 }), { type: 'tick' });
+  assert.equal(full.money.loan, null, 'repaid in full on schedule');
+  assert.deepEqual(validateState(next), []);
+  const { events, ...rest } = playLevel1('sensible', 10).state;
+  void events;
+  const old = readGame(wrap(14, { ...rest, money: { ...rest.money } }));
+  assert.ok(old && old.events.open === null && old.money.loan === null);
 });
 
 // ---------- Going broke ----------
