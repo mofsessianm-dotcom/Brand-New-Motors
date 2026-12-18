@@ -65,6 +65,17 @@ const VIEWS = {
   'factory-station': () => { BNM.factoryReady(8); BNM.factoryTab('line'); setTimeout(() => { BNM.closeDialogs(); BNM.factory().openStation(1); }, 120); },
   'factory-model': () => { BNM.factoryReady(8); BNM.factoryTab('line'); setTimeout(() => { BNM.closeDialogs(); BNM.factory().chooseModel(); }, 120); },
   'factory-lines': () => { BNM.factoryReady(8); BNM.setLevel(4); BNM.addCash(900000); BNM.dispatch({ type: 'buyLine' }); BNM.goto('hub'); BNM.factoryTab('line'); setTimeout(() => BNM.closeDialogs(), 120); },
+  'track-empty': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.state().prototype && BNM.dispatch({ type: 'scrapPrototype' }); BNM.goto('track'); },
+  'track-tests': () => { BNM.trackReady('new'); BNM.trackTab('tests'); },
+  'track-running': () => { BNM.trackReady('running'); BNM.pause(false); BNM.trackTab('tests'); },
+  'track-done': () => { BNM.trackReady('found'); BNM.trackTab('tests'); },
+  'track-faults': () => { BNM.trackReady('found'); BNM.trackTab('faults'); },
+  'track-launch': () => { BNM.trackReady('found'); BNM.trackTab('launch'); },
+  'track-confirm': () => { BNM.trackReady('running'); BNM.trackTab('launch'); BNM.track().confirmLaunch(); },
+  'track-reveal': () => { BNM.state().models.forEach((m) => BNM.dispatch({ type: 'setOnSale', id: m.id, onSale: false })); BNM.trackReady('fixed'); BNM.dispatch({ type: 'launchPrototype' }); },
+  'track-review': () => { BNM.state().models.forEach((m) => BNM.dispatch({ type: 'setOnSale', id: m.id, onSale: false })); BNM.trackReady('found'); BNM.dispatch({ type: 'launchPrototype' }); setTimeout(() => { document.querySelector('.reveal-go').click(); document.querySelector('.reveal-go').click(); }, 150); },
+  'track-press': () => { BNM.state().models.some((m) => m.review) || (BNM.state().models.forEach((m) => BNM.dispatch({ type: 'setOnSale', id: m.id, onSale: false })), BNM.trackReady('fixed'), BNM.dispatch({ type: 'launchPrototype' }), BNM.dispatch({ type: 'closeReview' })); BNM.closeDialogs(); BNM.trackTab('press'); },
+  'pricing-proto': () => { BNM.setLevel(2); BNM.addCash(30000); BNM.designerTab('body'); document.querySelector('.dz-sell').click(); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
@@ -162,7 +173,7 @@ for (const [label, width, height, device] of MATRIX) {
   for (const view of wanted) {
     await page.evaluate(`(${VIEWS[view]})()`);
     await page.evaluate(() => BNM.clearToasts());
-    await page.waitForTimeout(view.startsWith('factory') ? 400 : 250);
+    await page.waitForTimeout(view.startsWith('factory') || view.startsWith('track') ? 450 : 250);
     const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
     await page.screenshot({ path: join(outDir, file) });
     const problems = [...await page.evaluate(audit), ...errors.splice(0)];

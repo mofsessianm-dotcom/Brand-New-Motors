@@ -192,7 +192,7 @@ try {
   await page.evaluate(() => { BNM.studio().surprise(); BNM.goto('hub'); });
   check('leaving at Level 1 keeps unsaved changes', await page.evaluate(() => BNM.metrics().dialogsOpen === 0 && document.getElementById('app').dataset.screen === 'hub'));
   const kept1 = await brandOf();
-  check('the top bar and the garage sign show the saved logo', await page.evaluate(() => { const logo = BNM.state().brand.logo; const art = logo.layers.length; return document.querySelectorAll('.tb-badge svg g[transform]').length >= art && !!document.querySelector('.hub-scene-art svg svg.logo') && document.querySelector('.hub-scene-art text').textContent === 'Halcyon Vale'; }));
+  check('the top bar and the garage sign show the saved logo', await page.evaluate(() => { const logo = BNM.state().brand.logo; const art = logo.layers.length; return document.querySelectorAll('.tb-badge svg g[transform]').length >= art && !!document.querySelector('.hub-scene-art svg svg.logo') && [...document.querySelectorAll('.hub-scene-art text')].some((e) => e.textContent === 'Halcyon Vale'); }));
   await page.locator('.sign-edit').click();
   check('the sign button opens the quick edit at Level 1', (await page.evaluate(() => BNM.metrics().dialogsOpen)) === 1);
   await page.locator('.quick-top .btn').click();
@@ -332,6 +332,54 @@ try {
   const facKept = await page.evaluate(() => JSON.stringify(BNM.state().factory));
   await page.reload(); await ready(page);
   check('the factory survives a reload', (await page.evaluate(() => JSON.stringify(BNM.state().factory))) === facKept && (await page.evaluate(() => BNM.valid().length)) === 0);
+
+  // ---- Test Track ----
+  await page.evaluate(() => { BNM.newGame(92); BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.clearToasts(); BNM.setSetting('reducedMotion', false); BNM.pause(true); BNM.designerTab('body'); });
+  await page.click('.dz-sell');
+  check('at Level 2 the price screen offers a prototype instead of a direct launch', await page.evaluate(() => !!document.querySelector('.price-proto') && /prototype/i.test(document.querySelector('.price-go').textContent)));
+  const cashBeforeProto = await page.evaluate(() => BNM.state().cash);
+  await page.click('.price-proto');
+  check('building a prototype costs money and opens the Test Track', await page.evaluate((c) => !!BNM.state().prototype && BNM.state().cash < c && !!document.querySelector('.screen.track') && BNM.state().models.length === 0, cashBeforeProto));
+  await page.click('.tk-run-brakes');
+  check('a test is booked by clicking and shows as running', await page.evaluate(() => BNM.state().prototype.queue[0] === 'brakes' && !!document.querySelector('.tk-test[data-test="brakes"] .tk-tag.is-run')));
+  await page.evaluate(() => BNM.pause(false));
+  await page.waitForTimeout(200);
+  const driving = await page.evaluate(() => BNM.track().scene());
+  await page.evaluate(() => BNM.pause(true));
+  await page.waitForTimeout(100);
+  const parked = await page.evaluate(() => BNM.track().scene());
+  check('the prototype drives while its test runs and stops when time is paused', driving.run === '1' && driving.car && parked.run === '0', `${driving.status} / ${parked.status}`);
+  await page.evaluate(() => BNM.skipWeeks(1));
+  check('a finished test shows a measured result', await page.evaluate(() => { const row = document.querySelector('.tk-test[data-test="brakes"]'); return row.classList.contains('is-done') && /Stopped from/.test(row.textContent) && BNM.state().prototype.done.includes('brakes'); }));
+  await page.click('.tk-run-all');
+  await page.evaluate(() => { BNM.skipWeeks(5); BNM.closeDialogs(); BNM.trackTab('faults'); });
+  const faultCount = await page.evaluate(() => BNM.state().prototype.faults.length);
+  check('every test is done and every hidden fault is now listed', await page.evaluate(() => BNM.state().prototype.done.length === 5 && BNM.state().prototype.faults.every((f) => f.s === 1) && document.querySelectorAll('.tk-fault').length === BNM.state().prototype.faults.length), `${faultCount} faults`);
+  for (let i = 0; i < faultCount; i += 1) await page.click('.tk-fix');
+  check('found problems are fixed by clicking', await page.evaluate(() => BNM.state().prototype.faults.every((f) => f.s === 2) && !document.querySelector('.tk-fix')));
+  await page.evaluate(() => BNM.trackTab('launch'));
+  await page.click('.tk-launch-go');
+  await page.waitForSelector('.reveal-go');
+  check('launch day opens with the car under a cover', await page.evaluate(() => BNM.state().pendingReview !== null && BNM.state().prototype === null && !!document.querySelector('.reveal-cover') && BNM.metrics().pauseReasons.length > 0));
+  await page.click('.reveal-go');
+  await page.click('.reveal-go');
+  await page.waitForSelector('.review-stamp');
+  check('the review shows a score out of 10 and how it adds up', await page.evaluate(() => /^\d+\.\d/.test(document.querySelector('.review-stamp').textContent) && document.querySelectorAll('.review-why-row').length >= 1 && document.querySelectorAll('.review-line').length >= 3));
+  await page.click('.review-close');
+  check('closing the review puts the tested car on sale with no faults left in it', await page.evaluate(() => { const s = BNM.state(); const m = s.models[0]; return s.pendingReview === null && m && m.review && m.hiddenFaults === 0 && s.stats.bestReview === m.review.score && BNM.metrics().dialogsOpen === 0; }));
+  check('the cutting is kept in the Press tab', await page.evaluate(() => { BNM.trackTab('press'); return document.querySelectorAll('.tk-clip').length === 1; }));
+  await page.click('.tk-clip');
+  check('a cutting opens the review again', await page.evaluate(() => !!document.querySelector('.review-stamp')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.trackReady('running'); BNM.goto('hub'); BNM.saveNow(); });
+  const protoKept = await page.evaluate(() => JSON.stringify(BNM.state().prototype));
+  await page.reload(); await ready(page);
+  check('a prototype in the middle of testing survives a reload', await page.evaluate((p) => JSON.stringify(BNM.state().prototype) === p && BNM.valid().length === 0, protoKept));
+  await page.evaluate(() => { BNM.dispatch({ type: 'launchPrototype' }); BNM.closeDialogs(); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => BNM.saveNow());
+  await page.reload(); await ready(page);
+  check('a launch the player has not seen yet comes back after a reload', await page.waitForSelector('.reveal-go', { timeout: 3000 }).then(() => true).catch(() => false));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
   // Slots: drop files in, rebuild the manifest, reload. No code changes.
   for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), data); }

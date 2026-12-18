@@ -1,6 +1,6 @@
 # DESIGN
 
-Revision 3. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements, and updated in session 3 with the answers to questions S1 to S12. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
+Revision 4. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.md` and the Playgama Game Requirements, updated in session 3 with the answers to questions S1 to S12, and in session 6 with the Test Track and reviews. Where this document and the Playgama requirements disagree, the requirements win and this document must be corrected.
 
 ## GAME
 
@@ -165,7 +165,7 @@ A line has five stations: body shop, paint, powertrain, assembly, inspection. Ea
 
 Costs: station upgrades 8,000, 20,000, 50,000 and 120,000; hiring 600; wages 340 a week at a level 1 station, plus half again for each level above; robots 60,000 a station, with upkeep of 250 a week per station level; crew training in three steps of 5,000, 12,000 and 30,000.
 
-Quality: each of the four build stations lets faults through (fewer with training, far fewer with robots), and inspection catches a share of them, more at higher levels and with robots. Faulty cars that reach buyers come back under warranty within six months: each claim costs 14% of the car's build cost and a little Reputation with every buyer group, and the news says how many came back and what it cost. Months without claims earn a good-news line. Each model also carries a hidden-faults share, 0 for now, which the Test Track will set; it adds to the line's fault rate.
+Quality: each of the four build stations lets faults through (fewer with training, far fewer with robots), and inspection catches a share of them, more at higher levels and with robots. Faulty cars that reach buyers come back under warranty within six months: each claim costs 14% of the car's build cost and a little Reputation with every buyer group, and the news says how many came back and what it cost. Months without claims earn a good-news line. Each model also carries a hidden-faults share, set when it is launched from the Test Track (see below); it adds to the line's fault rate. Cars launched at Level 1 carry none.
 
 Parts: each line keeps a stock of the ten part slots for its model. One car uses one of each. Parts ordered arrive the following week. Auto-reorder, on by default, keeps about one and a half weeks of parts on hand and on the way; the player can switch it off and order by hand. A line that runs out of any part stops, and the news says which part. With an empty till, suppliers still send parts on account for up to three waiting buyers.
 
@@ -179,11 +179,36 @@ The factory supports up to three production lines. The second (400,000) and thir
 
 Factory sales move Reputation and Awareness less per car than hand-built ones, but every buyer group hears a share of each sale.
 
+## TEST TRACK AND REVIEWS
+
+Opens at Level 2, as a door on the hub. From then on a new car is not put on sale directly: the price screen builds one prototype (1,000 plus the car's build cost), which goes to the track. The track holds one prototype at a time. Cars launched at Level 1 stay as they are, with no review.
+
+Every new design hides faults: usually one or two, up to six. Before any test the engineers say how many to expect (one or two, a few, plenty) and why: low Reliability, the orange hints in the designer and a brand-new in-house engine each add to the list, and high Reliability shortens it. Which faults they are is decided when the prototype is built, with weak areas of the car more likely to hide one.
+
+Five tests each hunt one kind of fault: brake test (400, one week), handling course (500, one week), endurance run (900, two weeks), rough road (500, one week) and crash test with a cartoon dummy (1,400, one week). Tests run one after another while time runs, and can be booked one at a time or all together. A finished test shows a measured result (stopping distance, lap time, distance covered, ride score, safety stars) and every fault of its kind. There are 20 faults, four per test, each minor, medium or serious.
+
+A found fault can be fixed on the spot for 500, 1,300 or 2,800. The player may launch at any time. Whatever was not found and fixed goes on sale with the car: a minor fault affects about 1 car in 50, a medium one 1 in 25, a serious one 1 in 14. Those cars come back as warranty claims, whether the car is line-built or hand-built later. A prototype can also be scrapped; the design stays in the Car Designer and the money is gone.
+
+Launch day is a short reveal: the car under a dust sheet, one tap to pull it off. Then the motoring magazine, Portside Driver, publishes its road test with a score out of 10:
+
+- The car itself, from 1 to 10: a blend of its three best ratings (40%) and the average of all eight (60%). An ordinary car scores about 4.5, a well-chosen Level 2 car about 7.
+- The price: half a point for a bargain, 0.7 off for a steep price, judged against what the buyers who value the car most think it is worth.
+- Faults left in the car: the road tester always meets a serious one, usually a medium one and sometimes a minor one. Each costs 1.4, 0.8 or 0.4.
+- Properly tested: 0.3 extra when all five tests were run and nothing was left to fix.
+
+The review page names the car's best and worst rating, any fault the tester met, the price verdict, and shows how the score adds up. Every review is kept as a cutting in the Press tab of the Test Track.
+
+A review moves the brand. For twelve weeks the car gets more buyers (or fewer) the further the score is from 5.5, fading week by week: this is the launch hype described under Brand Meters. A good score also lifts Awareness with every buyer group at once, and Reputation moves 0.9 points with every group for each point above or below 6.
+
+An interstitial ad is requested when the review closes.
+
+Not built yet: ads that overclaim backfiring in reviews (there is no Ad Maker), the reviewer and crash-dummy portraits, and recalls of cars already sold.
+
 ## MARKETING AND REPUTATION
 
 Channels unlock by level: flyers at Level 1; radio and billboards at Level 2; magazines and TV at Level 3; online creators, motorsport team and auto show at Level 4.
 
-An Ad Maker asks for a target group, a message (one of the 8 ratings) and a tone. Ads that match the car's real strengths work best, and ads that overclaim backfire in reviews. From Level 2 a motoring magazine scores every new car out of 10 with a generated review.
+An Ad Maker asks for a target group, a message (one of the 8 ratings) and a tone. Ads that match the car's real strengths work best, and ads that overclaim backfire in reviews. From Level 2 a motoring magazine scores every new car out of 10 with a generated review (see Test Track and Reviews).
 
 The yearly awards night starts at Level 4.
 
@@ -237,7 +262,7 @@ Reaching Level 5 is the win. It triggers the Legend ceremony, a short ending tha
 
 Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Week 60 for Level 2 is roughly 10 minutes of real time, because Level 1 is different from later levels: a new player is paused more than half the time (guided build, Brand Studio) and plays mostly at 1x. From Level 2 on, assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, the targets are roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
 
-Features named above but not yet described (events, test track, dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
+Features named above but not yet described (events, dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
 
 ## FIRST TWO MINUTES
 

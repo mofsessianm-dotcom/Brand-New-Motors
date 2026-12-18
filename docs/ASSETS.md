@@ -80,8 +80,8 @@ Folder: `assets/audio/sfx/`.
 | `garage_door.mp3` | 1 | The car leaves the garage on a sale | Roller door running up | 1 to 1.5 s |
 | `goal_done.mp3` | 1 | A level goal is completed | Bright two-note chime with a wrench ting | 0.6 to 1 s |
 | `event_alert.mp3` | 1 | An event card appears | Neutral attention ping | 0.4 s |
-| `event_good.mp3` | 2 | Good news | Rising three-note figure | 0.6 to 0.9 s |
-| `event_bad.mp3` | 2 | Bad news | Falling two-note figure. Serious, not scary | 0.6 to 0.9 s |
+| `event_good.mp3` | 2 | Good news, such as a track test that finds nothing | Rising three-note figure | 0.6 to 0.9 s |
+| `event_bad.mp3` | 2 | Bad news, such as a track test that finds problems | Falling two-note figure. Serious, not scary | 0.6 to 0.9 s |
 | `overdraft_warning.mp3` | 1 | Cash drops below zero | Low, firm warning tone played on a real instrument | 0.8 to 1.2 s |
 | `year_end.mp3` | 1 | The year-end report opens | Short "curtain up" sting | 1.5 to 2 s |
 | `factory_loop.mp3` | 2 | Background on the factory screen | Steady production-line hum with soft clanks. Loops with no gap | 8 to 12 s loop |
@@ -92,10 +92,10 @@ Folder: `assets/audio/sfx/`.
 | `contract_sign.mp3` | 2 | A supplier contract is signed | Pen scratch and rubber stamp | 0.6 to 1 s |
 | `delivery.mp3` | 2 | Parts arrive | Truck air brake and crate thud | 0.8 to 1.2 s |
 | `review_drumroll.mp3` | 2 | Before a review score is shown | Snare roll building | 1.5 to 2 s |
-| `review_stamp.mp3` | 2 | The score lands | Big stamp thump | 0.4 to 0.6 s |
-| `track_squeal.mp3` | 2 | Test track | Tyre squeal through a corner | 1 to 1.5 s |
-| `track_passby.mp3` | 2 | Test track | A car passing at speed, generic engine | 1.5 to 2 s |
-| `crash_test.mp3` | 2 | Crash test | Cartoon-safe crunch and airbag puff. No glass, no screams | 0.8 to 1.2 s |
+| `review_stamp.mp3` | 2 | The score lands, 1.2 seconds after the drum roll starts | Big stamp thump | 0.4 to 0.6 s |
+| `track_squeal.mp3` | 2 | The handling course is booked | Tyre squeal through a corner | 1 to 1.5 s |
+| `track_passby.mp3` | 2 | Any other track test is booked | A car passing at speed, generic engine | 1.5 to 2 s |
+| `crash_test.mp3` | 2 | The crash test is booked | Cartoon-safe crunch and airbag puff. No glass, no screams | 0.8 to 1.2 s |
 | `dyno_start.mp3` | 2 | The dyno test begins | Starter motor cranking and catching | 1 to 1.5 s |
 | `ad_launch.mp3` | 1 | An ad campaign starts | Paper whoosh (flyers), usable for all channels | 0.5 to 0.8 s |
 | `camera_shutter.mp3` | 3 | Magazine and auto show moments | Two or three shutter clicks | 0.5 s |
@@ -208,6 +208,7 @@ Folder: `assets/art/icons/`. One file per icon, named `<name>.svg`. Design size 
 | --- | --- | --- |
 | Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`, `thumb_up`, `thumb_down`. Later: `ad_reward` |
 | Screens | 1 to 5 | `car_designer`, `brand_studio`, `parts_shop`, `market`, `marketing`, `money` (1); `factory`, `engine_workshop`, `suppliers`, `research`, `test_track` (2); `staff`, `dealers`, `rankings`, `materials` (3); `motorsport`, `auto_show`, `awards` (4); `museum`, `challenges` (5) |
+| Track tests | 2 | `test_brakes`, `test_handling`, `test_endurance`, `test_rough`, `test_crash` |
 | Car ratings | 1 | `rating_performance`, `rating_handling`, `rating_comfort`, `rating_safety`, `rating_reliability`, `rating_efficiency`, `rating_utility`, `rating_style` |
 | Brand meters | 1 | `meter_awareness`, `meter_reputation`, `meter_identity` |
 | Focus areas | 1 | `focus_speed`, `focus_safety`, `focus_eco`, `focus_luxury`, `focus_tough`, `focus_value`, `focus_style`, `focus_reliability` |
@@ -244,7 +245,7 @@ Folder: `assets/art/ui/`. SVG only. Each is a stretchable frame: the corners kee
 | `meter_frame.svg` | 1 | 96×20, corners 10 | Frame for rating and progress bars |
 | `speech_bubble.svg` | 1 | 96×72, corners 20 | For the mechanic's guidance, with a tail on the lower left |
 | `tooltip.svg` | 1 | 96×56, corners 12 | "Why this number" explanations |
-| `stamp_score.svg` | 2 | 160×160 | Round review-score stamp, slightly rough edge |
+| `stamp_score.svg` | 2 | 160×160 | Round review-score stamp, slightly rough edge. The game writes the score over it in dark ink, so keep the middle plain and light |
 
 ### Scenes
 
@@ -270,8 +271,8 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `factory_outside.svg` | 3 | 960×512 | Factory building with a blank sign area. Uses marker colours |
 | `station_body.svg`, `station_paint.svg`, `station_powertrain.svg`, `station_assembly.svg`, `station_inspection.svg` | 2 | 384×384 each | One machine per station. Five levels are shown by the game adding parts, so keep the base simple |
 | `dyno_cell.svg` | 2 | 640×384 | Test cell with stand and extraction pipe. The engine is drawn by the game |
-| `track_backdrop.svg` | 2 | 512×384, tiles sideways | Test track: tarmac, kerb, tyre wall, low hills |
-| `crash_barrier.svg` | 2 | 256×384 | Crash-test block with hazard stripes |
+| `track_backdrop.svg` | 2 | 960×420, shown as one picture | Test track seen side-on: sky and low hills in the top two thirds, kerb and tarmac in the bottom third. The game crops the sides and top to fit, so keep the road at the bottom. The prototype is drawn on top by the game |
+| `crash_barrier.svg` | 2 | 256×384 | Crash-test block with hazard stripes. Shown at the right of the track during the crash test |
 | `dealer_front.svg` | 3 | 640×384 | Glass-fronted showroom with blank sign. Uses marker colours |
 | `map_portside.svg`, `map_highlands.svg`, `map_metro_bay.svg`, `map_sunreach.svg` | 1, 3, 4, 4 | 512×512 each | Stylised region tile: harbour town, mountain roads, glass towers on a bay, wide sunny sprawl |
 | `show_stage.svg` | 4 | 960×512 | Auto show and awards stage with spotlights and a turntable |

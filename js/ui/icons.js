@@ -57,6 +57,12 @@ const ICONS = {
   station_inspection: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M7.8 10.6l1.9 1.9 3.3-3.6"/>',
   worker: '<circle cx="12" cy="8" r="3"/><path d="M8 7h8M9.5 5a2.8 2.8 0 0 1 5 0M5.5 20c0-4 2.6-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/>',
   robot: '<path d="M4 20h7M7.5 20v-4l4-6 5 2M16.5 12l2.5-2M16.5 12l3 1"/><circle cx="7.5" cy="16" r="1.4"/><circle cx="11.5" cy="10" r="1.4"/>',
+  test_track: '<path d="M5 21V4"/><path d="M5 4.5h13v8H5"/><path d="M9.3 4.5v8M13.7 4.5v8M5 8.5h13"/>',
+  test_brakes: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20"/>',
+  test_handling: '<path d="M8 20l4-15 4 15"/><path d="M5 20h14M9.4 15h5.2M10.6 10.5h2.8"/>',
+  test_endurance: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.8 2M9.5 3h5M12 3v2.5"/>',
+  test_rough: '<path d="M2.5 17c1.6 0 1.6-3 3.2-3s1.6 3 3.2 3 1.6-3 3.2-3 1.6 3 3.2 3 1.6-3 3.2-3 1.4 3 3 3"/><path d="M8 5.5l-1.2 3.2M12.6 4.5l-1.2 3.2M17.2 5.5L16 8.7"/>',
+  test_crash: '<path d="M19 4v16"/><path d="M19 7l-3 2M19 12l-3 2M19 17l-3 2"/><path d="M3 15.5v-2.2l2.2-.4 1.8-2.6h4.4l2.4 2.9V15.5"/><circle cx="6.3" cy="16" r="1.7"/><circle cx="11.7" cy="16" r="1.7"/>',
   money: '<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
 };
 

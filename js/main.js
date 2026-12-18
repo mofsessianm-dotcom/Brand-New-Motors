@@ -26,9 +26,10 @@ import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js
 import { createGuide } from './ui/guide.js';
 import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
+import { createTrack } from './ui/track.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
-import { openYearReport, openLevelUp, openFirstSale } from './ui/moments.js';
+import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -151,6 +152,7 @@ export async function loadGame(report, startedAt) {
   let pricing = null;
   let workshop = null;
   let factory = null;
+  let track = null;
   let priceTarget = null;
   const openPricing = (target) => { priceTarget = target; if (screens.current() === 'price') screens.show('hub', true); screens.show('price'); };
   const hub = createHub({
@@ -171,7 +173,7 @@ export async function loadGame(report, startedAt) {
   screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
   screens.register('price', () => {
     if (!priceTarget) return h('div.screen');
-    pricing = createPricing({ store, target: priceTarget, onDone: () => screens.show('hub') });
+    pricing = createPricing({ store, target: priceTarget, onDone: () => screens.show('hub'), onPrototype: () => screens.show('track') });
     return pricing;
   });
   screens.register('engines', () => {
@@ -198,6 +200,12 @@ export async function loadGame(report, startedAt) {
     const leave = factory.leave;
     factory.leave = () => { const ok = leave(); factory = null; return ok; };
     return factory;
+  });
+  screens.register('track', () => {
+    track = createTrack({ store, getSettings: () => settings, onDesign: () => screens.show('design') });
+    const leave = track.leave;
+    track.leave = () => { const ok = leave(); track = null; return ok; };
+    return track;
   });
   screens.register('money', () => createMoney({ store }));
   screens.register('marketing', () => createMarketing({ store }));
@@ -240,6 +248,7 @@ export async function loadGame(report, startedAt) {
     getPricing: () => pricing,
     getWorkshop: () => workshop,
     getFactory: () => factory,
+    getTrack: () => track,
     openPricing,
   });
 
@@ -283,8 +292,10 @@ export async function loadGame(report, startedAt) {
       setTimeout(() => openFirstSale(s.models.find((m) => m.sold > 0), brandHexes(s), s.brand.logo), 50);
     } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) audio.play('cash_in');
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
-      'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
+      'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
+    if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();
     if (screens.current() === 'hub') hub.render();
@@ -302,6 +313,21 @@ export async function loadGame(report, startedAt) {
       store.dispatch({ type: 'closeReport' });
       if (r.year > 1 && store.get().guide === 'done') platform.adBreak('year_end');
     });
+  }
+
+  // Launch day: the cover comes off, then the magazine's road test. An ad break follows the review.
+  let launchOpen = false;
+  function showLaunch() {
+    const s = store.get();
+    const model = s.models.find((m) => m.id === s.pendingReview);
+    if (!model || launchOpen) return;
+    launchOpen = true;
+    const done = () => {
+      launchOpen = false;
+      store.dispatch({ type: 'closeReview' });
+      if (store.get().guide === 'done') platform.adBreak('launch_review');
+    };
+    openReveal(s, model, { reducedMotion: settings.reducedMotion, onSkip: done, onRead: () => openReview(store.get(), model, done) });
   }
 
   // ---- Reasons to stop time and sound ----
@@ -356,6 +382,7 @@ export async function loadGame(report, startedAt) {
   topbar.render();
   guide.render();
   if (store.get().report) setTimeout(showReport, 400);
+  else if (store.get().pendingReview !== null) setTimeout(showLaunch, 400);
   report(95);
   await nextFrame();
   await nextFrame();

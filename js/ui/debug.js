@@ -16,7 +16,7 @@ import { button, dialog, tabs, toast, closeAllDialogs, clearToasts, dialogCount 
 import { getLayout } from './layout.js';
 
 export function installDebug(game) {
-  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner, getPricing, openPricing, getWorkshop, getFactory } = game;
+  const { store, screens, getSettings, changeSetting, loadSave, newGame, bootInfo, getStudio, getDesigner, getPricing, openPricing, getWorkshop, getFactory, getTrack } = game;
 
   const api = {
     state: () => store.get(),
@@ -50,6 +50,25 @@ export function installDebug(game) {
       if (store.get().report) api.dispatch({ type: 'closeReport' });
       return store.get().factory.lines[0];
     },
+    track: () => (getTrack() ? getTrack().debug : null),
+    // Jumps to the Test Track with a prototype on it. stage: 'new' (nothing tested), 'running' (two tests
+    // booked, one week in), 'found' (every test done, problems waiting), 'fixed' (ready to launch).
+    trackReady(stage = 'new') {
+      if (store.get().level < 2) api.setLevel(2);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().cash < 60000) api.addCash(60000);
+      if (store.get().prototype) api.dispatch({ type: 'scrapPrototype' });
+      const base = newDesign('hatchback');
+      api.dispatch({ type: 'buildPrototype', design: { ...base, name: 'Wren', parts: { ...base.parts, suspension: 'su_sport', tyres: 'ty_sport', brakes: 'br_drum', tech: 'tk_premium' } }, price: 9500 });
+      if (stage === 'running') { api.dispatch({ type: 'runTests', tests: ['handling', 'crash'] }); api.skipWeeks(1); }
+      if (stage === 'found' || stage === 'fixed') { api.dispatch({ type: 'runTests', tests: ['brakes', 'handling', 'endurance', 'rough', 'crash'] }); api.skipWeeks(6); }
+      if (stage === 'fixed') for (const f of store.get().prototype.faults) api.dispatch({ type: 'fixFault', fault: f.id });
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      api.goto('track');
+      return store.get().prototype;
+    },
+    trackTab(id) { api.goto('track'); return getTrack().debug.setTab(id); },
     factoryTab(id) { api.goto('factory'); return getFactory().debug.setTab(id); },
     workshopTab(id) { api.goto('engines'); return getWorkshop().debug.setTab(id); },
     openPricing: (target) => openPricing(target),

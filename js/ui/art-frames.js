@@ -8,7 +8,7 @@ export const UI_SLOTS = [
   'panel', 'panel_raised', 'card', 'card_selected', 'card_locked',
   'button_primary', 'button_secondary', 'button_pressed', 'button_round',
   'tab', 'tab_active', 'topbar', 'slider_track', 'slider_knob', 'toggle_off', 'toggle_on',
-  'meter_frame', 'speech_bubble', 'tooltip',
+  'meter_frame', 'speech_bubble', 'tooltip', 'stamp_score',
 ];
 
 export function applyArtFrames(root, state) {

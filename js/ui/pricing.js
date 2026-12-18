@@ -4,7 +4,8 @@ import { STRINGS, t } from '../data/strings.js';
 import { brandHexes } from '../sim/state.js';
 import { carStats } from '../sim/car.js';
 import { verdicts, suggestPrice } from '../sim/market.js';
-import { priceLimits, buildCapacityPerMonth, modelsOnSale, modelsMax } from '../sim/reduce.js';
+import { priceLimits, buildCapacityPerMonth, modelsOnSale, modelsMax, trackOpen } from '../sim/reduce.js';
+import { prototypeInfo } from '../sim/track.js';
 import { formatMoney } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
@@ -26,7 +27,7 @@ export function verdictText(v) {
 export const formatBuyers = (n) => (n >= 9.5 ? String(Math.round(n)) : n >= 0.05 ? n.toFixed(1) : '0');
 
 // target: { design } for a new model, or { modelId } for one already launched.
-export function createPricing({ store, target, onDone }) {
+export function createPricing({ store, target, onDone, onPrototype }) {
   const state = () => store.get();
   const model = () => (target.modelId ? state().models.find((m) => m.id === target.modelId) : null);
   const design = model() ? model().design : target.design;
@@ -69,7 +70,20 @@ export function createPricing({ store, target, onDone }) {
     clear(actions);
     const m = model();
     actions.append(button({ label: P.useSuggested, onClick: () => { price = suggestion().best; priceSlider.querySelector('input').value = price; priceSlider.querySelector('.slider-value').textContent = formatMoney(price); refresh(); } }));
-    if (!m) {
+    if (!m && trackOpen(state())) {
+      // From Level 2 a new car goes to the Test Track first.
+      const info = prototypeInfo(state(), design);
+      actions.append(button({ label: t('pricing.prototype', { cost: formatMoney(info.cost) }), iconName: 'test_track', variant: 'primary', sound: 'ui_confirm', className: 'price-go price-proto', locked: !info.ok, onClick: () => {
+        const now = prototypeInfo(state(), design);
+        if (now.reason === 'not_buildable') { toast(P.notBuildable, 'warn'); return; }
+        if (now.reason === 'busy') { toast(P.prototypeBusy, 'warn'); return; }
+        if (now.reason === 'cash') { toast(t('pricing.prototypeCannotAfford', { cost: formatMoney(now.cost) }), 'warn'); return; }
+        store.dispatch({ type: 'buildPrototype', design, price });
+        if (!state().prototype) return;
+        toast(t('pricing.prototypeBuilt', { model: state().prototype.name }), 'good');
+        onPrototype();
+      } }));
+    } else if (!m) {
       actions.append(button({ label: P.launch, variant: 'primary', sound: 'ui_confirm', className: 'price-go', onClick: () => {
         if (!stats.buildable) { toast(P.notBuildable, 'warn'); return; }
         if (modelsOnSale(state()) >= modelsMax()) { toast(t('pricing.full', { max: modelsMax() }), 'warn'); return; }
@@ -96,7 +110,10 @@ export function createPricing({ store, target, onDone }) {
     h('section.scroll.price-main', null,
       h('header.screen-head', null, h('div.screen-head-text', null, h('h1.screen-title', { text: name }), h('p.screen-blurb', { text: t('pricing.buildCost', { cost: formatMoney(cost) }) }))),
       h('div.price-car', { html: renderCar(design, { colours: brandHexes(state()), logo: state().brand.logo, fit: true, title: name }) }),
-      priceSlider, h('div.row', null, profit, hint), actions),
+      priceSlider, h('div.row', null, profit, hint),
+      !model() && trackOpen(state()) ? h('p.hint.price-proto-note', { text: P.prototypeNote }) : null,
+      model() && model().review ? h('p.chip.price-review', null, icon('star'), h('span', { text: t('pricing.review', { score: model().review.score.toFixed(1) }) })) : null,
+      actions),
     h('section.price-side', null, total, cards));
   refresh();
   renderActions();
