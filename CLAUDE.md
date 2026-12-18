@@ -58,7 +58,7 @@ Uploading a draft archive purely so the owner can test it in the QA tool is allo
 
 ### Playgama game entry
 
-- Title: Brand New Motors. Engine: plain JavaScript. Status: draft, nothing uploaded or published, no features declared.
+- Title: Brand New Motors. Engine: plain JavaScript. Status: draft. Archives are uploaded for the QA tool only (see Playgama uploads); nothing is published or submitted, and no features are declared.
 - Application id: `cmxpdxsdl0vzpop0hkqosh8cj`
 
 ### Size matrix
@@ -169,7 +169,7 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 - `brand-new-motors-0.1.0` (archive `cmxpj8mpe15x5op0hmo5ltd80`): foundation and Brand Studio. Build check passed.
 - `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed.
 - `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
-UPLOAD_PLACEHOLDER
+- `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 
 ### GitHub
 
