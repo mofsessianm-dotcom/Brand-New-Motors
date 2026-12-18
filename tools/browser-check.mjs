@@ -492,6 +492,20 @@ try {
   await page.click('.ev-opt-quiet');
   await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
+  // ---- Level 5: the Legend ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(104); BNM.pause(true); BNM.factoryReady(4); BNM.setLevel(4); BNM.closeDialogs(); });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.meetGoals(); });
+  await page.waitForSelector('.legend-next', { timeout: 3000 }).catch(() => {});
+  check('meeting the Level 4 goals reaches Level 5 and opens the Legend ceremony', await page.evaluate(() => BNM.state().level === 5 && BNM.state().legend.week !== null && !!document.querySelector('.legend') && /From one garage/.test(document.querySelector('.legend').textContent)));
+  for (let i = 0; i < 4; i += 1) await page.click('.legend-next');
+  check('the ceremony ends with an offer to keep playing and a way into the museum', await page.evaluate(() => /Keep building/.test(document.querySelector('.legend-next').textContent) && !document.querySelector('.legend-museum').hidden));
+  await page.click('.legend-museum');
+  check('the museum shows every model the brand made', await page.evaluate(() => document.querySelectorAll('.museum-car').length === BNM.state().models.length && !!document.querySelector('.museum-replay')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); document.querySelectorAll('.hub-side .tab')[1].click(); });
+  check('the hub shows the first endless challenge', await page.evaluate(() => /Challenge 1/.test(document.querySelector('.goal-list').textContent)));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

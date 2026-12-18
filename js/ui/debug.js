@@ -34,6 +34,9 @@ export function installDebug(game) {
       return store.get().week;
     },
     setResearch(branch, tier) { store.dispatch({ type: 'debugSetResearch', branch, tier: Number(tier) }); return store.get().research.done[branch]; },
+    setFlag(key, value = true) { store.dispatch({ type: 'debugSetFlag', key, value }); return store.get().flags[key]; },
+    // Meets every goal of the current level through the test hooks, so the next level arrives as in play.
+    meetGoals() { const lv = store.get().level; if (lv === 4) { api.setFlag('motorsportSeasonWon'); api.setFlag('rankedFirst'); api.setStat('bestEcoReview', 9); api.setStat('regionsSoldIn', 4); } return store.get().level; },
     setStat(key, value) { store.dispatch({ type: 'debugSetStat', key, value: Number(value) }); return store.get().stats[key]; },
     studio: () => (getStudio() ? getStudio().debug : null),
     designer: () => (getDesigner() ? getDesigner().debug : null),
@@ -78,6 +81,8 @@ export function installDebug(game) {
     // Test tools only: make rewarded ads exist locally and end as watched ('rewarded') or closed early ('closed').
     setRewarded: (mode) => { platform.setTestRewarded(mode); return platform.isRewardedSupported(); },
     showRescue: () => game.showRescue(),
+    showLegend: () => game.showLegend(),
+    showMuseum: () => game.showMuseum(),
     // Opens a random event now (test tools only).
     openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },

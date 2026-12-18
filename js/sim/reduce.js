@@ -7,7 +7,7 @@ import { PALETTE } from '../data/palette.js';
 import { FOCUS_IDS } from '../data/focus.js';
 import { NAME_MAX, SLOGAN_MAX } from '../data/names.js';
 import { LOGO_LIMITS } from '../data/logo-parts.js';
-import { STAT_KEYS } from '../data/goals.js';
+import { STAT_KEYS, FLAG_KEYS } from '../data/goals.js';
 import { checkText } from './text-filter.js';
 import { validateLogo, clampLayer } from './logo.js';
 import { cleanDesign, freeDesignName, carStats, partOf } from './car.js';
@@ -26,6 +26,7 @@ import { rivalsWeek, yearRankings } from './rivals.js';
 import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
 import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
 import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow } from './level4.js';
+import { becomeLegend, challengeWeek } from './legend.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -83,6 +84,7 @@ function tickWeek(state) {
   s = showWeek(s, addNews);
   s = rulesWeek(s, addNews);
   s = recallCheck(s);
+  s = challengeWeek(s, addNews);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -302,7 +304,7 @@ export function reduce(state, action) {
       if (s === state) return state;
       break;
     case 'bookShow':
-      s = bookShow(state, action.model, action.stand, addNews);
+      s = bookShow(state, action.model, action.stand, addNews, !!action.concept);
       if (s === state) return state;
       break;
     case 'chooseEvent':
@@ -541,6 +543,10 @@ export function reduce(state, action) {
       s = { ...state, research: { done: { ...state.research.done, [action.branch]: tier }, project: p && p.branch === action.branch ? null : p } };
       break;
     }
+    case 'debugSetFlag':
+      if (!FLAG_KEYS.includes(action.key)) return state;
+      s = { ...state, flags: { ...state.flags, [action.key]: !!action.value } };
+      break;
     case 'debugAddCash':
       if (!Number.isFinite(action.amount)) return state;
       s = { ...state, cash: state.cash + Math.round(action.amount) };
@@ -556,6 +562,8 @@ export function reduce(state, action) {
       return state;
   }
   let out = nextGuide(applyGoals(s, addNews));
+  // Level 5 is the win: the Legend ceremony is due, and the endless challenges begin.
+  if (out.level >= B.maxLevel && out.legend.week === null) out = becomeLegend(out);
   if (state.level < B.rivals.activeLevel && out.level >= B.rivals.activeLevel) out = addNews(out, 'bad', 'rivals_notice');
   return out;
 }

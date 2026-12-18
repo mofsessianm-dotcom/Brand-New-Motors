@@ -1294,3 +1294,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .l4-chip { white-space: normal; border-radius: 0.8rem; max-width: 100%; }
 .l4-table { width: 100%; }
 .rg-rules { grid-column: 1 / -1; }
+
+/* ---------- The Legend ceremony and the museum ---------- */
+.legend-body { align-items: center; text-align: center; }
+.legend-logo { width: 7rem; height: 7rem; margin: 0 auto; }
+.legend-logo svg { width: 100%; height: 100%; }
+.legend-star { width: 5rem; height: 5rem; }
+.museum-cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.5rem; }
+.museum-car { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.5rem; border: var(--line) solid var(--ink); border-radius: 0.7rem; background: var(--panel-lo); }
+.museum-art { width: 100%; aspect-ratio: 2.5; display: block; }
+.museum-art svg { width: 100%; height: 100%; display: block; }
+.museum-open { align-self: flex-start; margin-bottom: 0.5rem; }

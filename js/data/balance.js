@@ -342,6 +342,22 @@ export const BALANCE = {
   },
   recalls: { level: 4, faultsAt: 0.05, costShare: 0.1, reputationIgnore: 3, reputationRecall: 1 },
 
+  // Level 5: concept cars at the auto show, and the endless challenges after the Legend ceremony.
+  legend: {
+    conceptBoost: 2, conceptIdentity: 5,
+    challenges: [
+      { id: 'sell_year', target: 3000, reward: 250000 },
+      { id: 'title', target: 1, reward: 300000 },
+      { id: 'review_95', target: 9.5, reward: 200000 },
+      { id: 'reputation', target: 85, reward: 200000 },
+      { id: 'models', target: 8, reward: 150000 },
+      { id: 'awards_year', target: 3, reward: 250000 },
+      { id: 'number_one', target: 1, reward: 300000 },
+      { id: 'dealers', target: 15, reward: 200000 },
+    ],
+    rewardReputation: 2,
+  },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

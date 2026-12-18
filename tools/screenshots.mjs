@@ -105,6 +105,10 @@ const VIEWS = {
   'marketing-team': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.addCash(200000); BNM.dispatch({ type: 'enterTeam', model: BNM.state().models[0].id, budget: 1 }); BNM.skipWeeks(12); BNM.goto('hub'); BNM.goto('marketing'); setTimeout(() => { BNM.closeDialogs(); const l = document.querySelector('.mk-list'); l.scrollTop = l.scrollHeight; }, 150); },
   'market-rules': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.skipWeeks(30); BNM.marketTab('regions'); setTimeout(() => BNM.closeDialogs(), 150); },
   recall: () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.openEvent('recall'); },
+  legend: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); }, 150); },
+  'legend-end': () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); for (let i = 0; i < 4; i += 1) document.querySelector('.legend-next').click(); }, 150); },
+  museum: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showMuseum(); }, 150); },
+  'hub-challenge': () => { BNM.factoryReady(4); BNM.setLevel(4); BNM.meetGoals(); setTimeout(() => { BNM.closeDialogs(); BNM.goto('hub'); document.querySelectorAll('.hub-side .tab')[1].click(); }, 200); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

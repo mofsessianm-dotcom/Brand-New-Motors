@@ -158,6 +158,7 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - Materials market and in-house bodies and chassis: built. `js/data/materials.js` (in-house parts are generated into `PARTS` with `inhouse: true`, `supplier: null`), `js/sim/materials.js`, Parts screen cards. Save version 14. `slotCosts(design, ctx, suppliers, materials)`; in-house material use is logged as `mat:<material>` in the weekly supplier spend and drawn from stock. Test hook `BNM.setResearch(branch, tier)`.
 - Events and the bank loan: built. `js/data/events.js`, `js/sim/events.js` (also the loan), event dialog `openEvent` in `js/ui/moments.js`, loan card on the Money screen. Save version 15. Bots and `BNM.skipWeeks` take an open event's last (cautious) option. Test hook `BNM.openEvent(id)`.
 - Level 4: built. `js/sim/level4.js` (motorsport, auto show, awards night, standards board rules, recalls), cards on the Marketing screen and the Market screen. Save version 16. Recalls reuse the event dialog (`events.open = { id: 'recall', model }`). `stats.bestEcoReview` is set at launch for hybrid and electric cars.
+- Level 5: built. `js/sim/legend.js` (the story from real history, endless challenges), `openLegend` and `openMuseum` in `js/ui/moments.js`, museum button on the Brand Card, challenge on the hub. Save version 17. Test hooks `BNM.setFlag`, `BNM.meetGoals()` (Level 4 only), `BNM.showLegend()`, `BNM.showMuseum()`.
 
 ### Going broke: how it is built
 

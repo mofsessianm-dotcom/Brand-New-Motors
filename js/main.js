@@ -31,7 +31,7 @@ import { createSuppliers } from './ui/suppliers.js';
 import { createResearch } from './ui/research.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
-import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue, openEvent } from './ui/moments.js';
+import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue, openEvent, openLegend, openMuseum } from './ui/moments.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -225,6 +225,7 @@ export async function loadGame(report, startedAt) {
       // While the studio is open the interface wears the draft colours; leaving puts the saved ones back.
       previewColours: (hexes) => { if (hexes) applyThemeColours(app, hexes); else retheme(); },
       onLeft: () => { studio = null; },
+      onMuseum: () => showMuseum(),
     });
     return studio;
   });
@@ -251,6 +252,8 @@ export async function loadGame(report, startedAt) {
     getMarketing: () => marketing,
     getResearch: () => research,
     getMarket: () => market,
+    showLegend: () => showLegend(),
+    showMuseum: () => showMuseum(),
     showOverdraft: () => showOverdraft(),
     openPricing,
   });
@@ -279,7 +282,8 @@ export async function loadGame(report, startedAt) {
         worthSaving = 'level_up';
         const reached = s.level;
         // The celebration, then an ad break once it is closed.
-        if (action.type !== 'debugSetLevel') setTimeout(() => openLevelUp(reached, () => platform.adBreak('level_up')), 50);
+        // Level 5 is the win: the Legend ceremony instead of the usual celebration.
+        if (action.type !== 'debugSetLevel') setTimeout(() => (reached >= B.maxLevel ? showLegend() : openLevelUp(reached, () => platform.adBreak('level_up'))), 50);
       } else if (s.level !== prev.level) worthSaving = 'level';
       if (s.history.length > prev.history.length) {
         save.takeSnapshot();
@@ -356,6 +360,10 @@ export async function loadGame(report, startedAt) {
     };
     openReveal(s, model, { reducedMotion: settings.reducedMotion, onSkip: done, onRead: () => openReview(store.get(), model, done) });
   }
+
+  // The Legend ceremony, and the museum it leads to.
+  function showMuseum() { openMuseum(store.get(), { onReplay: () => showLegend() }); }
+  function showLegend() { openLegend(store.get(), { onMuseum: showMuseum, onClose: () => platform.adBreak('level_up') }); }
 
   // A random event, one at a time.
   let eventOpen = false;

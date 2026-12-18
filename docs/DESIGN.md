@@ -346,6 +346,16 @@ As built (session 8). Each of these opens at Level 4.
 - Recalls: once a month, a model on sale that has sold cars and has a hidden-fault share of 5% or more forces a choice, once per model. Recalling costs 10% of its build cost for every car sold, cures its faults for future cars and adds 1 Reputation with everyone; keeping quiet costs 3 Reputation with everyone.
 - The best review of a hybrid or electric car is recorded for the Level 4 goal.
 
+## LEVEL 5 AND THE LEGEND
+
+As built (session 8).
+
+- Reaching Level 5 is the win. Instead of the usual celebration, the Legend ceremony tells the brand's story in five pages, from its real history: how many years since it began and its first car (drawn); its best-reviewed car and score; its biggest seller, how many cars it sold in all, how many models and in how many regions; its awards, championships and best place in the Brand Rankings; and a closing page. It ends with "Keep building" and a way into the museum. An ad break follows, as after any level-up.
+- The brand museum opens from the Brand Card in the Brand Studio at Level 5: every model the brand ever launched (drawn, with its launch date, cars sold and review), the milestones (founding and each level reached) and its trophies (championships and awards). It can replay the ceremony.
+- Concept cars: at Level 5 the auto show can show any saved design, on sale or not, as a concept car. Its Awareness and Reputation effects are doubled, and it adds 5 more Identity.
+- Supercars unlock at Level 5 (see Car).
+- Endless challenges: after the ceremony one challenge at a time appears in the Goals list, each with a reward of 150,000 to 300,000 and 2 Reputation with everyone: sell 3,000 more cars, win another championship, launch a car that scores 9.5, reach Reputation 85, have eight models on sale at once, win three more awards, finish a year at number one again, or run fifteen dealerships. A met challenge pays at once and the next is drawn.
+
 ## EVENTS
 
 As built (session 8): from the end of the guided start, a random event happens every 20 to 40 weeks (the first around week 16). The game pauses on a dialog with two or three choices; closing it without choosing takes the last, cautious one. Events the brand has seen least come up first, and each has a level it can happen from and sometimes a condition (a first sale, a factory, engineers on staff). Fourteen events so far: a newspaper interview, a school visit, a find in the shed, a charity rally, a rumour online, a famous driver's post, a flooded yard, a factory open day, a rival poaching an engineer, a trade fair, a film crew, an eco award, restoring one of the brand's first cars, and a charity gala. Choices cost money and move Awareness, Reputation, Identity or staff. A choice that costs nothing can always be taken, even in debt. Rule changes from the motoring standards board are part of Level 4 (see Level 4 below).

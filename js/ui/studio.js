@@ -31,7 +31,7 @@ export function problemText(reason, max, suggestion) {
   return t(`studio.problems.${reason}`, { max, suggestion });
 }
 
-export function createStudio({ store, previewColours, newSeed, onLeft }) {
+export function createStudio({ store, previewColours, newSeed, onLeft, onMuseum }) {
   let draft = draftOf(store.get().brand);
   let typed = { name: draft.name, slogan: draft.slogan }; // what is in the text boxes, valid or not
   let undoStack = [];
@@ -471,7 +471,9 @@ export function createStudio({ store, previewColours, newSeed, onLeft }) {
       ? s.brand.focus.map((id) => h('span.chip', null, icon(FOCUS_AREAS.find((f) => f.id === id).icon), h('span', { text: STRINGS.focus[id].name })))
       : [h('span.hint', { text: STRINGS.studio.noFocus })];
     const [one, two] = hexes();
-    return h('div.scroll.studio-form', null,
+    // From Level 5 the card leads to the brand museum.
+    const museum = s.level >= 5 && onMuseum ? button({ label: STRINGS.museum.open, iconName: 'star', variant: 'primary', className: 'museum-open', onClick: onMuseum }) : null;
+    return h('div.scroll.studio-form', null, museum,
       h('section.brand-card', null,
         h('div.card-top', { style: { background: one } },
           h('span.card-logo', { html: renderLogo(draft.logo, { colours: [one, two], title: draft.name }) })),

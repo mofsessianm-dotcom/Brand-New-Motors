@@ -10,7 +10,9 @@ import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js'
 import { toast } from './kit.js';
 import { EVENTS as EVENT_LIST } from '../data/events.js';
 import { recallCost } from '../sim/level4.js';
-import { h } from './dom.js';
+import { legendStory } from '../sim/legend.js';
+import { renderLogo } from './logo.js';
+import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { button, dialog, statTile, progress } from './kit.js';
 import { renderCar } from './car.js';
@@ -210,5 +212,64 @@ export function openEvent(state, onChoose) {
     body: h('div.moment-body', null, h('span.moment-star', null, icon('news')), h('p.dialog-text', { text: t(`events.${ev.id}.text`, vars) })),
     actions: buttons });
   play('event_alert');
+  return d;
+}
+
+// ---------- The Legend ceremony: the brand's own story, page by page ----------
+export function openLegend(state, { onMuseum, onClose } = {}) {
+  const T = STRINGS.legend;
+  const story = legendStory(state);
+  const vars = {
+    brand: story.brand, years: story.years,
+    first: story.first ? story.first.name : T.noFirst,
+    best: story.best ? story.best.name : T.noBest, score: story.best ? story.best.score.toFixed(1) : '—',
+    seller: story.seller ? story.seller.name : T.noSeller, sold: formatNumber(story.seller ? story.seller.sold : 0),
+    carsSold: formatNumber(story.carsSold), models: story.models, regions: story.regions,
+    awards: story.awards, titles: story.titles, rank: story.bestRank || 7,
+  };
+  const carOf = [story.first, story.best, story.seller].map((x) => (x ? state.models.find((m) => m.id === x.id) : null));
+  let page = 0;
+  const body = h('div.moment-body.legend-body');
+  const nextBtn = button({ label: T.next, variant: 'primary', sound: 'ui_confirm', className: 'legend-next', onClick: () => {
+    if (page < T.pages.length - 1) { page += 1; render(); return; }
+    d.close();
+  } });
+  const museumBtn = button({ label: T.museum, className: 'legend-museum', onClick: () => { d.close(); if (onMuseum) onMuseum(); } });
+  function render() {
+    clear(body);
+    const P = T.pages[page];
+    const car = carOf[page] || null;
+    body.append(
+      h('p.list-head', { text: `${page + 1} / ${T.pages.length}` }),
+      page === T.pages.length - 1 ? h('span.moment-star.legend-star', null, icon('star')) : car ? h('div.moment-car', { html: renderCar(car.design, { colours: brandHexes(state), logo: state.brand.logo, fit: true }) }) : h('div.legend-logo', { html: renderLogo(state.brand.logo, { colours: brandHexes(state) }) }),
+      h('h3.review-headline', { text: P.head }),
+      h('p.dialog-text', { text: t(`legend.pages.${page}.text`, vars) }));
+    nextBtn.querySelector('.btn-label').textContent = page < T.pages.length - 1 ? T.next : T.keepPlaying;
+    museumBtn.hidden = page < T.pages.length - 1;
+  }
+  const d = dialog({ title: T.title, wide: true, className: 'moment legend', onClose, body, actions: [museumBtn, nextBtn] });
+  render();
+  play('celebrate_big'); play('crowd_applause');
+  return d;
+}
+
+// ---------- The brand museum ----------
+export function openMuseum(state, { onReplay } = {}) {
+  const T = STRINGS.museum;
+  const colours = brandHexes(state);
+  const cars = state.models.slice().sort((a, b) => a.launchedWeek - b.launchedWeek).map((m) => h('div.museum-car', null,
+    h('span.museum-art', { html: renderCar(m.design, { colours, logo: state.brand.logo, fit: true, ground: false }) }),
+    h('strong', { text: m.name }),
+    h('span.hint', { text: [formatDate(m.launchedWeek, true), t('museum.sold', { count: formatNumber(m.sold) }), m.review ? t('museum.review', { score: m.review.score.toFixed(1) }) : null].filter(Boolean).join(' · ') })));
+  const levels = Object.entries(state.goalsDone).length ? [2, 3, 4, 5].filter((l) => state.level >= l).map((l) => t('museum.level', { level: l, name: STRINGS.levelNames[l] })) : [];
+  const awards = state.level4 ? state.level4.awards.map((a) => `${STRINGS.level4.awardNames[a.id]} · ${t('dateYear', { year: a.year })}`) : [];
+  const d = dialog({ title: t('museum.title', { brand: state.brand.name }), wide: true, className: 'museum',
+    body: h('div.moment-body', null,
+      h('p.list-head', { text: T.cars }), h('div.museum-cars', null, cars),
+      h('p.list-head', { text: T.milestones }), h('ul.moment-list', null, [T.founded, ...levels].map((x) => h('li', null, icon('check'), h('span', { text: x })))),
+      h('p.list-head', { text: T.trophies }),
+      h('p', { text: t('museum.titles', { count: state.level4 ? state.level4.titles : 0 }) }),
+      awards.length ? h('ul.moment-list', null, awards.map((x) => h('li', null, icon('star'), h('span', { text: x })))) : h('p.hint', { text: T.awardsNone })),
+    actions: [state.legend && state.legend.week !== null ? button({ label: T.replay, className: 'museum-replay', onClick: () => { d.close(); if (onReplay) onReplay(); } }) : null].filter(Boolean) });
   return d;
 }

@@ -6,7 +6,7 @@ import { awarenessOfGroup, overallAwareness } from '../sim/meters.js';
 import { formatMoney, formatMoneyShort, formatNumber } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { button, tabs, statTile, toast, progress, popover, dialog, segmented, slider } from './kit.js';
+import { button, tabs, statTile, toast, progress, popover, dialog, segmented, slider, toggle } from './kit.js';
 import { RATINGS } from '../data/parts.js';
 import { REGIONS_DATA } from '../data/regions.js';
 import { RIVALS } from '../data/rivals.js';
@@ -267,7 +267,7 @@ export function createMarketing({ store }) {
   }
 
   // ---- Level 4: the racing team and the auto show ----
-  const pick = { car: null, budget: 1, stand: 'small' };
+  const pick = { car: null, budget: 1, stand: 'small', concept: false, design: null };
   function level4Cards() {
     const s = store.get();
     const L = STRINGS.level4;
@@ -311,16 +311,22 @@ export function createMarketing({ store }) {
       h('div.loop-card-head', null, icon(open ? 'star' : 'lock', 'loop-icon'), h('h2.panel-title', { text: L.autoShow })),
       h('p', { text: L.autoShowText }));
     if (!open) as.append(h('p.hint', { text: L.locked }));
-    else if (s.level4.show) { const car = s.models.find((m) => m.id === s.level4.show.model); as.append(h('p.chip.l4-chip', null, icon('check'), h('span', { text: t('level4.booked', { model: car ? car.name : '', stand: L.stands[s.level4.show.stand].toLowerCase() }) }))); }
+    else if (s.level4.show) { const car = Number.isInteger(s.level4.show.design) ? s.designs.find((d) => d.id === s.level4.show.design) : s.models.find((m) => m.id === s.level4.show.model); as.append(h('p.chip.l4-chip', null, icon('check'), h('span', { text: t('level4.booked', { model: car ? car.name : '', stand: L.stands[s.level4.show.stand].toLowerCase() }) }))); }
     else if (s.level4.shows.includes(year) || s.week % B.weeksPerYear > B.autoShow.week) as.append(h('p.hint', { text: L.shown }));
     else if (!cars.length) as.append(h('p.hint', { text: L.noCar }));
     else {
-      as.append(carPick() || h('p.hint', { text: cars[0].name }),
+      // At Level 5 a saved design can go on show as a concept car.
+      const concepts = s.level >= B.maxLevel ? s.designs : [];
+      if (concepts.length) as.append(h('div.row', null, toggle({ label: L.concept, value: !!pick.concept, onChange: (on) => { pick.concept = on; if (on && !concepts.some((d) => d.id === pick.design)) pick.design = concepts[0].id; render2(); } })));
+      const conceptPick = pick.concept && concepts.length ? segmented({ ariaLabel: L.concept, value: String(pick.design), options: concepts.slice(0, 6).map((d) => ({ id: String(d.id), label: d.name })), onChange: (id) => { pick.design = Number(id); render2(); } }) : null;
+      as.append(conceptPick || carPick() || h('p.hint', { text: cars[0].name }),
         segmented({ ariaLabel: L.autoShow, value: pick.stand, options: ['small', 'large'].map((id) => ({ id, label: L.stands[id] })), onChange: (id) => { pick.stand = id; render2(); } }),
         button({ label: t('level4.book', { stand: L.stands[pick.stand].toLowerCase(), cost: formatMoney(B.autoShow.stands[pick.stand]) }), variant: 'primary', className: 'l4-book', onClick: () => {
-          const info = showInfo(store.get(), pick.car, pick.stand);
+          const concept = !!(pick.concept && concepts.length);
+          const which = concept ? pick.design : pick.car;
+          const info = showInfo(store.get(), which, pick.stand, concept);
           if (!info.ok) { play('ui_denied'); if (info.reason === 'cash') toast(t('level4.cannotAfford', { cost: formatMoney(info.cost) }), 'warn'); return; }
-          play('ad_launch'); store.dispatch({ type: 'bookShow', model: pick.car, stand: pick.stand });
+          play('ad_launch'); store.dispatch({ type: 'bookShow', model: which, stand: pick.stand, concept });
         } }));
     }
     if (open && s.level4.shows.length) as.append(h('p.hint', { text: t('level4.showsDone', { count: s.level4.shows.length }) }));

@@ -58,6 +58,7 @@ import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js'
 import { EVENTS } from '../js/data/events.js';
 import { loanInfo, loanTerms } from '../js/sim/events.js';
 import { teamWeeklyCost, teamPace, rivalPace, awardsNight, rulePenalties, brokenRules, recallCheck, recallCost } from '../js/sim/level4.js';
+import { legendStory, challengeWeek, challengeProgress } from '../js/sim/legend.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -1791,6 +1792,52 @@ test("Level 4 goal: a hybrid or electric car's review is recorded for the eco go
   const review = s.models.at(-1).review;
   assert.equal(s.stats.bestEcoReview, review.score);
   assert.ok(STRINGS.level4.awardNames.car_of_year && STRINGS.events.recall.title);
+});
+
+// ---------- Level 5: the Legend ----------
+test('legend: reaching Level 5 starts the ceremony from the brand\'s own history, and the endless challenges', () => {
+  let s = fourGame(91);
+  s = reduce(s, { type: 'launchModel', design: sportCar(), price: 16000 });
+  for (let i = 0; i < 30; i += 1) s = reduce(s, { type: 'tick' });
+  assert.equal(s.legend.week, null);
+  // Meet every Level 4 goal: Level 5 follows.
+  s = { ...s, flags: { ...s.flags, motorsportSeasonWon: true, rankedFirst: true } };
+  s = reduce(s, { type: 'debugSetStat', key: 'bestEcoReview', value: 9 });
+  s = reduce(s, { type: 'debugSetStat', key: 'regionsSoldIn', value: 4 });
+  assert.equal(s.level, 5);
+  assert.equal(s.legend.week, s.week);
+  assert.ok(s.legend.challenge && B.legend.challenges.some((c) => c.id === s.legend.challenge.id));
+  const story = legendStory(s);
+  assert.equal(story.brand, s.brand.name);
+  assert.ok(story.first && story.seller && story.carsSold === s.stats.carsSold && story.models === 2);
+  // A met challenge pays its reward and the next one is set.
+  const ch = { ...s, legend: { ...s.legend, challenge: { id: 'models', from: s.week, base: 0 } }, models: s.models.map((m) => ({ ...m, onSale: true })) };
+  const one = { ...ch, models: [...ch.models, ...Array.from({ length: 6 }, (_, i) => ({ ...ch.models[0], id: 100 + i, name: `Extra ${i}` }))] };
+  const paid = challengeWeek(one, (x) => x);
+  assert.equal(paid.cash, one.cash + B.legend.challenges.find((c) => c.id === 'models').reward);
+  assert.equal(paid.legend.done, 1);
+  assert.notEqual(paid.legend.challenge.id, 'models');
+  assert.equal(challengeProgress(ch).met, false);
+  for (const c of B.legend.challenges) assert.ok(STRINGS.challenges[c.id], c.id);
+  assert.equal(STRINGS.legend.pages.length, 5);
+  assert.deepEqual(validateState(s), []);
+});
+
+test('legend: a concept car at the Level 5 auto show counts double and adds Identity', () => {
+  let s = fourGame(92);
+  s = reduce(s, { type: 'saveDesign', design: { ...sportCar(), name: 'Dream' } });
+  const design = s.designs[0].id;
+  assert.equal(reduce(s, { type: 'bookShow', model: design, stand: 'small', concept: true }).level4.show, null, 'concepts wait for Level 5');
+  let five = { ...s, level: 5 };
+  five = reduce(five, { type: 'bookShow', model: design, stand: 'small', concept: true });
+  assert.equal(five.level4.show.design, design);
+  const id = five.meters.identity;
+  for (let i = 0; i < B.autoShow.week; i += 1) five = reduce(five, { type: 'tick' });
+  assert.ok(five.news.some((n) => n.key === 'concept_shown'));
+  assert.ok(five.meters.identity >= Math.min(100, id + B.autoShow.identity + B.legend.conceptIdentity) - 1);
+  const { legend, ...rest } = playLevel1('sensible', 12).state;
+  void legend;
+  assert.equal(readGame(wrap(16, rest)).legend.week, null);
 });
 
 // ---------- Going broke ----------

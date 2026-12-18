@@ -15,6 +15,7 @@ import { garageCapacity, upgradeInfo } from '../sim/reduce.js';
 import { renderCar } from './car.js';
 import { lineOfModel, finishedOf, backlogOf } from '../sim/factory.js';
 import { TESTS } from '../data/faults.js';
+import { challengeProgress } from '../sim/legend.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -172,6 +173,18 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
     clear(goalsList);
     const goals = goalsForLevel(s.level);
     goalsList.append(h('p.list-head', { text: goals.length ? `${t('hub.goalsFor', { level: s.level })} · ${STRINGS.levelNames[s.level]}` : STRINGS.hub.legend }));
+    // After the Legend ceremony: one endless challenge at a time.
+    const ch = s.legend && s.legend.challenge;
+    if (!goals.length && ch) {
+      const p = challengeProgress(s);
+      const def = B.legend.challenges.find((c) => c.id === ch.id);
+      const target = ch.id === 'review_95' ? String(def.target) : formatNumber(def.target);
+      goalsList.append(h('div.goal', null, h('span.goal-mark', null),
+        h('span.goal-main', null,
+          h('span.goal-text', { text: `${t('challenges.head', { n: s.legend.done + 1 })}: ${t(`challenges.${ch.id}`, { target })}` }),
+          h('span.goal-meter', null, progress(Math.min(1, p.value / p.target)), h('span.goal-count', { text: `${ch.id === 'review_95' ? p.value.toFixed(1) : formatNumber(Math.min(p.value, p.target))} / ${target}` })),
+          h('span.hint', { text: t('challenges.reward', { cash: formatMoney(def.reward) }) }))));
+    }
     for (const goal of goals) {
       const done = goal.id in s.goalsDone;
       const { value, target } = goalProgress(s, goal);
@@ -208,7 +221,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
         b.setAttribute('aria-label', locked ? `${STRINGS.screens[sc.id].name}. ${t('locked', { level: sc.level })}` : STRINGS.screens[sc.id].name);
       }
     }
-    const goalsKey = `${s.level}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}`;
+    const goalsKey = `${s.level}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
     const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}|${s.prototype ? `${s.prototype.name}${s.prototype.done.length}` : ''}`;

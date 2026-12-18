@@ -12,6 +12,7 @@ import { newRivals } from '../sim/rivals.js';
 import { newMaterials } from '../sim/materials.js';
 import { newEvents } from '../sim/events.js';
 import { newLevel4 } from '../sim/level4.js';
+import { newLegend } from '../sim/legend.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -79,6 +80,8 @@ export const GAME_MIGRATIONS = {
   14: (d) => ({ ...d, events: { ...newEvents(), next: (d.week || 0) + 16 }, money: { ...d.money, loan: null } }),
   // Version 16 adds Level 4: motorsport, the auto show, awards, rules and recalls.
   15: (d) => ({ ...d, level4: newLevel4() }),
+  // Version 17 adds the Legend ceremony and the endless challenges.
+  16: (d) => ({ ...d, legend: newLegend() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

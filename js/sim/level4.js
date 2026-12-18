@@ -32,7 +32,7 @@ export function validateLevel4(x) {
   if (!x || !Number.isInteger(x.titles) || !Array.isArray(x.shows) || !Array.isArray(x.awards) || !Array.isArray(x.rules) || !Array.isArray(x.recalled)) return false;
   if (x.team !== null && !(x.team && Number.isInteger(x.team.model) && [0, 1, 2].includes(x.team.budget))) return false;
   if (x.season !== null && !(x.season && Number.isInteger(x.season.year) && Array.isArray(x.season.races) && x.season.points)) return false;
-  if (x.show !== null && !(x.show && Number.isInteger(x.show.model) && ['small', 'large'].includes(x.show.stand))) return false;
+  if (x.show !== null && !(x.show && (Number.isInteger(x.show.model) || Number.isInteger(x.show.design)) && ['small', 'large'].includes(x.show.stand))) return false;
   return x.rules.every((r) => RATINGS.includes(r.rating) && Number.isInteger(r.min) && Number.isInteger(r.from)) && (x.nextRule === null || Number.isInteger(x.nextRule));
 }
 
@@ -130,34 +130,41 @@ export function seasonStart(state) {
 }
 
 // ---------- The auto show ----------
-export function showInfo(state, model, stand) {
+// `concept`: at Level 5 the car shown can be a saved design that is not on sale (then `model` is its design id).
+export function showInfo(state, model, stand, concept = false) {
   if (state.level < AS.level) return { ok: false, reason: 'level' };
   const year = Math.floor(state.week / B.weeksPerYear) + 1;
   if (state.level4.show || state.level4.shows.includes(year) || state.week % B.weeksPerYear > AS.week) return { ok: false, reason: 'booked' };
-  if (!state.models.some((m) => m.id === model) || !AS.stands[stand]) return { ok: false, reason: 'invalid' };
+  if (concept && state.level < B.maxLevel) return { ok: false, reason: 'level' };
+  if (!(concept ? state.designs.some((d) => d.id === model) : state.models.some((m) => m.id === model)) || !AS.stands[stand]) return { ok: false, reason: 'invalid' };
   if (state.cash < AS.stands[stand]) return { ok: false, reason: 'cash', cost: AS.stands[stand] };
   return { ok: true, cost: AS.stands[stand] };
 }
-export function bookShow(state, model, stand, addNews) {
-  const info = showInfo(state, model, stand);
+export function bookShow(state, model, stand, addNews, concept = false) {
+  const info = showInfo(state, model, stand, concept);
   if (!info.ok) return state;
-  const s = { ...state, cash: state.cash - info.cost, weekSpend: { ...state.weekSpend, marketing: state.weekSpend.marketing + info.cost }, level4: { ...state.level4, show: { model, stand } } };
+  const show = concept ? { design: model, stand } : { model, stand };
+  const s = { ...state, cash: state.cash - info.cost, weekSpend: { ...state.weekSpend, marketing: state.weekSpend.marketing + info.cost }, level4: { ...state.level4, show } };
   return addNews(s, 'info', 'show_booked', {});
 }
 export function showWeek(state, addNews) {
   const l4 = state.level4;
   if (!l4.show || state.week % B.weeksPerYear !== AS.week) return state;
-  const m = state.models.find((x) => x.id === l4.show.model);
+  // A concept car (Level 5) is a saved design, not a model on sale: twice the effect, and more Identity.
+  const concept = Number.isInteger(l4.show.design);
+  const m = concept ? state.designs.find((d) => d.id === l4.show.design) : state.models.find((x) => x.id === l4.show.model);
   const year = Math.floor(state.week / B.weeksPerYear) + 1;
-  let s = { ...state, level4: { ...l4, show: null, shows: [...l4.shows, year] } };
+  let s = { ...state, level4: { ...l4, show: null, shows: [...l4.shows, year], concepts: (l4.concepts || 0) + (concept ? 1 : 0) } };
   if (!m) return s;
-  const r = carStats(m.design, statsCtx(state)).ratings;
+  const design = concept ? m : m.design;
+  const boost = concept ? B.legend.conceptBoost : 1;
+  const r = carStats(design, statsCtx(state)).ratings;
   const best = RATINGS.slice().sort((a, b) => r[b] - r[a])[0];
   const fans = BUYERS.filter((b) => b.likes.includes(best)).map((b) => b.id);
-  s = { ...s, meters: raise(s.meters, BUYER_GROUPS, AS.awareness[l4.show.stand], 0) };
-  s = { ...s, meters: raise(s.meters, fans, 0, AS.reputation) };
-  s = { ...s, meters: { ...s.meters, identity: clamp(s.meters.identity + AS.identity, 0, 100) } };
-  return addNews(s, 'good', 'show_done', { model: m.name });
+  s = { ...s, meters: raise(s.meters, BUYER_GROUPS, AS.awareness[l4.show.stand] * boost, 0) };
+  s = { ...s, meters: raise(s.meters, fans, 0, AS.reputation * boost) };
+  s = { ...s, meters: { ...s.meters, identity: clamp(s.meters.identity + AS.identity + (concept ? B.legend.conceptIdentity : 0), 0, 100) } };
+  return addNews(s, 'good', concept ? 'concept_shown' : 'show_done', { model: m.name });
 }
 
 // ---------- Awards night ----------
