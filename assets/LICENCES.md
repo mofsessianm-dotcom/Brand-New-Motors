@@ -12,6 +12,13 @@ One line per supplied file: where it came from, its licence, and whether the own
 
 None supplied yet.
 
-## Art and fonts
+## Art
 
 None supplied yet.
+
+## Fonts
+
+| File | Source | Licence | Reviewed by the owner |
+| --- | --- | --- | --- |
+| `fonts/display.woff2` | Archivo, Expanded ExtraBold (width 125, weight 800), Latin subset, from Google Fonts. Chosen by Claude in session 8 | SIL Open Font License 1.1, text in `fonts/ofl.txt` | No |
+| `fonts/body.woff2` | Archivo, variable weight 400 to 700, Latin subset, from Google Fonts. Chosen by Claude in session 8 | SIL Open Font License 1.1, text in `fonts/ofl.txt` | No |

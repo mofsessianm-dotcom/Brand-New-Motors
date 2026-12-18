@@ -197,8 +197,8 @@ Folder: `assets/fonts/`. WOFF2, licensed under the SIL Open Font License or simi
 
 | File | Phase | Use | Notes |
 | --- | --- | --- | --- |
-| `display.woff2` | 1 | Headings, numbers, the brand name on signs | Bold, wide, confident. A workshop-sign feel. Clear digits, since the game is full of numbers |
-| `body.woff2` | 1 | All other text | Very readable at 14 pixels. Open shapes. Regular and bold weights (one variable file, or add `body_bold.woff2`) |
+| `display.woff2` | 1 | Screen, panel and dialog titles, the brand name on signs | Bold, wide, confident. A workshop-sign feel. **Supplied in session 8:** Archivo Expanded ExtraBold (SIL OFL), chosen by Claude for the visual overhaul. The owner may replace it |
+| `body.woff2` | 1 | All other text, numbers and controls | Very readable at 14 pixels. Open shapes. Regular and bold weights (one variable file, or add `body_bold.woff2`). **Supplied in session 8:** Archivo, variable weight 400 to 700 (SIL OFL), chosen by Claude. The owner may replace it |
 
 ### Icons
 

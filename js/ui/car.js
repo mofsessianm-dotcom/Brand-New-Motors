@@ -5,7 +5,8 @@ import { CAR_PAINTS, DEFAULT_STYLE, stylingAllowed } from '../data/styling.js';
 import { mixHex, luminance } from '../data/palette.js';
 import { renderLogo } from './logo.js';
 
-const INK = '#0b1220';
+// Edges are thin and soft: the cars are shaded like studio renders, not outlined like cartoons.
+const INK = '#050607';
 const S = 100;            // drawing units per metre
 const FRAME_W = 6.1;      // fixed frame, metres, so cars keep their relative size
 const FRAME_TOP = 2.3;
@@ -118,7 +119,11 @@ function rounded(points) {
 const circle = (cx, cy, r, attrs) => `<circle cx="${X(cx)}" cy="${Y(cy)}" r="${n(r * S)}" ${attrs}/>`;
 const rect = (x, y, w, h, rx, attrs) => `<rect x="${X(x)}" y="${Y(y + h)}" width="${n(w * S)}" height="${n(h * S)}" rx="${n(rx * S)}" ${attrs}/>`;
 const line = (pts, attrs) => `<path d="M${pts.map((p) => `${X(p[0])} ${Y(p[1])}`).join('L')}" fill="none" ${attrs}/>`;
-const stroke = (w, colour = INK) => `stroke="${colour}" stroke-width="${n(w * S)}" stroke-linejoin="round" stroke-linecap="round"`;
+// A stroke. With a colour it draws a shape (a bar, a pillar) at full width; without one it is a soft edge.
+const stroke = (w, colour = null) => (colour
+  ? `stroke="${colour}" stroke-width="${n(w * S)}" stroke-linejoin="round" stroke-linecap="round"`
+  : `stroke="${INK}" stroke-opacity=".55" stroke-width="${n(w * S * 0.45)}" stroke-linejoin="round" stroke-linecap="round"`);
+const n3 = (v) => Math.round(v * 1000) / 1000;
 
 // The body outline, clockwise from the rear bumper.
 function outline(g) {
@@ -202,28 +207,41 @@ function paintHex(id, brand) {
 }
 
 // ---------- Wheels: ten designs ----------
+// Shared gradients for both wheels of one car (and the wheel picker).
+function wheelDefs(uid) {
+  return `<radialGradient id="${uid}ty"><stop offset=".6" stop-color="#050506"/><stop offset=".78" stop-color="#1f2023"/><stop offset=".92" stop-color="#121315"/><stop offset="1" stop-color="#070708"/></radialGradient>`
+    + `<radialGradient id="${uid}dc"><stop offset="0" stop-color="#9a9da3"/><stop offset=".72" stop-color="#5b5e64"/><stop offset="1" stop-color="#2c2e32"/></radialGradient>`
+    + `<linearGradient id="${uid}lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset=".6" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".45"/></linearGradient>`;
+}
+
+const SPORTY_WHEELS = ['five', 'twin', 'mesh', 'turbine', 'star'];
+
 function wheel(cx, cy, r, designId, uid) {
   const rimR = r * (designId === 'offroad' ? 0.6 : designId === 'steel' ? 0.64 : 0.7);
   const tx = `transform="translate(${X(cx)} ${Y(cy)})"`;
   const R = rimR * S;
-  const alloy = '#d5dae3';
-  const dark = '#3b4252';
-  const spokes = (count, shape, fill = alloy) => Array.from({ length: count }, (_, i) => `<path d="${shape}" fill="${fill}" stroke="${INK}" stroke-width="${n(R * 0.06)}" stroke-linejoin="round" transform="rotate(${n((360 / count) * i)})"/>`).join('');
+  const alloy = '#d7dadf';
+  const dark = '#2e3035';
+  const edge = `stroke="#000" stroke-opacity=".45" stroke-width="${n(R * 0.03)}" stroke-linejoin="round"`;
+  const spokes = (count, shape, fill = alloy) => Array.from({ length: count }, (_, i) => `<path d="${shape}" fill="${fill}" ${edge} transform="rotate(${n((360 / count) * i)})"/>`).join('');
   const bar = (w0, w1, r0 = 0.12, r1 = 0.96) => `M${n(-R * w0)} ${n(-R * r0)}L${n(-R * w1)} ${n(-R * r1)}L${n(R * w1)} ${n(-R * r1)}L${n(R * w0)} ${n(-R * r0)}Z`;
-  let face = '';
-  const well = `<circle r="${n(R)}" fill="#20242f" stroke="${INK}" stroke-width="${n(R * 0.09)}"/>`;
+  // Behind open spokes: the dark well, the brake disc and its caliper.
+  const caliper = SPORTY_WHEELS.includes(designId) ? '#b8302a' : '#3a3c41';
+  const well = `<circle r="${n(R)}" fill="#0b0c0e"/><circle r="${n(R * 0.8)}" fill="url(#${uid}dc)"/><circle r="${n(R * 0.34)}" fill="#34363b"/>`
+    + `<rect x="${n(-R * 0.2)}" y="${n(-R * 0.9)}" width="${n(R * 0.4)}" height="${n(R * 0.3)}" rx="${n(R * 0.09)}" fill="${caliper}" transform="rotate(-38)"/>`;
   const ring = (rr, colour, w) => `<circle r="${n(R * rr)}" fill="none" stroke="${colour}" stroke-width="${n(R * w)}"/>`;
-  const hub = (rr = 0.2, fill = alloy) => `<circle r="${n(R * rr)}" fill="${fill}" stroke="${INK}" stroke-width="${n(R * 0.06)}"/>`;
+  const hub = (rr = 0.2, fill = alloy) => `<circle r="${n(R * rr)}" fill="${fill}" ${edge}/>`;
+  let face = '';
   switch (designId) {
     case 'steel':
-      face = `<circle r="${n(R * 0.94)}" fill="#8d95a6" stroke="${INK}" stroke-width="${n(R * 0.07)}"/>`
-        + Array.from({ length: 8 }, (_, i) => `<circle r="${n(R * 0.1)}" cx="0" cy="${n(-R * 0.62)}" fill="#20242f" transform="rotate(${45 * i})"/>`).join('') + hub(0.26, '#6c7486');
+      face = `<circle r="${n(R * 0.94)}" fill="#8e939c" ${edge}/>`
+        + Array.from({ length: 8 }, (_, i) => `<circle r="${n(R * 0.1)}" cx="0" cy="${n(-R * 0.62)}" fill="#141517" transform="rotate(${45 * i})"/>`).join('') + hub(0.26, '#6d727b');
       break;
     case 'cap':
-      face = `<circle r="${n(R * 0.94)}" fill="${alloy}" stroke="${INK}" stroke-width="${n(R * 0.07)}"/>${ring(0.66, '#aab2c1', 0.08)}${ring(0.36, '#aab2c1', 0.06)}${hub(0.14, '#aab2c1')}`;
+      face = `<circle r="${n(R * 0.94)}" fill="${alloy}" ${edge}/>${ring(0.66, '#a9adb5', 0.07)}${ring(0.36, '#a9adb5', 0.05)}${hub(0.14, '#b9bdc4')}`;
       break;
     case 'twin':
-      face = well + spokes(6, `${bar(0.2, 0.09)}`).replace(/<path d="([^"]+)"/g, (m0, dd) => `<path d="${dd.replace(/M/, `M`)}"`) + spokes(6, bar(0.035, 0.035, 0.2, 0.9), '#20242f') + ring(0.94, alloy, 0.1) + hub(0.2);
+      face = well + spokes(6, bar(0.2, 0.09)) + spokes(6, bar(0.035, 0.035, 0.2, 0.9), '#141517') + ring(0.94, alloy, 0.1) + hub(0.2);
       break;
     case 'mesh':
       face = well + spokes(12, bar(0.05, 0.035)) + ring(0.94, alloy, 0.11) + ring(0.5, alloy, 0.06) + hub(0.16);
@@ -235,54 +253,58 @@ function wheel(cx, cy, r, designId, uid) {
       face = well + spokes(5, `M${n(-R * 0.3)} ${n(-R * 0.1)}L0 ${n(-R * 0.97)}L${n(R * 0.3)} ${n(-R * 0.1)}Z`) + ring(0.94, alloy, 0.1) + hub(0.24);
       break;
     case 'dish':
-      face = `<circle r="${n(R * 0.94)}" fill="${alloy}" stroke="${INK}" stroke-width="${n(R * 0.07)}"/><circle r="${n(R * 0.6)}" fill="#9aa3b4" stroke="${INK}" stroke-width="${n(R * 0.05)}"/>`
-        + Array.from({ length: 10 }, (_, i) => `<circle r="${n(R * 0.05)}" cy="${n(-R * 0.77)}" fill="${dark}" transform="rotate(${36 * i})"/>`).join('') + spokes(5, bar(0.12, 0.09, 0.1, 0.58), '#c2c8d3') + hub(0.16);
+      face = `<circle r="${n(R * 0.94)}" fill="${alloy}" ${edge}/><circle r="${n(R * 0.6)}" fill="#9ca1aa" ${edge}/>`
+        + Array.from({ length: 10 }, (_, i) => `<circle r="${n(R * 0.05)}" cy="${n(-R * 0.77)}" fill="${dark}" transform="rotate(${36 * i})"/>`).join('') + spokes(5, bar(0.12, 0.09, 0.1, 0.58), '#c4c8cf') + hub(0.16);
       break;
     case 'aero':
-      face = `<circle r="${n(R * 0.94)}" fill="#c9cfda" stroke="${INK}" stroke-width="${n(R * 0.07)}"/>`
-        + spokes(3, `M${n(-R * 0.14)} ${n(-R * 0.4)}L${n(-R * 0.2)} ${n(-R * 0.8)}L${n(R * 0.2)} ${n(-R * 0.8)}L${n(R * 0.14)} ${n(-R * 0.4)}Z`, '#20242f') + ring(0.3, '#9aa3b4', 0.07) + hub(0.12, '#9aa3b4');
+      face = `<circle r="${n(R * 0.94)}" fill="#cdd1d8" ${edge}/>`
+        + spokes(3, `M${n(-R * 0.14)} ${n(-R * 0.4)}L${n(-R * 0.2)} ${n(-R * 0.8)}L${n(R * 0.2)} ${n(-R * 0.8)}L${n(R * 0.14)} ${n(-R * 0.4)}Z`, '#141517') + ring(0.3, '#9ca1aa', 0.07) + hub(0.12, '#9ca1aa');
       break;
     case 'offroad':
-      face = well + spokes(6, bar(0.24, 0.2), dark) + ring(0.92, '#8d95a6', 0.16)
-        + Array.from({ length: 12 }, (_, i) => `<circle r="${n(R * 0.05)}" cy="${n(-R * 0.92)}" fill="${INK}" transform="rotate(${30 * i})"/>`).join('') + hub(0.26, '#8d95a6');
+      face = well + spokes(6, bar(0.24, 0.2), '#3b3d42') + ring(0.92, '#8e939c', 0.16)
+        + Array.from({ length: 12 }, (_, i) => `<circle r="${n(R * 0.05)}" cy="${n(-R * 0.92)}" fill="#141517" transform="rotate(${30 * i})"/>`).join('') + hub(0.26, '#8e939c');
       break;
     case 'five':
     default:
       face = well + spokes(5, bar(0.24, 0.14)) + ring(0.94, alloy, 0.1) + hub(0.22);
   }
-  void uid;
-  const tyre = `<circle r="${n(r * S)}" fill="#1b1e27" stroke="${INK}" stroke-width="${n(0.03 * S)}"/><circle r="${n(r * S * 0.86)}" fill="none" stroke="#2f3442" stroke-width="${n(0.02 * S)}"/>`;
-  const shine = `<path d="M${n(-r * S * 0.62)} ${n(-r * S * 0.62)}A${n(r * S * 0.88)} ${n(r * S * 0.88)} 0 0 1 ${n(r * S * 0.2)} ${n(-r * S * 0.86)}" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="${n(0.03 * S)}" stroke-linecap="round"/>`;
-  return `<g ${tx}>${tyre}${face}${shine}</g>`;
+  const rr = r * S;
+  const tyre = `<circle r="${n(rr)}" fill="url(#${uid}ty)"/><circle r="${n(rr * 0.97)}" fill="none" stroke="#2a2b2f" stroke-width="${n(0.008 * S)}"/>`;
+  // Light from the upper left on the metal, a lip where the rim meets the tyre, and a sheen on the tyre wall.
+  const light = `<circle r="${n(R * 0.96)}" fill="url(#${uid}lt)"/><circle r="${n(R * 0.985)}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="${n(R * 0.035)}"/>`;
+  const shine = `<path d="M${n(-rr * 0.66)} ${n(-rr * 0.6)}A${n(rr * 0.9)} ${n(rr * 0.9)} 0 0 1 ${n(rr * 0.24)} ${n(-rr * 0.86)}" fill="none" stroke="#ffffff" stroke-opacity=".1" stroke-width="${n(0.025 * S)}" stroke-linecap="round"/>`;
+  return `<g ${tx}>${tyre}${face}${light}${shine}</g>`;
 }
 
 // One wheel on its own, for the wheel picker.
 export function renderWheel(designId) {
   const r = 0.33;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X(-r - 0.03)} ${Y(r * 2 + 0.03)} ${n((r * 2 + 0.06) * S)} ${n((r * 2 + 0.06) * S)}" aria-hidden="true" class="car">${wheel(0, r, r, designId)}</svg>`;
+  serial += 1;
+  const uid = `wh${serial}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X(-r - 0.03)} ${Y(r * 2 + 0.03)} ${n((r * 2 + 0.06) * S)} ${n((r * 2 + 0.06) * S)}" aria-hidden="true" class="car"><defs>${wheelDefs(uid)}</defs>${wheel(0, r, r, designId, uid)}</svg>`;
 }
 
 // ---------- Lights, grille and extras ----------
-function headlight(g, id) {
+function headlight(g, id, uid) {
   const x = g.xNose + 0.03; const y = g.yNose - 0.035;
-  const lens = 'fill="#fff6c9"';
+  const lens = `fill="url(#${uid}hl)"`;
   const o = stroke(0.022);
   switch (id) {
     case 'square': return rect(x - 0.3, y - 0.13, 0.28, 0.12, 0.02, `${lens} ${o}`);
-    case 'slim': return rect(x - 0.42, y - 0.07, 0.4, 0.05, 0.025, `fill="#e9fbff" ${o}`);
+    case 'slim': return rect(x - 0.42, y - 0.07, 0.4, 0.05, 0.025, `${lens} ${o}`);
     case 'swept': return `<path d="M${X(x - 0.02)} ${Y(y - 0.13)}Q${X(x - 0.2)} ${Y(y - 0.15)} ${X(x - 0.46)} ${Y(y - 0.03)}Q${X(x - 0.2)} ${Y(y)} ${X(x - 0.02)} ${Y(y - 0.03)}Z" ${lens} ${o}/>`;
     case 'twin': return circle(x - 0.1, y - 0.09, 0.055, `${lens} ${o}`) + circle(x - 0.24, y - 0.09, 0.055, `${lens} ${o}`);
-    case 'wedge': return `<path d="M${X(x - 0.02)} ${Y(y - 0.15)}L${X(x - 0.4)} ${Y(y - 0.04)}L${X(x - 0.03)} ${Y(y - 0.03)}Z" fill="#e9fbff" ${o}/>`;
+    case 'wedge': return `<path d="M${X(x - 0.02)} ${Y(y - 0.15)}L${X(x - 0.4)} ${Y(y - 0.04)}L${X(x - 0.03)} ${Y(y - 0.03)}Z" ${lens} ${o}/>`;
     case 'round':
-    default: return circle(x - 0.13, y - 0.1, 0.075, `${lens} ${o}`) + circle(x - 0.13, y - 0.1, 0.035, 'fill="#ffffff" fill-opacity=".8"');
+    default: return circle(x - 0.13, y - 0.1, 0.075, `${lens} ${o}`) + circle(x - 0.13, y - 0.1, 0.035, 'fill="#ffffff" fill-opacity=".85"');
   }
 }
 
-function taillight(g, id) {
+function taillight(g, id, uid) {
   const pick = g.style === 'pickup';
   const y = (pick || g.style === 'sedan' || g.style === 'convertible' ? g.deckY : g.yRS) - 0.07;
   const x = 0.045 + (g.style === 'hatch' ? g.v.tail * 0.03 : 0);
-  const red = 'fill="#e23b3b"';
+  const red = `fill="url(#${uid}tl)"`;
   const o = stroke(0.022);
   switch (id) {
     case 'tall': return rect(x, y - 0.22, 0.07, 0.22, 0.02, `${red} ${o}`);
@@ -295,22 +317,22 @@ function taillight(g, id) {
   }
 }
 
-function grille(g, id) {
+function grille(g, id, uid) {
   const top = lerp(g.c, g.yNose, 0.42);
   const bottom = g.c + 0.09;
   const h = Math.max(0.05, top - bottom);
   const x0 = g.L - 0.34; const w = 0.31;
-  const dark = 'fill="#161a24"';
+  const dark = `fill="url(#${uid}gr)"`;
   const o = stroke(0.018);
-  const slat = (yy) => line([[x0 + 0.02, yy], [x0 + w - 0.02, yy]], `stroke="#5d6679" stroke-width="${n(0.012 * S)}"`);
+  const slat = (yy) => line([[x0 + 0.02, yy], [x0 + w - 0.02, yy]], `stroke="#4a4c52" stroke-width="${n(0.012 * S)}"`);
   switch (id) {
-    case 'bars': return rect(x0, bottom, w, h, 0.03, `${dark} ${o}`) + [0.25, 0.5, 0.75].map((t) => line([[x0 + w * t, bottom + 0.015], [x0 + w * t, top - 0.015]], `stroke="#5d6679" stroke-width="${n(0.014 * S)}"`)).join('');
-    case 'mesh': return rect(x0, bottom, w, h, 0.03, `${dark} ${o}`) + [0.3, 0.6].map((t) => slat(bottom + h * t)).join('') + [0.2, 0.4, 0.6, 0.8].map((t) => line([[x0 + w * t, bottom + 0.015], [x0 + w * t, top - 0.015]], `stroke="#5d6679" stroke-width="${n(0.01 * S)}"`)).join('');
+    case 'bars': return rect(x0, bottom, w, h, 0.03, `${dark} ${o}`) + [0.25, 0.5, 0.75].map((t) => line([[x0 + w * t, bottom + 0.015], [x0 + w * t, top - 0.015]], `stroke="#4a4c52" stroke-width="${n(0.014 * S)}"`)).join('');
+    case 'mesh': return rect(x0, bottom, w, h, 0.03, `${dark} ${o}`) + [0.3, 0.6].map((t) => slat(bottom + h * t)).join('') + [0.2, 0.4, 0.6, 0.8].map((t) => line([[x0 + w * t, bottom + 0.015], [x0 + w * t, top - 0.015]], `stroke="#4a4c52" stroke-width="${n(0.01 * S)}"`)).join('');
     case 'wide': return rect(x0 - 0.1, bottom, w + 0.1, h * 0.55, 0.03, `${dark} ${o}`) + slat(bottom + h * 0.28);
     case 'split': return rect(x0, bottom, w, h * 0.4, 0.025, `${dark} ${o}`) + rect(x0 + 0.04, bottom + h * 0.56, w - 0.04, h * 0.4, 0.025, `${dark} ${o}`);
     case 'hex': return `<path d="M${X(x0)} ${Y(bottom + h / 2)}L${X(x0 + 0.06)} ${Y(top)}H${X(x0 + w)}V${Y(bottom)}H${X(x0 + 0.06)}Z" ${dark} ${o}/>` + slat(bottom + h * 0.5);
-    case 'chrome': return rect(x0, bottom, w, h, 0.03, `${dark} stroke="#dfe4ec" stroke-width="${n(0.03 * S)}"`) + slat(bottom + h * 0.35) + slat(bottom + h * 0.68);
-    case 'smooth': return line([[x0 + 0.02, bottom + h * 0.3], [x0 + w - 0.02, bottom + h * 0.3]], stroke(0.03, '#161a24'));
+    case 'chrome': return rect(x0, bottom, w, h, 0.03, `${dark} stroke="url(#${uid}cr)" stroke-width="${n(0.03 * S)}"`) + slat(bottom + h * 0.35) + slat(bottom + h * 0.68);
+    case 'smooth': return line([[x0 + 0.02, bottom + h * 0.3], [x0 + w - 0.02, bottom + h * 0.3]], stroke(0.03, '#0d0e10'));
     case 'slats':
     default: return rect(x0, bottom, w, h, 0.03, `${dark} ${o}`) + [0.25, 0.5, 0.75].map((t) => slat(bottom + h * t)).join('');
   }
@@ -324,7 +346,7 @@ function spoiler(g, id, paint) {
   switch (id) {
     case 'lip': return `<path d="M${X(bx)} ${Y(by)}L${X(bx - 0.04)} ${Y(by + 0.06)}L${X(bx + 0.26)} ${Y(by + 0.01)}Z" fill="${paint}" ${o}/>`;
     case 'duck': return `<path d="M${X(bx + 0.02)} ${Y(by - 0.01)}Q${X(bx - 0.02)} ${Y(by + 0.06)} ${X(bx - 0.09)} ${Y(by + 0.13)}L${X(bx + 0.34)} ${Y(by + 0.01)}Z" fill="${paint}" ${o}/>`;
-    case 'wing': return line([[bx + 0.1, by - 0.02], [bx + 0.06, by + 0.2]], stroke(0.05)) + line([[bx + 0.28, by - 0.02], [bx + 0.24, by + 0.2]], stroke(0.05))
+    case 'wing': return line([[bx + 0.1, by - 0.02], [bx + 0.06, by + 0.2]], stroke(0.04, '#141517')) + line([[bx + 0.28, by - 0.02], [bx + 0.24, by + 0.2]], stroke(0.04, '#141517'))
       + `<path d="M${X(bx - 0.08)} ${Y(by + 0.26)}L${X(bx + 0.4)} ${Y(by + 0.2)}L${X(bx + 0.4)} ${Y(by + 0.16)}L${X(bx - 0.06)} ${Y(by + 0.19)}Z" fill="${paint}" ${o}/>`;
     case 'roof': {
       if (!(g.style === 'hatch' || g.style === 'van')) return '';
@@ -339,10 +361,10 @@ function rack(g, id) {
   const x0 = g.xRR + 0.12; const x1 = g.xWT - 0.2;
   if (x1 - x0 < 0.3) return '';
   const yAt = (x) => lerp(g.yRR, g.H, clamp((x - g.xRR) / Math.max(0.1, g.roofPeakX - g.xRR), 0, 1)) + 0.005;
-  const feet = [x0 + 0.08, x1 - 0.08].map((x) => line([[x, yAt(x)], [x, yAt(x) + 0.07]], stroke(0.035))).join('');
+  const feet = [x0 + 0.08, x1 - 0.08].map((x) => line([[x, yAt(x)], [x, yAt(x) + 0.07]], stroke(0.035, '#1c1d20'))).join('');
   const top = Math.max(yAt(x0), yAt(x1)) + 0.075;
-  let out = feet + line([[x0, top], [x1, top]], stroke(0.04, '#2b3040'));
-  if (id === 'basket') out += line([[x0, top + 0.1], [x1, top + 0.1]], stroke(0.03, '#2b3040')) + [0, 0.33, 0.66, 1].map((t) => line([[lerp(x0, x1, t), top], [lerp(x0, x1, t), top + 0.1]], stroke(0.025, '#2b3040'))).join('');
+  let out = feet + line([[x0, top], [x1, top]], stroke(0.04, '#1c1d20'));
+  if (id === 'basket') out += line([[x0, top + 0.1], [x1, top + 0.1]], stroke(0.03, '#1c1d20')) + [0, 0.33, 0.66, 1].map((t) => line([[lerp(x0, x1, t), top], [lerp(x0, x1, t), top + 0.1]], stroke(0.025, '#1c1d20'))).join('');
   return out;
 }
 
@@ -364,7 +386,7 @@ function decal(g, id, colour) {
   const cx = lerp(xr, xf, 0.55); const cy = lerp(c, yBelt, 0.55);
   const size = Math.min(0.2, (yBelt - c) * 0.3);
   switch (id) {
-    case 'roundel': return circle(cx, cy, size, `fill="#f4f6fa" ${stroke(0.02)}`) + circle(cx, cy, size * 0.45, `fill="${INK}"`);
+    case 'roundel': return circle(cx, cy, size, `fill="#f4f6fa" ${stroke(0.02)}`) + circle(cx, cy, size * 0.45, 'fill="#111214"');
     case 'flames': {
       const x0 = xf - g.rw - 0.12; const y0 = c + 0.16;
       return `<path d="M${X(x0)} ${Y(y0)}Q${X(x0 - 0.25)} ${Y(y0 + 0.2)} ${X(x0 - 0.7)} ${Y(y0 + 0.12)}Q${X(x0 - 0.4)} ${Y(y0 + 0.1)} ${X(x0 - 0.3)} ${Y(y0 + 0.02)}Q${X(x0 - 0.6)} ${Y(y0 + 0.02)} ${X(x0 - 0.85)} ${Y(y0 - 0.06)}Q${X(x0 - 0.4)} ${Y(y0 - 0.1)} ${X(x0)} ${Y(y0 - 0.08)}Z" fill="${colour}" ${stroke(0.015)}/>`;
@@ -401,98 +423,117 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
   const paint = paintHex(st.paint, colours);
   const second = paintHex(st.paint2, colours);
   const lightPaint = luminance(paint) > 0.45;
-  const trim = lightPaint ? '#1b1e27' : '#f4f6fa';
+  const trim = lightPaint ? '#1b1c20' : '#f4f2ee';
   const bodyPath = outline(g);
+  const metallic = st.paintType === 'metallic';
+  const twoTone = st.paintType === 'twotone';
 
-  // Paint fill
-  let fill = paint;
-  let defs = `<clipPath id="${uid}b"><path d="${bodyPath}"/></clipPath>`;
-  if (st.paintType === 'metallic') {
-    defs += `<linearGradient id="${uid}m" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(H)}" x2="0" y2="${Y(c)}">
-      <stop offset="0" stop-color="${mixHex(paint, '#ffffff', 0.45)}"/><stop offset=".3" stop-color="${mixHex(paint, '#ffffff', 0.12)}"/>
-      <stop offset=".55" stop-color="${paint}"/><stop offset=".62" stop-color="${mixHex(paint, '#ffffff', 0.28)}"/>
-      <stop offset=".75" stop-color="${mixHex(paint, '#000000', 0.12)}"/><stop offset="1" stop-color="${mixHex(paint, '#000000', 0.38)}"/></linearGradient>`;
-    fill = `url(#${uid}m)`;
-  }
-  defs += `<linearGradient id="${uid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(H)}" x2="0" y2="${Y(yBelt)}"><stop offset="0" stop-color="#bfe6f7"/><stop offset="1" stop-color="#5f9ec0"/></linearGradient>`;
+  // Paint: lit from above like a car in a studio. A bright line along the shoulder, the sky in the upper
+  // side, and a crisp horizon below which the side reflects the darker floor.
+  const fb = clamp((H - yBelt) / (H - c), 0.15, 0.7);
+  const fh = fb + (1 - fb) * 0.4;
+  const paintGrad = (id, hex) => {
+    const k = metallic ? 1.4 : 1;
+    const w = (t) => mixHex(hex, '#ffffff', clamp(t * k, 0, 0.85));
+    const b = (t) => mixHex(hex, '#000000', clamp(t * k, 0, 0.85));
+    const stops = [[0, w(0.3)], [fb * 0.6, w(0.13)], [fb - 0.015, w(0.05)], [fb, w(0.4)], [fb + 0.02, w(0.12)], [fh - 0.01, w(0.03)], [fh + 0.005, b(0.15)], [0.86, b(0.3)], [1, b(0.5)]];
+    return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(H)}" x2="0" y2="${Y(c)}">${stops.map(([o, col]) => `<stop offset="${n3(o)}" stop-color="${col}"/>`).join('')}</linearGradient>`;
+  };
+  const fill = `url(#${uid}p)`;
+  const fill2 = `url(#${uid}q)`;
+  let defs = `<clipPath id="${uid}b"><path d="${bodyPath}"/></clipPath>${paintGrad(`${uid}p`, paint)}${paintGrad(`${uid}q`, second)}${wheelDefs(uid)}`;
+  // Ends of the body curve away from the light; the sill sits in shadow; the shoulder catches a highlight.
+  defs += `<linearGradient id="${uid}v" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${X(L)}" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".08" stop-color="#000" stop-opacity="0"/><stop offset=".9" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></linearGradient>`
+    + `<linearGradient id="${uid}s" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(c + 0.3)}" x2="0" y2="${Y(c)}"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`
+    + `<linearGradient id="${uid}h" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${X(L)}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".55"/><stop offset=".8" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+    + `<radialGradient id="${uid}a"><stop offset=".74" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="${uid}g" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(H)}" x2="0" y2="${Y(yBelt)}"><stop offset="0" stop-color="#7d93a4"/><stop offset=".2" stop-color="#34434f"/><stop offset=".6" stop-color="#161d24"/><stop offset="1" stop-color="#0a0e12"/></linearGradient>`
+    + `<radialGradient id="${uid}hl" cx=".62" cy=".42" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef4f8"/><stop offset="1" stop-color="#aab9c4"/></radialGradient>`
+    + `<linearGradient id="${uid}tl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7c"/><stop offset=".45" stop-color="#d42a22"/><stop offset="1" stop-color="#7a0f0b"/></linearGradient>`
+    + `<linearGradient id="${uid}gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26272b"/><stop offset="1" stop-color="#050506"/></linearGradient>`
+    + `<linearGradient id="${uid}cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b7bbc2"/><stop offset=".55" stop-color="#7b7f86"/><stop offset="1" stop-color="#e3e5e9"/></linearGradient>`;
   if (ground) {
-    defs += `<linearGradient id="${uid}f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${n(FRAME_BELOW * S)}"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
-      + `<mask id="${uid}k"><rect x="${X(-0.3)}" y="0" width="${n((L + 0.6) * S)}" height="${n(FRAME_BELOW * S)}" fill="url(#${uid}f)"/></mask>`;
+    defs += `<linearGradient id="${uid}f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${n(FRAME_BELOW * S)}"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+      + `<mask id="${uid}k"><rect x="${X(-0.3)}" y="0" width="${n((L + 0.6) * S)}" height="${n(FRAME_BELOW * S)}" fill="url(#${uid}f)"/></mask>`
+      + `<radialGradient id="${uid}sh"><stop offset="0" stop-color="#000" stop-opacity=".8"/><stop offset=".55" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
   }
 
   const inside = [];  // everything clipped to the body shape
   // Two-tone: the roof and pillars, or the lower body on an open car.
-  if (st.paintType === 'twotone') {
+  if (twoTone) {
     inside.push(style === 'convertible' || style === 'pickup'
-      ? rect(-0.1, c - 0.1, L + 0.2, (yBelt - c) * 0.42 + 0.1, 0, `fill="${second}"`)
-      : rect(-0.1, yBelt + 0.035, L + 0.2, H, 0, `fill="${second}"`));
+      ? rect(-0.1, c - 0.1, L + 0.2, (yBelt - c) * 0.42 + 0.1, 0, `fill="${fill2}"`)
+      : rect(-0.1, yBelt + 0.035, L + 0.2, H, 0, `fill="${fill2}"`));
   }
-  inside.push(stripe(g, st.stripe, st.paintType === 'twotone' ? second : trim));
+  inside.push(stripe(g, st.stripe, twoTone ? second : trim));
   inside.push(decal(g, st.decal, trim));
-  // Soft highlight along the shoulder, and a shaded sill.
-  inside.push(rect(-0.1, yBelt - 0.045, L + 0.2, 0.03, 0.015, 'fill="#ffffff" fill-opacity=".22"'));
-  inside.push(rect(-0.1, c - 0.05, L + 0.2, 0.15, 0, 'fill="#000000" fill-opacity=".2"'));
-  if (body.cladding || style === 'pickup') inside.push(rect(-0.1, c - 0.05, L + 0.2, 0.2, 0, 'fill="#252a36"'));
-  inside.push(grille(g, st.grille));
-  // Wheel arches: dark wells inside the body.
+  inside.push(rect(-0.1, yBelt - 0.014, L + 0.2, 0.013, 0.006, `fill="url(#${uid}h)"`));
+  inside.push(rect(-0.1, c - 0.05, L + 0.2, 0.35, 0, `fill="url(#${uid}s)"`));
+  if (body.cladding || style === 'pickup') inside.push(rect(-0.1, c - 0.05, L + 0.2, 0.2, 0, 'fill="#1a1b1e"'));
+  inside.push(grille(g, st.grille, uid));
+  // Wheel arches: dark wells inside the body, with a soft shadow on the paint around them.
   // The arch never reaches the nose, the tail or the top of the wing.
   const archR = Math.min(rw + 0.035 + g.v.arch * 0.07, L - xf - 0.13, xr - 0.1, g.yNose - rw - 0.05);
   for (const ax of [xr, xf]) {
-    if (body.cladding || style === 'pickup') inside.push(circle(ax, rw, archR + 0.06, 'fill="#252a36"'));
-    inside.push(circle(ax, rw, archR, `fill="#11141c" ${stroke(0.03)}`));
+    inside.push(circle(ax, rw, archR + 0.09, `fill="url(#${uid}a)"`));
+    if (body.cladding || style === 'pickup') inside.push(circle(ax, rw, archR + 0.06, 'fill="#1a1b1e"'));
+    inside.push(circle(ax, rw, archR, 'fill="#060708"'));
+    inside.push(circle(ax, rw, archR + 0.004, `fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="${n(0.012 * S)}"`));
   }
+  inside.push(rect(-0.1, c - 0.1, L + 0.2, H + 0.2, 0, `fill="url(#${uid}v)"`));
 
-  // Glass and pillars
-  const upper = st.paintType === 'twotone' && style !== 'convertible' && style !== 'pickup' ? second : paint;
+  // Glass and pillars: dark tinted glass in satin-black frames.
   let glass = '';
-  for (const w of windows(g)) glass += `<path d="${rounded(w)}" fill="url(#${uid}g)" ${stroke(0.028)}/>`;
+  const wins = windows(g);
+  for (const w of wins) glass += `<path d="${rounded(w)}" fill="url(#${uid}g)" ${stroke(0.032, '#08090a')}/>`;
   if (glass) {
-    const wins = windows(g);
     const top = Math.max(...wins[0].map((p) => p[1]));
     const sillY = yBelt + 0.05;
-    // A diagonal glint across the glass.
-    const gx = lerp(g.xRR, g.xWT, 0.62);
-    glass += `<g clip-path="url(#${uid}w)"><path d="M${X(gx)} ${Y(sillY)}L${X(gx + 0.22)} ${Y(top)}L${X(gx + 0.36)} ${Y(top)}L${X(gx + 0.14)} ${Y(sillY)}Z" fill="#ffffff" fill-opacity=".28"/></g>`;
+    // Two glints across the glass.
+    const gx = lerp(g.xRR, g.xWT, 0.6);
+    glass += `<g clip-path="url(#${uid}w)"><path d="M${X(gx)} ${Y(sillY)}L${X(gx + 0.24)} ${Y(top)}L${X(gx + 0.4)} ${Y(top)}L${X(gx + 0.16)} ${Y(sillY)}Z" fill="#ffffff" fill-opacity=".14"/>`
+      + `<path d="M${X(gx + 0.5)} ${Y(sillY)}L${X(gx + 0.74)} ${Y(top)}L${X(gx + 0.8)} ${Y(top)}L${X(gx + 0.56)} ${Y(sillY)}Z" fill="#ffffff" fill-opacity=".08"/></g>`;
     defs += `<clipPath id="${uid}w">${wins.map((w) => `<path d="${rounded(w)}"/>`).join('')}</clipPath>`;
-    for (const px of pillarXs(g)) {
-      glass += line([[px, sillY - 0.01], [px - 0.025, top + 0.01]], stroke(0.085)) + line([[px, sillY - 0.01], [px - 0.025, top + 0.01]], stroke(0.04, upper));
-    }
+    glass += `<g clip-path="url(#${uid}w)">${pillarXs(g).map((px) => line([[px, sillY - 0.05], [px - 0.025, top + 0.05]], stroke(0.068, '#0b0c0e'))).join('')}</g>`;
   }
 
   // Open car: windscreen, seats and a roll hoop.
   let open = '';
   if (style === 'convertible') {
     const wsx = g.xCowl - 0.04;
-    open += `<path d="M${X(wsx)} ${Y(g.yCowl - 0.02)}L${X(g.xWT)} ${Y(g.yWT)}L${X(g.xWT - 0.08)} ${Y(g.yWT)}L${X(wsx - 0.42)} ${Y(yBelt - 0.06)}Z" fill="url(#${uid}g)" ${stroke(0.035)}/>`
-      + line([[wsx - 0.42, yBelt - 0.06], [wsx - 0.62, yBelt - 0.06]], stroke(0.03));
+    open += `<path d="M${X(wsx)} ${Y(g.yCowl - 0.02)}L${X(g.xWT)} ${Y(g.yWT)}L${X(g.xWT - 0.08)} ${Y(g.yWT)}L${X(wsx - 0.42)} ${Y(yBelt - 0.06)}Z" fill="url(#${uid}g)" fill-opacity=".85" ${stroke(0.03, '#08090a')}/>`
+      + line([[wsx - 0.42, yBelt - 0.06], [wsx - 0.62, yBelt - 0.06]], stroke(0.03, '#08090a'));
     const seatX = lerp(g.xRS, g.xCowl, 0.45);
     const seatTop = Math.min(g.yWT - 0.08, yBelt + 0.24);
-    open = rect(seatX - 0.14, yBelt - 0.12, 0.2, seatTop - yBelt + 0.12, 0.07, `fill="#2a2f3b" ${stroke(0.03)}`)
-      + `<path d="M${X(seatX - 0.3)} ${Y(yBelt - 0.08)}Q${X(seatX - 0.34)} ${Y(seatTop - 0.02)} ${X(seatX - 0.2)} ${Y(seatTop - 0.02)}" fill="none" ${stroke(0.04, '#8d95a6')}/>` + open;
+    open = rect(seatX - 0.14, yBelt - 0.12, 0.2, seatTop - yBelt + 0.12, 0.07, `fill="#2b2522" ${stroke(0.03)}`)
+      + `<path d="M${X(seatX - 0.3)} ${Y(yBelt - 0.08)}Q${X(seatX - 0.34)} ${Y(seatTop - 0.02)} ${X(seatX - 0.2)} ${Y(seatTop - 0.02)}" fill="none" ${stroke(0.04, '#9a9ea6')}/>` + open;
   }
 
-  // Doors, handle, mirror
+  // Doors (a shadowed gap with a lit edge), handles, mirror
   let detail = '';
   const doorTop = yBelt + 0.02;
   const doorBottom = c + 0.1;
-  const thin = `stroke="${INK}" stroke-opacity=".55" stroke-width="${n(0.016 * S)}" stroke-linecap="round"`;
+  const gap = `stroke="#000" stroke-opacity=".5" stroke-width="${n(0.012 * S)}" stroke-linecap="round"`;
+  const lit = `stroke="#fff" stroke-opacity=".14" stroke-width="${n(0.008 * S)}" stroke-linecap="round"`;
+  const seam = (pts) => line(pts, gap) + line(pts.map(([x, y]) => [x + 0.012, y]), lit);
+  const handle = (x) => rect(x, yBelt - 0.11, 0.15, 0.032, 0.016, `fill="url(#${uid}cr)" ${stroke(0.012)}`);
   const frontDoor = clamp(g.xCowl - 0.12, xr + 1, xf - archR - 0.04);
   const pill = pillarXs(g);
   const doorBack = style === 'convertible' ? g.xRS + 0.22 : pill.length ? pill[0] : frontDoor - 1.0;
-  if (style !== 'van' || true) {
-    detail += line([[frontDoor, doorTop], [frontDoor - 0.02, doorBottom]], thin) + line([[doorBack, doorTop], [doorBack, doorBottom]], thin);
-    detail += rect(doorBack + 0.07, yBelt - 0.11, 0.15, 0.035, 0.017, `fill="${INK}" fill-opacity=".6"`);
-    if ((body.doors === 4 && style !== 'pickup') || (style === 'pickup' && g.v.tail > 0.5)) {
-      const rearDoor = pill.length > 1 ? pill[1] : Math.max(xr + archR * 0.4, doorBack - (frontDoor - doorBack) * 0.82);
-      detail += line([[rearDoor, doorTop], [rearDoor + 0.02, doorBottom + 0.12]], thin) + rect(rearDoor + 0.07, yBelt - 0.11, 0.15, 0.035, 0.017, `fill="${INK}" fill-opacity=".6"`);
-    }
-    if (style === 'van') detail += line([[doorBack - 0.1, yBelt - 0.02], [xr - 0.2, yBelt - 0.02]], thin) + line([[xr + 0.05, doorTop + 0.5], [xr + 0.05, doorBottom + 0.3]], thin);
-    if (style === 'pickup') detail += line([[g.xRS - 0.02, g.deckY - 0.02], [g.xRS - 0.02, doorBottom]], thin) + line([[0.2, g.deckY - 0.09], [g.xRS - 0.1, g.deckY - 0.09]], thin);
-    if (body.midEngine) detail += [0.35, 0.5, 0.65].map((t) => line([[lerp(g.xRS + 0.25, g.roofPeakX - 0.95, t), lerp(g.yRS, yBelt + 0.05, 0.2) + 0.02], [lerp(g.xRS + 0.25, g.roofPeakX - 0.95, t) + 0.12, lerp(g.yRS + 0.1, g.yRR, t) - 0.06]], thin)).join('');
-    if (body.midEngine) detail += `<path d="M${X(doorBack - 0.12)} ${Y(yBelt - 0.16)}L${X(doorBack - 0.5)} ${Y(yBelt - 0.2)}L${X(doorBack - 0.42)} ${Y(c + 0.3)}L${X(doorBack - 0.14)} ${Y(c + 0.36)}Z" fill="#11141c" ${stroke(0.02)}/>`;
+  detail += seam([[frontDoor, doorTop], [frontDoor - 0.02, doorBottom]]) + seam([[doorBack, doorTop], [doorBack, doorBottom]]);
+  detail += handle(doorBack + 0.07);
+  if ((body.doors === 4 && style !== 'pickup') || (style === 'pickup' && g.v.tail > 0.5)) {
+    const rearDoor = pill.length > 1 ? pill[1] : Math.max(xr + archR * 0.4, doorBack - (frontDoor - doorBack) * 0.82);
+    detail += seam([[rearDoor, doorTop], [rearDoor + 0.02, doorBottom + 0.12]]) + handle(rearDoor + 0.07);
   }
-  detail += line([[L - 0.02, c + 0.2], [L - 0.42, c + 0.2]], thin) + line([[0.03, c + 0.2], [0.4, c + 0.2]], thin);
-  const mirror = rect(g.xCowl - 0.2, yBelt + 0.03, 0.14, 0.085, 0.035, `fill="${upper}" ${stroke(0.025)}`);
+  if (style === 'van') detail += seam([[doorBack - 0.1, yBelt - 0.02], [xr - 0.2, yBelt - 0.02]]) + seam([[xr + 0.05, doorTop + 0.5], [xr + 0.05, doorBottom + 0.3]]);
+  if (style === 'pickup') detail += seam([[g.xRS - 0.02, g.deckY - 0.02], [g.xRS - 0.02, doorBottom]]) + seam([[0.2, g.deckY - 0.09], [g.xRS - 0.1, g.deckY - 0.09]]);
+  if (body.midEngine) detail += [0.35, 0.5, 0.65].map((t) => line([[lerp(g.xRS + 0.25, g.roofPeakX - 0.95, t), lerp(g.yRS, yBelt + 0.05, 0.2) + 0.02], [lerp(g.xRS + 0.25, g.roofPeakX - 0.95, t) + 0.12, lerp(g.yRS + 0.1, g.yRR, t) - 0.06]], gap)).join('');
+  if (body.midEngine) detail += `<path d="M${X(doorBack - 0.12)} ${Y(yBelt - 0.16)}L${X(doorBack - 0.5)} ${Y(yBelt - 0.2)}L${X(doorBack - 0.42)} ${Y(c + 0.3)}L${X(doorBack - 0.14)} ${Y(c + 0.36)}Z" fill="#08090a" ${stroke(0.02)}/>`;
+  detail += seam([[L - 0.02, c + 0.2], [L - 0.42, c + 0.2]]) + seam([[0.03, c + 0.2], [0.4, c + 0.2]]);
+  const upper = twoTone && style !== 'convertible' && style !== 'pickup' ? fill2 : fill;
+  const mirror = rect(g.xCowl - 0.13, yBelt + 0.01, 0.04, 0.04, 0.01, 'fill="#0b0c0e"')
+    + rect(g.xCowl - 0.2, yBelt + 0.03, 0.14, 0.085, 0.035, `fill="${upper}" ${stroke(0.025)}`);
 
   // Badge on the nose, drawn with renderLogo as an embossed chrome badge.
   let badge = '';
@@ -503,18 +544,19 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
   }
 
   const wheels = wheel(xr, rw, rw, st.wheels, uid) + wheel(xf, rw, rw, st.wheels, uid);
-  const exhaust = body.midEngine ? '' : rect(0.03, c + 0.02, 0.12, 0.045, 0.02, `fill="#8d95a6" ${stroke(0.018)}`);
-  const bodyGroup = `${exhaust}<path d="${bodyPath}" fill="${INK}" ${stroke(0.075)}/><path d="${bodyPath}" fill="${fill}"/>`
-    + `<g clip-path="url(#${uid}b)">${inside.join('')}${headlight(g, st.headlights)}${taillight(g, st.taillights)}</g>`
-    + `<path d="${bodyPath}" fill="none" ${stroke(0.03)}/>`
+  const exhaust = body.midEngine ? '' : rect(0.03, c + 0.02, 0.12, 0.045, 0.02, `fill="url(#${uid}cr)" ${stroke(0.018)}`);
+  const bodyGroup = `${exhaust}<path d="${bodyPath}" fill="${fill}"/>`
+    + `<g clip-path="url(#${uid}b)">${inside.join('')}${headlight(g, st.headlights, uid)}${taillight(g, st.taillights, uid)}</g>`
+    + `<path d="${bodyPath}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${n(0.014 * S)}" stroke-linejoin="round"/>`
     + open + glass + detail + mirror + badge
     + (stylingAllowed('spoiler', st.spoiler, body) ? spoiler(g, st.spoiler, upper) : '')
     + (stylingAllowed('rack', st.rack, body) ? rack(g, st.rack) : '');
 
   let groundArt = '';
   if (ground) {
-    groundArt = `<ellipse cx="${X(L / 2)}" cy="${n(0.02 * S)}" rx="${n((L / 2 + 0.12) * S)}" ry="${n(0.075 * S)}" fill="#000000" fill-opacity=".42"/>`
-      + `<g mask="url(#${uid}k)"><g transform="scale(1 -1)" opacity=".55"><path d="${bodyPath}" fill="${paint}"/>${wheels}</g></g>`;
+    groundArt = `<ellipse cx="${X(L / 2)}" cy="${n(0.02 * S)}" rx="${n((L / 2 + 0.4) * S)}" ry="${n(0.13 * S)}" fill="url(#${uid}sh)"/>`
+      + [xr, xf].map((x) => `<ellipse cx="${X(x)}" cy="${n(0.006 * S)}" rx="${n(rw * 0.9 * S)}" ry="${n(0.03 * S)}" fill="#000" fill-opacity=".75"/>`).join('')
+      + `<g mask="url(#${uid}k)"><g transform="scale(1 -1)" opacity=".45"><path d="${bodyPath}" fill="${fill}"/>${wheels}</g></g>`;
   }
 
   const pad = 0.14;

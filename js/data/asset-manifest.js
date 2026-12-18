@@ -11,5 +11,8 @@ export const ASSET_MANIFEST = {
     "sfx": {},
     "engine": {}
   },
-  "fonts": []
+  "fonts": [
+    "body",
+    "display"
+  ]
 };

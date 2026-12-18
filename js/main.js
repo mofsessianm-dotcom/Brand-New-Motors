@@ -56,10 +56,12 @@ function loadStyles(href) {
 
 async function loadFonts() {
   const jobs = [];
+  // Each face covers every weight, so the browser never fakes bold: the display face is one heavy cut,
+  // and the body face is a variable font from regular to bold.
   for (const [slot, variable] of [['display', '--font-display'], ['body', '--font-body']]) {
     const file = fontFile(slot);
     if (!file || !window.FontFace) continue;
-    const face = new FontFace(`bnm-${slot}`, `url(${file})`, { display: 'swap' });
+    const face = new FontFace(`bnm-${slot}`, `url(${file})`, { display: 'swap', weight: '100 900' });
     jobs.push(face.load().then((f) => {
       document.fonts.add(f);
       document.documentElement.style.setProperty(variable, `"bnm-${slot}", var(--font-system)`);
@@ -136,7 +138,8 @@ export async function loadGame(report, startedAt) {
     getSettings: () => settings, changeSetting, getBrandName: () => store.get().brand.name, onNewGame: () => startNewGame(),
   });
 
-  const debugOn = new URLSearchParams(location.search).get('debug') === '1';
+  // Test tools: ?debug=1, or #debug where the address cannot carry a query (the claude.ai preview).
+  const debugOn = new URLSearchParams(location.search).get('debug') === '1' || location.hash === '#debug';
   const bootInfo = { timeToPlayableMs: null, initialDownloadBytes: null, initialRequests: null };
   let debugTools = null;
 

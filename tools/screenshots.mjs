@@ -148,6 +148,8 @@ function audit() {
     if (hasText && parseFloat(cs.fontSize) < 14) problems.push(`text ${cs.fontSize}: ${name(e)}`);
     if (hasText && cs.overflow !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !e.classList.contains('tb-name')) problems.push(`text cut off: ${name(e)}`);
     if (hasText && !inScroll && e.scrollHeight > e.clientHeight + 2 && cs.overflowY === 'hidden') problems.push(`text clipped: ${name(e)}`);
+    // Text that spills out of its own box, where a neighbour can sit on top of it.
+    if (hasText && cs.overflowX === 'visible' && cs.display !== 'inline' && e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1) problems.push(`text wider than its box: ${name(e)}`);
     if ((e.tagName === 'BUTTON' || e.tagName === 'INPUT' || e.tagName === 'TEXTAREA') && !e.classList.contains('term')) {
       if (r.width < 43.5 || r.height < 43.5) problems.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(e)}`);
     }
@@ -189,7 +191,9 @@ mkdirSync(outDir, { recursive: true });
 const browser = await chromium.launch();
 const report = [];
 let failed = 0;
-for (const [label, width, height, device] of MATRIX) {
+// SIZES=1280x720,390x844 limits the run to those sizes (for quick looks); the default is the whole matrix.
+const onlySizes = process.env.SIZES ? process.env.SIZES.split(',') : null;
+for (const [label, width, height, device] of MATRIX.filter(([, w, h]) => !onlySizes || onlySizes.includes(`${w}x${h}`))) {
   const context = await browser.newContext({
     viewport: { width, height }, deviceScaleFactor: 1,
     hasTouch: device !== 'desktop', isMobile: device !== 'desktop',

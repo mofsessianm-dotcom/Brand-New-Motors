@@ -13,6 +13,7 @@ import { brandHexes } from '../sim/state.js';
 import { effectiveSpeed } from '../sim/reduce.js';
 import { isHeld } from '../core/pause.js';
 import { artFile, getSvg, recolour } from '../core/assets.js';
+import { mixHex } from '../data/palette.js';
 import { renderCar } from './car.js';
 import { renderLogo } from './logo.js';
 import { h } from './dom.js';
@@ -27,7 +28,6 @@ const SPEED = 0.13;          // belt speed, scene widths a second
 const DWELL = 6;             // seconds of work at a station that handles one car a week
 const CLEAR = GAP / SPEED;   // time for the next car to roll into a station
 const PAINT = 1;
-const INK = '#0b1220';
 const stationAt = (i) => FIRST + i * PITCH;
 
 function slotImage(name, colours) {
@@ -37,21 +37,25 @@ function slotImage(name, colours) {
   return file ? `url("${file.path}")` : null;
 }
 
-// A worker in the brand's overalls. First code-drawn version.
+// A worker in the brand's overalls, shaded from the upper left. First code-drawn version.
 function workerArt([one, two]) {
-  return `<svg viewBox="0 0 20 44" aria-hidden="true"><path d="M6 43V30h8v13" fill="#2a3350" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`
-    + `<path d="M3.5 30V19a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v11z" fill="${one}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`
-    + `<circle cx="10" cy="9" r="4.6" fill="#e9c9a8" stroke="${INK}" stroke-width="1.6"/>`
-    + `<path d="M4.6 8.2a5.4 5.4 0 0 1 10.8 0z" fill="${two}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  const dark = mixHex(one, '#000000', 0.38);
+  return `<svg viewBox="0 0 20 44" aria-hidden="true"><path d="M6 43V30h8v13" fill="#22252b"/><path d="M10 30v13" stroke="#000" stroke-opacity=".5" stroke-width=".6"/>`
+    + `<path d="M3.5 30V19a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v11z" fill="${one}"/><path d="M10 15h2.5a4 4 0 0 1 4 4v11H10z" fill="${dark}" fill-opacity=".55"/>`
+    + `<path d="M6 21h8" stroke="#e9b84d" stroke-opacity=".8" stroke-width="1.1"/>`
+    + `<circle cx="10" cy="9" r="4.4" fill="#d8b48f"/><path d="M10 4.6a4.4 4.4 0 0 1 0 8.8z" fill="#000" fill-opacity=".16"/>`
+    + `<path d="M4.6 8.2a5.4 5.4 0 0 1 10.8 0z" fill="${two}"/><path d="M4.2 8.2h11.6" stroke="#000" stroke-opacity=".45" stroke-width=".8"/></svg>`;
 }
 
 // A robot arm hanging from the gantry. The whole picture swings about its top.
 function robotArt([one]) {
-  return `<svg viewBox="0 0 40 60" aria-hidden="true"><rect x="12" y="1" width="16" height="7" rx="2" fill="#56628a" stroke="${INK}" stroke-width="2"/>`
-    + `<path d="M20 8v20l9 12" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<path d="M20 8v20l9 12" fill="none" stroke="${one}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<circle cx="20" cy="28" r="3.4" fill="#d9deea" stroke="${INK}" stroke-width="1.6"/>`
-    + `<path d="M25 44l4-4 5 3M29 40l1 8" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 40 60" aria-hidden="true"><defs><linearGradient id="fxSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d5f65"/><stop offset="1" stop-color="#26272b"/></linearGradient></defs>`
+    + `<rect x="12" y="1" width="16" height="7" rx="1.6" fill="url(#fxSteel)"/>`
+    + `<path d="M20 8v20l9 12" fill="none" stroke="#0b0c0e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<path d="M20 8v20l9 12" fill="none" stroke="${one}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<path d="M19 9v18" stroke="#ffffff" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/>`
+    + `<circle cx="20" cy="28" r="3.4" fill="#c9ccd2"/><circle cx="20" cy="28" r="1.3" fill="#3a3c41"/>`
+    + `<path d="M25 44l4-4 5 3M29 40l1 8" fill="none" stroke="#c9ccd2" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 }
 
 /**

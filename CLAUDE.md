@@ -113,7 +113,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending.
+Last updated: end of session 8. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), which was done at the end of the session (0.7.0).
 
 ### Phases
 
@@ -132,6 +132,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 | Regions and dealerships, rivals and Brand Rankings, materials market, in-house bodies and chassis, events, bank loan | Built in session 8 |
 | Level 4 (motorsport, auto show, awards night, standards board, recalls), Level 5 (Legend ending, museum, concept cars, endless challenges) | Built in session 8 |
 | Whole-game bot (`tests/bot-late.js`) and pacing | Built. The game is shorter than the design's targets: see "Session 8: gaps and caveats" and question S13. |
+| Visual overhaul (dark showroom look, Archivo fonts, shaded cars, lit scenes) | Built in session 8. See "Session 8: the visual overhaul". |
 
 ### Test Track: how it is built
 
@@ -165,6 +166,15 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - Whole-game bot: `tests/bot-late.js` plays from Level 3 to the Legend ending (`node tests/bot-late.js 1,2,3` for any seeds); `npm test` plays seed 2 all the way through and checks there is no rescue, the save stays valid and small, and the challenges begin.
 - Late tuning: brand value counts operating profit (spending on research, equipment, tooling and ads no longer lowers it); rival brand values move 18% a year towards a ceiling set by the player's level (`rivals.valueCeiling`); the Highlands goal is 2,000 cars; rival race teams start at pace 86, gain 1.1 a year and stop at 104, and the player's team gains 3 pace for each finished season, up to four (`level4.seasons`, no save version change: old saves read it as 0); each week new orders are taken from every region in turn, so a full waiting list no longer shuts one region out (before, Sunreach sold nothing).
 
+### Session 8: the visual overhaul
+
+- Direction (now in DESIGN.md, Look and feel): a dark showroom. Graphite surfaces with hairline edges and soft shadows replaced the thick dark outlines and hard offset shadows; warm white text; the brand colour is the one accent (glossy primary buttons via `--brand-fill`, the active tab's underline, gauges). Tokens are at the top of `css/game.css` (`--edge`, `--edge-hi`, `--sheen`, `--shadow-1`, `--shadow-2`, `--well`, `--radius-sm`, `--font-ui`).
+- Type: `assets/fonts/display.woff2` (Archivo Expanded ExtraBold, 14.5 KB) for screen, panel and dialog titles and signs only; `assets/fonts/body.woff2` (Archivo, variable 400 to 700, 35 KB) for everything else, numbers and controls included. Both SIL OFL, recorded in `assets/LICENCES.md` and `docs/ASSETS.md`; the owner can replace them. The loader in `js/main.js` declares each face for every weight, so the browser never fakes bold.
+- Cars (`js/ui/car.js`): same geometry, new drawing. Paint is a studio gradient with a shoulder highlight and a horizon line; ends and sill are shaded; arches cast a soft shadow; tinted glass with glints and satin-black pillars clipped to the glass; wheels with lit metal, brake discs and calipers (red on sporty designs); gradient lamps and grilles; door seams with a lit edge; chrome handles; a soft ground shadow and contact shadows. The default `stroke()` is now a soft thin edge; with a colour it still draws a bar at full width.
+- Scenes: the garage (`js/ui/scene-garage.js`) is a workshop at night with lamp pools, polished floor, steel roller door, a backlit brand sign and a lift in a muted brand colour. The factory floor and workers (`js/ui/scene-factory.js`, CSS) and the dusk proving ground (CSS) were repainted. The engine drawing (`js/ui/engine-art.js`) is shaded metal.
+- The layout audit (`tools/screenshots.mjs`) gained a check for text wider than its own box (it found long stat figures running out of their tiles, now wrapped) and a `SIZES=` filter for quick looks.
+- `tools/pack-artifact.mjs` builds a copy for a claude.ai artifact preview in `dist/artifact/`: no Playgama Bridge (saving in memory only, ads off, the device counts as desktop), and `#debug` opens the test tools there.
+
 ### Session 8: gaps and caveats
 
 - Pacing: the bots reach Level 3 at weeks 316 to 497 (design: about 350), Level 4 at weeks 626 to 769 (design: about 950) and Level 5 at weeks 672 to 960 (design: about 1,900), so the whole game is about 80 minutes of play rather than 3 hours. A brand stops growing soon after each level-up, so the goals are met as soon as the new features are bought. Question S13 in `docs/QUESTIONS.md` asks the owner what to do.
@@ -172,6 +182,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - Motorsport races are shown as a points table and news lines; there is no race animation. Rival car launches are news only.
 - The Legend story and the museum are text and drawn cars, with no portraits or ceremony art.
 - No character portraits are drawn or used anywhere yet (mechanic, banker, reviewer, star hires and the rest). Their slots are listed in `docs/ASSETS.md`.
+- The visual overhaul is still code-drawn art made by Claude, so it does not meet upload-gate item 2 (the owner replacing or refining the required art slots), and Playgama item 4.3.1 still needs the owner's judgement. The player's logo keeps its own style (it is the player's design). The icons are the same set as before.
 - No new audio slots were added for the new features; the game is still silent.
 
 ### Going broke: how it is built
@@ -204,11 +215,11 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 ### Last measured results (end of session 8)
 
 - `npm test`: 87 tests, 87 pass, 0 fail (about 15 seconds). 26 are new this session, covering every new system, and one plays a whole game from a new save to the Legend ending (seed 2: Level 5 in week 672, no rescue). A finished game's save is about 30 KB.
-- `node tools/browser-check.mjs`: 160 of 160 checks pass, 35 of them new (suppliers, research, staff, the Ad Maker, regions, rivals, materials, events, the loan, Level 4 and Level 5 screens). First playable frame 187 ms, initial download 1,279,136 bytes in 98 requests. Factory animation: average frame 16.8 ms, worst 50 ms over 240 frames. Save 24,293 bytes.
-- `node tools/screenshots.mjs`: all 83 player-facing views at 15 sizes, in normal and large text: 2,490 screenshots, 0 problems. Run them in groups of about 20 neighbouring views (the order in `tools/screenshots.mjs`, split at report/workshop-design, pricing-proto/overdraft and team-stars/market-regions), because running all 83 in one game piles up state the test hooks do not expect.
+- `node tools/browser-check.mjs`: 160 of 160 checks pass, 35 of them new (suppliers, research, staff, the Ad Maker, regions, rivals, materials, events, the loan, Level 4 and Level 5 screens). After the visual overhaul: first playable frame 138 ms, initial download 1,349,262 bytes in 100 requests (the two fonts add about 50 KB). Factory animation: average frame 17.1 ms, worst 50 ms over 240 frames. Save 24,294 bytes.
+- `node tools/screenshots.mjs`: all 83 player-facing views at 15 sizes, in normal and large text: 2,490 screenshots, 0 problems before the overhaul. After it, with the new check for text wider than its box: 56 flags, all long stat figures; after the fix, those 13 views were audited again at every size in both text sizes with 0 problems. Run them in groups of about 20 neighbouring views (the order in `tools/screenshots.mjs`, split at report/workshop-design, pricing-proto/overdraft and team-stars/market-regions), because running all 83 in one game piles up state the test hooks do not expect.
 - `node tests/bot.js`: Level 2 at week 50 on average (35 to 63); careless bot averages week 126. Factory bot reaches Level 3 at week 408 on average (316 to 497); lowest cash in any run -6,216 (one brief overdraft).
 - `node tests/bot-late.js 1,2,3,4,5,6`: Level 4 at weeks 626 to 769, Level 5 at weeks 672 to 960. Every seed meets every goal; the bots end with 4.5 to 11 million in cash.
-- The archive `brand-new-motors-0.6.0.zip` is 405,520 bytes (98 files, 1,249 KB unpacked).
+- The archive `brand-new-motors-0.6.0.zip` was 405,520 bytes (98 files, 1,249 KB unpacked).
 
 ### Playgama uploads
 
@@ -228,7 +239,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 
 - No audio or art files have been supplied. All art is the first code-drawn version and the game is silent.
 - No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
-- Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
+- Fonts: Archivo was supplied by Claude in session 8 (see the visual overhaul notes); the owner has not reviewed it.
 - Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies. The magazine's name, Portside Driver, was added in session 6 and has not been searched either. The same goes for session 8's names (12 suppliers, 6 rival brands, 3 regions, 8 star hires, the Motoring Standards Board, the Metro Bay Auto Show): none contains a real car maker's name, but none was searched against all real companies.
 
 ### Next session, in order
