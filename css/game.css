@@ -1249,3 +1249,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .st-buttons .btn { flex: 0 1 auto; }
 .st-stars-head { margin-top: 0.4rem; }
 .st-star.is-hired { box-shadow: inset 0.3rem 0 0 var(--good), 0 0.2rem 0 var(--ink); }
+
+/* ---------- Market: regions, buyers, rivals, rankings ---------- */
+.market { grid-template-rows: auto minmax(0, 1fr); }
+.market-tabs { padding: 0.55rem; min-height: 0; display: flex; flex-direction: column; }
+.market-tabs > .tabs-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mk-pane { flex: 1 1 auto; min-height: 0; }
+.mk-buyers { display: flex; flex-direction: column; gap: 0.5rem; flex: 1 1 auto; min-height: 0; }
+.mk-region-pick { flex: none; }
+.loop-card.is-active { box-shadow: inset 0.3rem 0 0 var(--warn), 0 0.2rem 0 var(--ink); }
+.mk-active .icon { color: var(--warn); }
+.rk-table { grid-column: 1 / -1; align-items: stretch; }
+.rk-row { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; padding: 0.35rem 0.3rem; border-top: 0.07rem solid #2b3550; }
+.rk-row.is-me { background: var(--panel-hi); border-radius: 0.5rem; box-shadow: inset 0.3rem 0 0 var(--accent); }
+.rk-pos { font: 800 1.15rem/1 var(--font-display); text-align: center; }
+.rk-name { min-width: 0; overflow-wrap: anywhere; }
+.rk-value { font-variant-numeric: tabular-nums; color: var(--muted); }
+.loop-card[data-rival] .chip { white-space: normal; border-radius: 0.8rem; max-width: 100%; }

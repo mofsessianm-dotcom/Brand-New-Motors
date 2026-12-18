@@ -21,8 +21,24 @@ import { signContract, cancelContract } from './suppliers.js';
 import { startProject, cancelProject, researchWeek } from './research.js';
 import { launchAd, marketingWeek } from './marketing.js';
 import { changeTeam, hireStar, letStarGo, researchSpeed } from './staff.js';
+import { openDealer, closeDealer } from './regions.js';
+import { rivalsWeek, yearRankings } from './rivals.js';
+import { brandValue } from './money.js';
+import { carStats as statsOf } from './car.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 import { statsCtx } from './research.js';
+
+// Whether the brand is undercutting the rivals in a region: its cars there priced well below what
+// their keenest buyers think they are worth. Rivals answer with a price war.
+function undercutting(state, region) {
+  const ratios = [];
+  for (const m of state.models.filter((x) => x.onSale)) {
+    const st = statsOf(m.design, statsCtx(state));
+    const vs = verdicts(state, st.ratings, m.price, region).filter((v) => v.appeal > 0);
+    if (vs.length) ratios.push(m.price / Math.max(...vs.map((v) => v.worth)));
+  }
+  return ratios.length > 0 && ratios.reduce((a, b) => a + b, 0) / ratios.length < B.rivals.warAt;
+}
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -54,6 +70,7 @@ function tickWeek(state) {
   s = trackWeek(s, addNews);
   s = researchWeek(s, addNews, researchSpeed(s));
   s = marketingWeek(s, s.meters, addNews);
+  s = rivalsWeek(s, addNews, (region) => undercutting(s, region));
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -66,7 +83,8 @@ function tickWeek(state) {
     const best = bestId ? s.models.find((m) => String(m.id) === bestId) : null;
     const report = { year, sold: y.sold, income: Math.round(y.income), costs: Math.round(y.costs), profit: Math.round(y.income - y.costs),
       best: best ? { id: best.id, name: best.name, sold: y.byModel[bestId] } : null };
-    s = addNews({ ...s, history, report, year: emptyYear() }, 'info', 'year_begins', { year: year + 1 });
+    s = yearRankings({ ...s, history, report, year: emptyYear() }, brandValue(s), year, addNews);
+    s = addNews(s, 'info', 'year_begins', { year: year + 1 });
   }
   return s;
 }
@@ -167,12 +185,12 @@ const cleanPrice = (price, cost) => {
   return Number.isFinite(price) ? Math.max(min, Math.min(max, Math.round(price / B.market.priceStep) * B.market.priceStep)) : null;
 };
 export const modelsOnSale = (state) => state.models.filter((m) => m.onSale).length;
-export const modelsMax = () => B.garage.modelsMax;
+export const modelsMax = (state) => B.modelsMax[(state ? state.level : 1) - 1];
 
 function launchModel(state, designIn, priceIn, extra = null) {
   const design = cleanDesign(designIn);
   const stats = carStats(design, statsCtx(state));
-  if (!stats.buildable || modelsOnSale(state) >= modelsMax()) return state;
+  if (!stats.buildable || modelsOnSale(state) >= modelsMax(state)) return state;
   const price = cleanPrice(priceIn, stats.numbers.cost);
   if (price === null) return state;
   const id = state.modelSeq + 1;
@@ -250,6 +268,15 @@ export function reduce(state, action) {
       break;
     case 'letStarGo':
       s = letStarGo(state, action.star, addNews);
+      if (s === state) return state;
+      break;
+    // ---------- Regions ----------
+    case 'openDealer':
+      s = openDealer(state, action.region, addNews);
+      if (s === state) return state;
+      break;
+    case 'closeDealer':
+      s = closeDealer(state, action.region, addNews);
       if (s === state) return state;
       break;
     case 'launchAd':
@@ -362,7 +389,7 @@ export function reduce(state, action) {
       if (s === state) return state;
       break;
     case 'setOnSale':
-      if (action.onSale && modelsOnSale(state) >= modelsMax()) return state;
+      if (action.onSale && modelsOnSale(state) >= modelsMax(state)) return state;
       s = patchModel(state, action.id, (m) => (m.onSale === !!action.onSale ? m : { ...m, onSale: !!action.onSale, queue: action.onSale ? m.queue : [] }));
       if (s === state) return state;
       if (!action.onSale) s = clearModel(s, action.id, addNews);
@@ -461,5 +488,7 @@ export function reduce(state, action) {
     default:
       return state;
   }
-  return nextGuide(applyGoals(s, addNews));
+  let out = nextGuide(applyGoals(s, addNews));
+  if (state.level < B.rivals.activeLevel && out.level >= B.rivals.activeLevel) out = addNews(out, 'bad', 'rivals_notice');
+  return out;
 }

@@ -206,7 +206,8 @@ export async function loadGame(report, startedAt) {
   screens.register('money', () => createMoney({ store, onRescue: () => showRescue() }));
   let marketing = null;
   screens.register('marketing', () => { marketing = createMarketing({ store }); return marketing; });
-  screens.register('market', () => createMarket({ store }));
+  let market = null;
+  screens.register('market', () => { market = createMarket({ store }); return market; });
   screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
   screens.register('design', () => {
     designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed, onWorkshop: () => screens.show('engines'), onSell: (design) => {
@@ -249,6 +250,7 @@ export async function loadGame(report, startedAt) {
     showRescue: () => showRescue(),
     getMarketing: () => marketing,
     getResearch: () => research,
+    getMarket: () => market,
     showOverdraft: () => showOverdraft(),
     openPricing,
   });
@@ -295,7 +297,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.

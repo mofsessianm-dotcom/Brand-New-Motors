@@ -430,6 +430,17 @@ try {
   check('a star is signed by clicking', await page.evaluate(() => BNM.state().staff.stars.includes('brennan') && !!document.querySelector('.st-star.is-hired')));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Regions, rivals, rankings ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(100); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.marketTab('regions'); });
+  check('the Market screen lists four regions, with the Highlands open at Level 3', await page.evaluate(() => document.querySelectorAll('.rg-card').length === 4 && !!document.querySelector('.rg-open-highlands') && !document.querySelector('.rg-open-metro_bay')));
+  await page.click('.rg-open-highlands');
+  check('a dealership is opened by clicking, and the brand now sells in the Highlands', await page.evaluate(() => BNM.state().regions.dealers.highlands.open === 1 && !!BNM.state().meters.awareness.highlands && /1 of 5 dealerships/.test(document.querySelector('.rg-card[data-region="highlands"]').textContent)));
+  check('the Buyers tab can switch region once there is a second one', await page.evaluate(() => { BNM.marketTab('buyers'); return !!document.querySelector('.mk-region-pick') && document.querySelectorAll('.mk-buyers .loop-card').length === 8; }));
+  check('the Rivals tab shows six brands, competing at Level 3', await page.evaluate(() => { BNM.marketTab('rivals'); return document.querySelectorAll('.loop-card[data-rival]').length === 6 && document.querySelectorAll('.loop-card.is-active[data-rival]').length >= 1; }));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.skipWeeks(48 - (BNM.state().week % 48)); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.marketTab('rankings'); });
+  check('the year-end Brand Rankings show seven brands with yours marked', await page.evaluate(() => document.querySelectorAll('.rk-row').length === 7 && document.querySelectorAll('.rk-row.is-me').length === 1));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

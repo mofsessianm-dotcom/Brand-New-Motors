@@ -37,6 +37,8 @@ export function newsText(item) {
   if (item.key === 'review_out') params.magazine = STRINGS.review.magazine;
   if (params.channel && STRINGS.marketingScreen.channels[params.channel]) params.channelName = STRINGS.marketingScreen.channels[params.channel].toLowerCase();
   if (params.group && STRINGS.buyers[params.group]) params.groupName = STRINGS.buyers[params.group];
+  if (params.region && STRINGS.regions[params.region]) params.regionName = STRINGS.regions[params.region].name;
+  if (params.rival && STRINGS.rivals[params.rival]) { params.rivalName = STRINGS.rivals[params.rival].name; if (Number.isInteger(params.car)) params.carName = STRINGS.rivals[params.rival].cars[params.car]; }
   if (params.team && STRINGS.staff.teams[params.team]) params.teamName = STRINGS.staff.teams[params.team];
   if (params.star && STRINGS.stars[params.star]) { params.starName = STRINGS.stars[params.star].name; params.starRole = STRINGS.stars[params.star].role.toLowerCase(); }
   if (params.branch && STRINGS.research.branches[params.branch]) params.branchName = STRINGS.research.branches[params.branch];

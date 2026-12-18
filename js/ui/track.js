@@ -191,7 +191,7 @@ export function createTrack({ store, getSettings, onDesign }) {
     const p = proto();
     const sum = launchSummary(p);
     const doIt = () => {
-      if (modelsOnSale(state()) >= modelsMax()) { play('ui_denied'); toast(t('track.launch.full', { max: modelsMax() }), 'warn'); return; }
+      if (modelsOnSale(state()) >= modelsMax(state())) { play('ui_denied'); toast(t('track.launch.full', { max: modelsMax(state()) }), 'warn'); return; }
       store.dispatch({ type: 'launchPrototype' });
     };
     if (!sum.untested.length && !sum.open.length) { doIt(); return; }

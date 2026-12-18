@@ -154,6 +154,7 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - Research: built. `js/data/research.js`, `js/sim/research.js`, `js/ui/research.js`. Save version 10. Car stats now take a stats context (`statsCtx(state)`: level plus research bonus) wherever a level was passed; a plain level still works and means no research. Hybrid and electric units fit cars once researched (electric cars get the fixed `gb_single` gearbox and a range figure).
 - Marketing: built. `js/sim/marketing.js`, Ad Maker in `createMarketing` (`js/ui/loop-screens.js`). Save version 11. Overclaims feed `writeReview` through `brokenClaims`. `staffBoost` adds the Marketing team's boost.
 - Staff: built. `js/sim/staff.js`, `js/data/stars.js`, Team tab of the Research screen. Save version 12. Staff effects reach cars through `statsCtx` (Design team, star perks for Style, Comfort, Handling, Factory faults), research speed, ads, track test length (`testWeeks`) and reviews (`press`).
+- Regions, dealerships, rivals and rankings: built. `js/data/regions.js`, `js/data/rivals.js`, `js/sim/regions.js`, `js/sim/rivals.js`, Market screen tabs (`createMarket`). Save version 13. Orders carry their region as `group@region` (Portside orders stay plain group ids). `verdicts(state, ratings, price, region)` works per region; without a region it adds up every region the brand sells in. Rival competition starts at Level 3 (`B.rivals.share` softens it; real brands lose about half their orders at the old price and recover most by trimming about 6%).
 
 ### Going broke: how it is built
 

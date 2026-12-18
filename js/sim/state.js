@@ -17,11 +17,13 @@ import { newSuppliers, validateSuppliers } from './suppliers.js';
 import { newResearch, validateResearch } from './research.js';
 import { newMarketing, validateMarketing } from './marketing.js';
 import { newStaff, validateStaff } from './staff.js';
+import { newRegions, validateRegions, validOrder } from './regions.js';
+import { newRivals, validateRivals } from './rivals.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 12;
+export const GAME_VERSION = 13;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -73,6 +75,8 @@ export function createNewGame(seedValue) {
     research: newResearch(), // tiers done in each branch, and the project in the lab
     marketing: newMarketing(), // ad campaigns running, and claims the press remembers
     staff: newStaff(),     // the four teams and the star hires
+    regions: newRegions(), // dealerships, and cars sold in each region
+    rivals: newRivals(seed), // price wars, rival launches and the Brand Rankings
   };
 }
 
@@ -125,7 +129,7 @@ export function validateState(s) {
   if (s.draft !== null && validateDesign(s.draft).length) p.push('draft');
   if (!Array.isArray(s.models) || !s.models.every((m) => isInt(m.id) && typeof m.name === 'string' && m.name && validateDesign(m.design).length === 0
     && isInt(m.price) && m.price > 0 && typeof m.onSale === 'boolean' && isInt(m.sold) && isNum(m.revenue) && isInt(m.launchedWeek) && isInt(m.lastBuiltWeek)
-    && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every((g) => BUYER_GROUPS.includes(g))
+    && Array.isArray(m.queue) && m.queue.length <= 40 && m.queue.every(validOrder)
     && isNum(m.hiddenFaults) && m.hiddenFaults >= 0 && m.hiddenFaults <= 1
     && (m.review === null || validateReview(m.review)))) p.push('models');
   if (!isInt(s.modelSeq)) p.push('modelSeq');
@@ -147,6 +151,8 @@ export function validateState(s) {
   if (!validateResearch(s.research)) p.push('research');
   if (!validateMarketing(s.marketing)) p.push('marketing');
   if (!validateStaff(s.staff)) p.push('staff');
+  if (!validateRegions(s.regions)) p.push('regions');
+  if (!validateRivals(s.rivals)) p.push('rivals');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

@@ -51,7 +51,7 @@ const VIEWS = {
   'hub-cars': () => { BNM.designerTab('body'); BNM.designer().save(); BNM.dispatch({ type: 'launchModel', design: BNM.state().designs[0], price: 8000 }); BNM.goto('hub'); BNM.skipWeeks(30); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); document.querySelector('.hub-side .tab').click(); },
   money: () => { BNM.goto('money'); },
   marketing: () => { BNM.goto('marketing'); },
-  market: () => { BNM.goto('market'); },
+  market: () => { BNM.marketTab('regions'); },
   report: () => { BNM.goto('hub'); BNM.skipWeeks(48 - (BNM.state().week % 48)); },
   'workshop-design': () => { BNM.setLevel(2); BNM.addCash(80000); BNM.workshopTab('design'); },
   'workshop-outputs': () => { BNM.workshopTab('outputs'); },
@@ -93,6 +93,10 @@ const VIEWS = {
   'admaker-tone': () => { BNM.factoryReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.adMaker('radio'); document.querySelectorAll('.mk-choice')[1].click(); document.querySelectorAll('.mk-choice')[0].click(); }, 150); },
   'team-l2': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.dispatch({ type: 'changeTeam', team: 'design', what: 'hire' }); BNM.researchTab('team'); },
   'team-stars': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(90000); BNM.dispatch({ type: 'hireStar', star: 'okafor' }); BNM.researchTab('team'); setTimeout(() => { const l = document.querySelector('.st-list'); l.scrollTop = l.scrollHeight; }, 50); },
+  'market-regions': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.dispatch({ type: 'openDealer', region: 'highlands' }); BNM.marketTab('regions'); },
+  'market-buyers': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.dispatch({ type: 'openDealer', region: 'highlands' }); BNM.marketTab('buyers'); },
+  'market-rivals': () => { BNM.setLevel(3); BNM.marketTab('rivals'); },
+  'market-rankings': () => { BNM.dispatch({ type: 'skipGuide' }); BNM.skipWeeks(48 - (BNM.state().week % 48)); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.marketTab('rankings'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

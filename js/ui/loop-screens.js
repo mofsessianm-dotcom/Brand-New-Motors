@@ -3,11 +3,15 @@ import { BALANCE as B } from '../data/balance.js';
 import { STRINGS, t } from '../data/strings.js';
 import { BUYERS } from '../data/buyers.js';
 import { awarenessOfGroup, overallAwareness } from '../sim/meters.js';
-import { formatMoney, formatMoneyShort } from '../core/format.js';
+import { formatMoney, formatMoneyShort, formatNumber } from '../core/format.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { button, tabs, statTile, toast, progress, popover, dialog } from './kit.js';
+import { button, tabs, statTile, toast, progress, popover, dialog, segmented } from './kit.js';
 import { RATINGS } from '../data/parts.js';
+import { REGIONS_DATA } from '../data/regions.js';
+import { RIVALS } from '../data/rivals.js';
+import { REGION_IDS, regionOpen, coverage, regionBuyers, regionBudget, dealerInfo, entered, sellingIn } from '../sim/regions.js';
+import { competition, activeRivals, rivalValue } from '../sim/rivals.js';
 import { CHANNELS, TONES, channelOpen, campaignCost, adPreview, adInfo } from '../sim/marketing.js';
 import { play } from '../core/audio.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
@@ -140,6 +144,9 @@ export function createMarketing({ store }) {
         for (const m of onSale) grid.append(choice(m.name, `${formatMoney(m.price)} · ${STRINGS.bodies[m.design.body]}`, ad.model === m.id, () => { ad.model = m.id; step = 1; render(); }));
       } else if (step === 1) {
         body.append(h('p', { text: A.group }));
+        const where = sellingIn(s);
+        if (!ad.region || !where.includes(ad.region)) ad.region = 'portside';
+        if (where.length > 1) body.append(h('div.row.mk-region-pick', null, h('span.field-label', { text: K.whereRegion }), segmented({ ariaLabel: K.whereRegion, value: ad.region, options: where.map((id) => ({ id, label: STRINGS.regions[id].name })), onChange: (id) => { ad.region = id; } })));
         for (const b of BUYERS) grid.append(choice(STRINGS.buyers[b.id], t('marketingScreen.maker.groupLikes', { list: b.likes.map((r) => STRINGS.ratings[r].toLowerCase()).join(', ') }), ad.group === b.id, () => { ad.group = b.id; step = 2; render(); }));
       } else if (step === 2) {
         body.append(h('p', { text: A.message }), h('p.hint', { text: A.messageNote }));
@@ -240,15 +247,127 @@ export function createMarketing({ store }) {
 
 export function createMarket({ store }) {
   const K = STRINGS.marketScreen;
-  const s = store.get();
-  const box = h('div.scroll.loop-list.loop-grid');
-  for (const b of BUYERS) {
-    box.append(h('section.panel.loop-card', null,
-      h('h2.panel-title', { text: STRINGS.buyers[b.id] }),
-      h('p', { text: t('marketScreen.budget', { low: formatMoney(b.budget[0]), high: formatMoney(b.budget[1]) }) }),
-      h('p.hint', { text: `${K.likes}: ${b.likes.map((r) => STRINGS.ratings[r]).join(', ')}` }),
-      h('p.hint', { text: t('marketScreen.perMonth', { count: b.portside }) }),
-      h('div.row', null, h('span.chip', { text: t('marketScreen.aware', { value: Math.round(awarenessOfGroup(s, b.id)) }) }), h('span.chip', { text: t('marketScreen.rep', { value: Math.round(s.meters.reputation[b.id]) }) }))));
+  const state = () => store.get();
+  let tab = 'regions';
+  let buyerRegion = 'portside';
+  const panes = { regions: h('div.scroll.loop-list.loop-grid.mk-pane'), buyers: h('div.mk-buyers'), rivals: h('div.scroll.loop-list.loop-grid.mk-pane'), rankings: h('div.scroll.loop-list.mk-pane') };
+  const tabsHost = tabs({ className: 'panel market-tabs', initial: tab, onChange: (id) => { tab = id; render(); }, items: [
+    { id: 'regions', label: K.tabs.regions, iconName: 'market', render: () => panes.regions },
+    { id: 'buyers', label: K.tabs.buyers, iconName: 'thumb_up', render: () => panes.buyers },
+    { id: 'rivals', label: K.tabs.rivals, iconName: 'car_designer', render: () => panes.rivals },
+    { id: 'rankings', label: K.tabs.rankings, iconName: 'star', render: () => panes.rankings },
+  ] });
+  const el = h('div.screen.market', null, h('header.screen-head', null, icon('market', 'screen-icon'), h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens.market.name }), h('p.screen-blurb', { text: K.intro }))), tabsHost);
+
+  function closeDialog(id) {
+    const d = dialog({ title: K.closeTitle, body: h('p.dialog-text', { text: K.closeText }),
+      actions: [button({ label: K.keep, onClick: () => d.close() }), button({ label: K.closeYes, className: 'btn-danger mk-close-yes', onClick: () => { d.close(); store.dispatch({ type: 'closeDealer', region: id }); } })] });
   }
-  return { el: h('div.screen.loop-screen', null, h('header.screen-head', null, icon('market', 'screen-icon'), h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens.market.name }), h('p.screen-blurb', { text: K.intro }))), box) };
+
+  function regionsPane() {
+    const s = state();
+    const box = clear(panes.regions);
+    for (const r of REGIONS_DATA) {
+      const T = STRINGS.regions[r.id];
+      const open = regionOpen(s, r.id);
+      const d = r.home ? null : s.regions.dealers[r.id];
+      const buyers = BUYERS.reduce((n, b) => n + regionBuyers(r.id, b.id), 0);
+      const aw = s.meters.awareness[r.id] ? Math.round(Object.values(s.meters.awareness[r.id]).reduce((a, b) => a + b, 0) / BUYERS.length) : 0;
+      const card = h(`section.panel.loop-card.rg-card${open ? '' : '.is-locked'}`, { data: { region: r.id } },
+        h('div.loop-card-head', null, icon(open ? 'market' : 'lock', 'loop-icon'), h('h2.panel-title', { text: T.name })),
+        h('p', { text: T.text }),
+        h('p.hint', { text: `${t('marketScreen.buyersHere', { count: Math.round(buyers) })} · ${t('marketScreen.soldHere', { count: formatNumber(s.regions.sold[r.id] || 0) })}` }));
+      if (r.home) card.append(h('p.hint', { text: K.home }));
+      if (s.meters.awareness[r.id]) card.append(h('div.field', null, h('span.field-label', { text: t('marketScreen.awarenessHere', { value: aw }) }), progress(aw / 100)));
+      const war = s.rivals.war[r.id];
+      if (war > 0) card.append(h('p.tk-warn', null, icon('warning'), h('span', { text: t('marketScreen.war', { region: T.name, pct: Math.round(war * 100) }) })));
+      if (!r.home) {
+        if (!open) card.append(h('p.hint', { text: r.after ? K.sunreachLocked : t('marketScreen.regionLocked', { level: r.level }) }));
+        else {
+          const info = dealerInfo(s, r.id);
+          card.append(h('p.hint', { text: `${d.open ? t('marketScreen.dealers', { count: d.open }) : K.dealersNone} · ${t('marketScreen.reach', { pct: Math.round(coverage(s, r.id) * 100) })} · ${t('marketScreen.upkeep', { cost: formatMoney(r.dealer.upkeep) })}` }),
+            h('div.row.st-buttons', null,
+              info.reason === 'max' ? h('p.hint', { text: K.maxDealers }) : button({ label: t(info.reopen ? 'marketScreen.reopenDealer' : 'marketScreen.openDealer', { cost: formatMoney(info.cost) }), variant: 'primary', locked: !info.ok, sound: null, className: `rg-open rg-open-${r.id}`, onClick: () => {
+                const now = dealerInfo(state(), r.id);
+                if (!now.ok) { play('ui_denied'); if (now.reason === 'cash') toast(t('marketScreen.cannotAfford', { cost: formatMoney(now.cost) }), 'warn'); return; }
+                play('dealer_open'); store.dispatch({ type: 'openDealer', region: r.id }); toast(K.opened, 'good');
+              } }),
+              d.open ? button({ label: K.closeDealer, className: `btn-danger rg-close-${r.id}`, onClick: () => closeDialog(r.id) }) : null));
+        }
+      }
+      box.append(card);
+    }
+  }
+
+  function buyersPane() {
+    const s = state();
+    const box = clear(panes.buyers);
+    const regions = REGION_IDS.filter((id) => entered(s, id));
+    if (!regions.includes(buyerRegion)) buyerRegion = 'portside';
+    if (regions.length > 1) box.append(h('div.row.mk-region-pick', null, h('span.field-label', { text: K.region }), segmented({ ariaLabel: K.region, value: buyerRegion, options: regions.map((id) => ({ id, label: STRINGS.regions[id].name })), onChange: (id) => { buyerRegion = id; buyersPane(); } })));
+    const grid = h('div.scroll.loop-list.loop-grid.mk-pane');
+    const area = s.meters.awareness[buyerRegion] || {};
+    for (const b of BUYERS) {
+      const comp = competition(s, buyerRegion, b.id);
+      grid.append(h('section.panel.loop-card', null,
+        h('h2.panel-title', { text: STRINGS.buyers[b.id] }),
+        h('p', { text: t('marketScreen.budget', { low: formatMoney(b.budget[0] * regionBudget(buyerRegion)), high: formatMoney(b.budget[1] * regionBudget(buyerRegion)) }) }),
+        h('p.hint', { text: `${K.likes}: ${b.likes.map((r) => STRINGS.ratings[r]).join(', ')}` }),
+        h('p.hint', { text: t('marketScreen.perMonth', { count: regionBuyers(buyerRegion, b.id) }) }),
+        comp.rival ? h('p.hint', { text: t('pricing.reasons.rival', { group: STRINGS.buyers[b.id], rival: STRINGS.rivals[comp.rival].name }) }) : null,
+        h('div.row', null, h('span.chip', { text: t('marketScreen.aware', { value: Math.round(area[b.id] || 0) }) }), h('span.chip', { text: t('marketScreen.rep', { value: Math.round(s.meters.reputation[b.id]) }) }))));
+    }
+    box.append(grid);
+  }
+
+  function rivalsPane() {
+    const s = state();
+    const box = clear(panes.rivals);
+    box.append(h('p.sup-intro', { text: K.rivalsIntro }));
+    for (const r of RIVALS) {
+      const T = STRINGS.rivals[r.id];
+      const active = REGION_IDS.some((id) => entered(s, id) && activeRivals(s, id).includes(r));
+      const best = Object.keys(r.fit).sort((a, b) => r.fit[b] - r.fit[a]).map((g) => STRINGS.buyers[g]).join(', ');
+      box.append(h(`section.panel.loop-card${active ? '.is-active' : ''}`, { data: { rival: r.id } },
+        h('div.loop-card-head', null, icon('car_designer', 'loop-icon'), h('h2.panel-title', { text: T.name })),
+        h('p', { text: T.motto }),
+        h('p.hint', { text: t('marketScreen.rivalBest', { list: best }) }),
+        h('p.hint', { text: `${t('marketScreen.rivalHome', { region: STRINGS.regions[r.home].name })} · ${t('marketScreen.rivalValue', { value: formatMoneyShort(rivalValue(r, s.week, s.seed)) })}` }),
+        h(`p.chip${active ? '.mk-active' : ''}`, null, icon(active ? 'warning' : 'check'), h('span', { text: active ? K.rivalsActive : K.rivalsQuiet }))));
+    }
+  }
+
+  function rankingsPane() {
+    const s = state();
+    const box = clear(panes.rankings);
+    box.append(h('p.sup-intro', { text: K.rankingsIntro }));
+    const r = s.rivals.rankings;
+    if (!r) { box.append(h('p.hint', { text: K.rankingsNone })); return; }
+    const table = h('section.panel.loop-card.rk-table', null, h('h2.panel-title', { text: t('marketScreen.rankingsYear', { year: r.year }) }));
+    r.list.forEach((row, i) => {
+      const me = row.id === 'player';
+      table.append(h(`div.rk-row${me ? '.is-me' : ''}`, null, h('strong.rk-pos', { text: String(i + 1) }), h('span.rk-name', { text: me ? `${s.brand.name} (${K.you})` : STRINGS.rivals[row.id].name }), h('span.rk-value', { text: formatMoneyShort(row.value) })));
+    });
+    box.append(table);
+    const best = s.rivals.ranks.reduce((m, x) => Math.min(m, x.rank), 99);
+    if (best < 99) box.append(h('p.hint', { text: t('marketScreen.yourBest', { rank: best }) }));
+  }
+
+  function render() {
+    if (tab === 'regions') regionsPane();
+    else if (tab === 'buyers') buyersPane();
+    else if (tab === 'rivals') rivalsPane();
+    else rankingsPane();
+  }
+  let drawn = '';
+  const keyOf = (st) => JSON.stringify([st.regions, st.rivals.war, st.rivals.rankings ? st.rivals.rankings.year : 0, st.level, Math.floor(st.cash / 5000), Object.keys(st.meters.awareness).length, Math.floor(st.week / 4)]);
+  let seen = false;
+  const stop = store.subscribe((st) => {
+    if (!el.isConnected) { if (seen) stop(); return; }
+    seen = true;
+    if (keyOf(st) !== drawn) { drawn = keyOf(st); render(); }
+  });
+  drawn = keyOf(state());
+  render();
+  return { el, leave() { stop(); return true; }, debug: { setTab: (id) => { tabsHost.selectTab(id); return id; } } };
 }

@@ -3,6 +3,7 @@
 import { BALANCE as B } from '../data/balance.js';
 import { overallAwareness, overallReputation } from './meters.js';
 import { newFactory } from './factory.js';
+import { mothballAll } from './regions.js';
 
 const M = B.money;
 const F = B.factory;
@@ -134,6 +135,7 @@ export function takeRescue(state, id, addNews) {
     const hadFactory = state.factory.lines.length > 0;
     const s = settle(state, {
       cash: M.garageGrant, models, factory: newFactory(), garage: { ...state.garage, helper: false },
+      regions: state.regions ? mothballAll(state.regions) : state.regions,
       meters: { ...state.meters, reputation }, money: { factoryLost: state.money.factoryLost || hadFactory },
     });
     return addNews(s, 'info', hadFactory ? 'rescue_garage' : 'rescue_garage_small', { cash: M.garageGrant });

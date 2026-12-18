@@ -37,7 +37,7 @@ import { SCREENS } from '../js/data/screens.js';
 import { AUDIO_SLOTS } from '../js/data/audio-slots.js';
 import { PALETTE, contrast, paletteHex } from '../js/data/palette.js';
 import { createNewGame, validateState, dateOf, GAME_VERSION } from '../js/sim/state.js';
-import { reduce, effectiveSpeed, rebrandCost, focusChange } from '../js/sim/reduce.js';
+import { reduce, effectiveSpeed, rebrandCost, focusChange, modelsMax } from '../js/sim/reduce.js';
 import { goalsForLevel } from '../js/sim/goals.js';
 import { TESTS, FAULTS, faultById } from '../js/data/faults.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, investorOffer, investorCut, buyBackPrice, equipmentValue, rescueOptions, grantAmount } from '../js/sim/money.js';
@@ -49,6 +49,10 @@ import { BRANCHES, RESEARCH } from '../js/data/research.js';
 import { CHANNELS, adPreview, campaignCost } from '../js/sim/marketing.js';
 import { TEAMS, researchSpeed, adBoost, staffWeeklyCost, reviewBonus } from '../js/sim/staff.js';
 import { STARS } from '../js/data/stars.js';
+import { REGIONS_DATA } from '../js/data/regions.js';
+import { RIVALS } from '../js/data/rivals.js';
+import { dealerInfo, sellingIn, coverage, dealerUpkeep, regionOpen, parseOrder, validOrder } from '../js/sim/regions.js';
+import { competition, rivalFit, rivalValue, yearRankings } from '../js/sim/rivals.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -1458,6 +1462,102 @@ test('staff: star hires open at Level 3, take three seats, and bring their perks
   const { staff, ...rest } = playLevel1('sensible', 6).state;
   void staff;
   assert.equal(readGame(wrap(11, rest)).staff.teams.design.size, 0);
+});
+
+// ---------- Regions, dealerships and rivals ----------
+function regionGame(level = 3, seed = 51) {
+  let s = reduce(reduce(createNewGame(seed), { type: 'debugSetLevel', level }), { type: 'debugAddCash', amount: 900000 });
+  s = reduce(s, { type: 'launchModel', design: goodCar(), price: 10500 });
+  return s;
+}
+
+test('regions: the Highlands open at Level 3, sell only through dealerships, and count toward goals', () => {
+  let s = regionGame(2);
+  assert.ok(!dealerInfo(s, 'highlands').ok);
+  assert.equal(reduce(s, { type: 'openDealer', region: 'highlands' }), s);
+  s = reduce(s, { type: 'debugSetLevel', level: 3 });
+  assert.deepEqual(sellingIn(s), ['portside']);
+  const before = s.cash;
+  s = reduce(s, { type: 'openDealer', region: 'highlands' });
+  assert.equal(s.cash, before - REGIONS_DATA.find((r) => r.id === 'highlands').dealer.cost);
+  assert.deepEqual(sellingIn(s), ['portside', 'highlands']);
+  assert.ok(s.meters.awareness.highlands, 'people there start to hear of the brand');
+  assert.ok(s.news.some((n) => n.key === 'region_entered'));
+  assert.equal(coverage(s, 'highlands'), B.regions.coverage[1]);
+  // Highlands orders arrive and are sold, and counted. (A known brand: Awareness there as if ads had run.)
+  s = { ...s, meters: { ...s.meters, awareness: { ...s.meters.awareness, highlands: Object.fromEntries(Object.keys(s.meters.awareness.highlands).map((g) => [g, 50])) } } };
+  s = reduce(s, { type: 'setPrice', id: s.models[0].id, price: 8500 });
+  for (let i = 0; i < 40; i += 1) { s = reduce(s, { type: 'tick' }); if (s.report) s = reduce(s, { type: 'closeReport' }); }
+  assert.ok(s.regions.sold.highlands > 0, `sold in the Highlands: ${s.regions.sold.highlands}`);
+  assert.equal(s.stats.carsSoldHighlands, s.regions.sold.highlands);
+  assert.equal(s.stats.regionsSoldIn, 2);
+  assert.deepEqual(validateState(s), []);
+  // Upkeep is paid every week.
+  assert.equal(dealerUpkeep(s), REGIONS_DATA.find((r) => r.id === 'highlands').dealer.upkeep);
+  // Closing mothballs it; reopening costs half.
+  const closed = reduce(s, { type: 'closeDealer', region: 'highlands' });
+  assert.deepEqual(closed.regions.dealers.highlands, { open: 0, closed: 1 });
+  assert.equal(dealerUpkeep(closed), 0);
+  assert.equal(dealerInfo(closed, 'highlands').cost, REGIONS_DATA.find((r) => r.id === 'highlands').dealer.cost * B.regions.reopenShare);
+  // Metro Bay waits for Level 4, Sunreach for three Metro Bay dealerships.
+  assert.ok(!regionOpen(s, 'metro_bay'));
+  let four = reduce(s, { type: 'debugSetLevel', level: 4 });
+  assert.ok(regionOpen(four, 'metro_bay') && !regionOpen(four, 'sunreach'));
+  for (let i = 0; i < 3; i += 1) four = reduce(four, { type: 'openDealer', region: 'metro_bay' });
+  assert.ok(regionOpen(four, 'sunreach'));
+  assert.equal(parseOrder('eco@metro_bay').region, 'metro_bay');
+  assert.equal(parseOrder('eco').region, 'portside');
+  assert.ok(validOrder('eco@sunreach') && !validOrder('eco@moon') && !validOrder('aliens'));
+});
+
+test('rivals: harmless before Level 3, then buyers compare your cars with theirs and rivals answer a price war', () => {
+  const two = regionGame(2);
+  assert.equal(competition(two, 'portside', 'families').rival, null);
+  const three = { ...two, level: 3 };
+  const comp = competition(three, 'portside', 'families');
+  assert.ok(comp.rival && comp.base > B.market.usedCarFit && comp.pressure > 0);
+  assert.equal(competition(three, 'metro_bay', 'families').rival, null, 'only Portside and the Highlands at Level 3');
+  assert.ok(competition({ ...two, level: 4 }, 'metro_bay', 'executives').rival);
+  const st = carStats(two.models[0].design, statsCtx(two));
+  const calm = monthlyDemand(two, st.ratings, 10500);
+  const fight = monthlyDemand(three, st.ratings, 10500);
+  assert.ok(fight < calm, `rivals take buyers: ${fight.toFixed(1)} against ${calm.toFixed(1)}`);
+  assert.ok(rivalFit(RIVALS[0], Object.keys(RIVALS[0].fit)[0], 48 * 30) <= B.rivals.fitMax);
+  // Undercutting starts a price war.
+  let cheap = reduce(reduce(regionGame(3), { type: 'setPrice', id: 1, price: priceLimits(st.numbers.cost).min }), { type: 'tick' });
+  for (let i = 0; i < 12; i += 1) cheap = reduce(cheap, { type: 'tick' });
+  assert.ok(cheap.rivals.war.portside > 0, 'rivals cut prices when undercut');
+  assert.ok(cheap.news.some((n) => n.key === 'price_war'));
+  // Rivals launch cars in the news, and every name exists.
+  let long = createNewGame(52);
+  for (let i = 0; i < 120; i += 1) long = reduce(long, { type: 'tick' });
+  assert.ok(long.news.some((n) => n.key === 'rival_launch') || long.rivals.launched.brennick > 0);
+  for (const r of RIVALS) {
+    const T2 = STRINGS.rivals[r.id];
+    assert.ok(T2 && T2.name && T2.motto && T2.cars.length === 8, r.id);
+    for (const maker of REAL_MAKERS) assert.ok(!T2.name.toLowerCase().replace(/[^a-z]/g, '').includes(maker) || maker.length < 4, `${r.id} sounds like ${maker}`);
+  }
+});
+
+test('rankings: published every year end, and the goals tick only at their level', () => {
+  let s = run(53, 48);
+  assert.ok(s.rivals.rankings && s.rivals.rankings.year === 1 && s.rivals.rankings.list.length === 7);
+  assert.equal(s.rivals.ranks.length, 1);
+  assert.ok(!s.flags.rankedTopThree, 'not at Level 1');
+  const rich = { ...s, level: 4 };
+  const top = yearRankings(rich, 1e12, 2, (x) => x);
+  assert.equal(top.rivals.ranks.at(-1).rank, 1);
+  assert.ok(top.flags.rankedFirst && top.flags.rankedTopThree);
+  const low = yearRankings({ ...s, level: 3 }, 0, 2, (x) => x);
+  assert.equal(low.rivals.ranks.at(-1).rank, 7);
+  assert.ok(!low.flags.rankedTopThree);
+  assert.ok(rivalValue(RIVALS[0], 48 * 10) > rivalValue(RIVALS[0], 0), 'rivals grow');
+  assert.equal(modelsMax(s), B.modelsMax[0]);
+  assert.equal(modelsMax({ level: 3 }), 4 - 0 * 1 && B.modelsMax[2]);
+  const { regions, rivals, ...rest } = playLevel1('sensible', 7).state;
+  void regions; void rivals;
+  const loaded = readGame(wrap(12, rest));
+  assert.ok(loaded && loaded.regions.sold.portside === loaded.stats.carsSold && loaded.rivals.ranks.length === 0);
 });
 
 // ---------- Going broke ----------

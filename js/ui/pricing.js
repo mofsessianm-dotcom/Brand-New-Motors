@@ -21,6 +21,7 @@ export function verdictText(v) {
     group: STRINGS.buyers[v.buyer.id],
     best: v.reason.best ? STRINGS.ratings[v.reason.best] : '',
     worst: v.reason.worst ? STRINGS.ratings[v.reason.worst] : '',
+    rival: v.reason.rival && STRINGS.rivals[v.reason.rival] ? STRINGS.rivals[v.reason.rival].name : '',
   });
   return v.unheard ? `${text} ${P.unheard}` : text;
 }
@@ -87,7 +88,7 @@ export function createPricing({ store, target, onDone, onPrototype }) {
     } else if (!m) {
       actions.append(button({ label: P.launch, variant: 'primary', sound: 'ui_confirm', className: 'price-go', onClick: () => {
         if (!stats.buildable) { toast(P.notBuildable, 'warn'); return; }
-        if (modelsOnSale(state()) >= modelsMax()) { toast(t('pricing.full', { max: modelsMax() }), 'warn'); return; }
+        if (modelsOnSale(state()) >= modelsMax(state())) { toast(t('pricing.full', { max: modelsMax(state()) }), 'warn'); return; }
         const before = state().modelSeq;
         store.dispatch({ type: 'launchModel', design, price });
         if (state().modelSeq === before) return;
@@ -99,7 +100,7 @@ export function createPricing({ store, target, onDone, onPrototype }) {
       actions.append(m.onSale
         ? button({ label: P.retire, className: 'btn-danger', onClick: () => { store.dispatch({ type: 'setOnSale', id: m.id, onSale: false }); toast(t('pricing.retired', { model: m.name }), 'info'); onDone(); } })
         : button({ label: P.relaunch, onClick: () => {
-          if (modelsOnSale(state()) >= modelsMax()) { toast(t('pricing.full', { max: modelsMax() }), 'warn'); return; }
+          if (modelsOnSale(state()) >= modelsMax(state())) { toast(t('pricing.full', { max: modelsMax(state()) }), 'warn'); return; }
           store.dispatch({ type: 'setOnSale', id: m.id, onSale: true }); onDone();
         } }));
     }

@@ -71,6 +71,7 @@ export function installDebug(game) {
     // Test tools only: make rewarded ads exist locally and end as watched ('rewarded') or closed early ('closed').
     setRewarded: (mode) => { platform.setTestRewarded(mode); return platform.isRewardedSupported(); },
     showRescue: () => game.showRescue(),
+    marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },
     researchTab(id) { api.goto('research'); return game.getResearch().debug.setTab(id); },
     adMaker: (channel = 'radio') => { api.goto('marketing'); return !!game.getMarketing().debug.adMaker(channel); },
     showOverdraftForShot: () => game.showOverdraft(),

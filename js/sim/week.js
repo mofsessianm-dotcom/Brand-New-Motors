@@ -11,6 +11,7 @@ import { investorCut } from './money.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers } from './factory.js';
 import { suppliersWeek } from './suppliers.js';
 import { staffWeeklyCost } from './staff.js';
+import { sellingIn, orderKey, parseOrder, dealerUpkeep, REGION_IDS } from './regions.js';
 import { statsCtx } from './research.js';
 
 const G = B.garage;
@@ -43,7 +44,8 @@ function focusFit(state, ratings) {
 export function runWeek(stateIn, addNews) {
   let s = stateIn;
   let rng = s.rng;
-  const awareness = { ...s.meters.awareness, portside: { ...s.meters.awareness.portside } };
+  const awareness = Object.fromEntries(Object.entries(s.meters.awareness).map(([id, groups]) => [id, { ...groups }]));
+  const soldIn = { ...s.regions.sold };
   const reputation = { ...s.meters.reputation };
   let identity = s.meters.identity;
   const week = { w: s.week, income: 0, parts: 0, fixed: 0, marketing: 0, built: 0 };
@@ -73,27 +75,34 @@ export function runWeek(stateIn, addNews) {
     if (!st.buildable) continue;
     const before = { ...s, meters: { ...s.meters, awareness, reputation } };
     const buzz = buzzFactor(m, s.week); // a fresh review brings buyers in, or keeps them away, for a while
-    for (const v of verdicts(before, st.ratings, m.price)) {
-      const expected = (v.perMonth / B.weeksPerMonth) * buzz;
-      let roll;
-      [roll, rng] = next(rng);
-      const orders = Math.floor(expected) + (roll < expected - Math.floor(expected) ? 1 : 0);
-      if (onLine.has(m.id)) {
-        const waiting = fac.backlog[m.id] || (fac.backlog[m.id] = []);
-        for (let i = 0; i < orders && waiting.length < F.backlogMax; i += 1) waiting.push([v.buyer.id, s.week]);
-      } else for (let i = 0; i < orders && m.queue.length < cap * G.queueWeeks; i += 1) m.queue.push(v.buyer.id);
+    // Every region the brand sells in: Portside, and wherever it has dealerships.
+    for (const region of sellingIn(before)) {
+      for (const v of verdicts(before, st.ratings, m.price, region)) {
+        const expected = (v.perMonth / B.weeksPerMonth) * buzz;
+        let roll;
+        [roll, rng] = next(rng);
+        const orders = Math.floor(expected) + (roll < expected - Math.floor(expected) ? 1 : 0);
+        const key = orderKey(v.buyer.id, region);
+        if (onLine.has(m.id)) {
+          const waiting = fac.backlog[m.id] || (fac.backlog[m.id] = []);
+          for (let i = 0; i < orders && waiting.length < F.backlogMax; i += 1) waiting.push([key, s.week]);
+        } else for (let i = 0; i < orders && m.queue.length < cap * G.queueWeeks; i += 1) m.queue.push(key);
+      }
     }
   }
 
   // What every sale does, however the car was built: money in, word of mouth, Reputation, Identity.
-  const sale = (m, group, st, fromLine) => {
+  const sale = (m, order, st, fromLine) => {
+    const { group, region } = parseOrder(order);
+    soldIn[region] = (soldIn[region] || 0) + 1;
+    const area = awareness[region] || awareness.portside;
     week.income += m.price;
     m.sold += 1; m.revenue += m.price;
     carsSold += 1;
     year.sold += 1; year.income += m.price;
     year.byModel[m.id] = (year.byModel[m.id] || 0) + 1;
     // Word of mouth: the buyer's group hears most, everyone hears a little.
-    for (const g of Object.keys(awareness.portside)) awareness.portside[g] = Math.min(100, awareness.portside[g] + (fromLine ? F.awarenessPerSale : B.awareness.perSale) * (g === group ? 1 : 0.35));
+    for (const g of Object.keys(area)) area[g] = Math.min(100, area[g] + (fromLine ? F.awarenessPerSale : B.awareness.perSale) * (g === group ? 1 : 0.35));
     if (fromLine) {
       // A factory car: each sale counts for less than a hand-built one, but every group hears a share of it.
       const gain = ((st.ratings.reliability - B.reputation.neutral) / 50 + 0.4) * F.reputationPerSale + (st.ownEngine ? F.prestigePerSale : 0);
@@ -131,7 +140,8 @@ export function runWeek(stateIn, addNews) {
     for (const id of Object.keys(fac.backlog)) {
       const keep = fac.backlog[id].filter((o) => {
         if (s.week - o[1] < F.backlogWeeks) return true;
-        reputation[o[0]] = Math.max(0, reputation[o[0]] - F.lostOrderReputation);
+        const lostGroup = parseOrder(o[0]).group;
+        reputation[lostGroup] = Math.max(0, reputation[lostGroup] - F.lostOrderReputation);
         facWeek.lost += 1;
         return false;
       });
@@ -163,17 +173,19 @@ export function runWeek(stateIn, addNews) {
   }
 
   // People forget, slowly.
-  for (const g of Object.keys(awareness.portside)) {
-    const v = awareness.portside[g];
-    awareness.portside[g] = Math.round(Math.max(B.awareness.floor, v - (v - B.awareness.floor) * B.awareness.decay) * 100) / 100;
+  for (const area of Object.values(awareness)) {
+    for (const g of Object.keys(area)) {
+      const v = area[g];
+      area[g] = Math.round(Math.max(B.awareness.floor, v - (v - B.awareness.floor) * B.awareness.decay) * 100) / 100;
+    }
   }
   for (const g of Object.keys(reputation)) reputation[g] = Math.round(reputation[g] * 100) / 100;
 
   // Rent and wages.
   // Bills are paid in full. If that takes cash below zero, the overdraft begins.
   const due = s.models.length || s.stats.carsSold ? G.rent + (s.garage.helper ? G.helperWage : 0) : 0;
-  // Staff wages are paid with the rent.
-  const fixed = due + staffWeeklyCost(s);
+  // Staff wages and dealership upkeep are paid with the rent.
+  const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s);
   cash -= fixed;
   week.fixed = fixed;
   week.marketing = s.weekSpend.marketing;
@@ -231,7 +243,13 @@ export function runWeek(stateIn, addNews) {
 
   s = {
     ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers,
-    stats: builtOnLine ? { ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine } : { ...s.stats, carsSold },
+    regions: { ...s.regions, sold: soldIn },
+    stats: {
+      ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine,
+      carsSoldHighlands: soldIn.highlands || 0,
+      regionsSoldIn: REGION_IDS.filter((id) => soldIn[id] > 0).length,
+      modelsOnSale: Math.max(s.stats.modelsOnSale, models.filter((m) => m.onSale).length),
+    },
     flags: ownEngineBuilt && !s.flags.ownEngineFitted ? { ...s.flags, ownEngineFitted: true } : s.flags,
     factory: fac,
     meters: { identity: Math.round(identity * 100) / 100, awareness, reputation },

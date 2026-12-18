@@ -261,6 +261,28 @@ export const BALANCE = {
     marketing: 0.05,                 // share added to every ad's reach
   },
 
+  // Regions and dealerships (Level 3).
+  regions: {
+    dealersMax: 5,
+    coverage: [0, 0.55, 0.8, 1, 1.08, 1.15], // share of a region's buyers reached with 0 to 5 dealerships
+    reopenShare: 0.5,                // a mothballed dealership reopens for this share of its price
+  },
+
+  // Rival brands.
+  rivals: {
+    activeLevel: 3,                  // from here they compete in Portside and the Highlands
+    everywhereLevel: 4,              // from here, in every region the player sells in
+    fitMax: 82,                      // the best their cars ever suit a group
+    share: 0.5,                      // a rival raises the bar this share of the way from a used car to its own car
+    pricePressure: 0.12,             // how much a strong rival lowers what buyers will pay
+    warStep: 0.02, warMax: 0.1,      // a price war grows this much a month when the player undercuts, up to the max
+    warAt: 0.85,                     // the player undercuts when their prices average below this share of what buyers think cars are worth
+    launchGap: [40, 70],             // weeks between one rival's new cars
+  },
+
+  // Models on sale at once, by brand level.
+  modelsMax: [2, 3, 4, 6, 8],
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero
