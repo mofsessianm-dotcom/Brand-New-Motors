@@ -157,7 +157,7 @@ Every model on sale has a `hiddenFaults` number: the share of cars with a fault 
 
 - `brand-new-motors-0.1.0` (archive `cmxpj8mpe15x5op0hmo5ltd80`): foundation and Brand Studio. Build check passed.
 - `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed.
-- Nothing with the factory has been uploaded.
+- `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 
 ### GitHub
 
@@ -172,6 +172,6 @@ Every model on sale has a `hiddenFaults` number: the share of cars with a fault 
 
 ### Next session, in order
 
-1. Upload a new draft (0.3.0, with the factory) for the QA tool, and let the owner play-test it.
+1. Ask the owner what they found play-testing 0.3.0 and fix anything broken first (the working document's fix-it prompts).
 2. Prompt 6 of the owner's working document: the Test Track and review system. It was skipped when the factory (Prompt 7) was built first. Its done-when includes reaching Level 3 through the goals alone, which removes the review-goal stand-in in the factory bot.
 3. Then Prompts 8 to 14 in order.
