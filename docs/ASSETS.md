@@ -264,6 +264,10 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `garage_lamp.svg` | 1 | 128×256 | Hanging work lamp with a soft light cone |
 | `garage_shelves.svg` | 1 | 256×384 | Parts shelves with boxes and tyres |
 | `garage_tyres.svg` | 1 | 128×160 | A stack of three tyres, standing by the door |
+| `garage_window.svg` | 1 | 384×256 | A window high on the wall: the city at night outside, a few lit windows, a moon. Added in session 8 |
+| `garage_chest.svg` | 1 | 160×256 | A rolling tool chest with drawers. Uses `#ff00ff` for its paint. Added in session 8 |
+| `garage_drum.svg` | 1 | 160×320 | An oil drum, with a fire extinguisher on the wall beside it. Added in session 8 |
+| `garage_poster.svg` | 1 | 160×224 | A framed poster frame; the game draws the brand's badge on it. Uses `#ff00ff`. Added in session 8 |
 | `parts_shop_counter.svg` | 1 | 640×384 | Counter of the local parts shop |
 | `studio_backdrop.svg` | 1 | 512×512, tiles sideways | Brand Studio: clean design-room wall with a drawing board |
 | `factory_wall.svg` | 2 | 512×512, tiles sideways | Steel-frame factory hall with high windows |
@@ -281,7 +285,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 
 The factory scene uses `factory_wall` and `factory_floor` today; its stations, workers, robot arms and conveyor are code-drawn, and the five `station_` scene files and `factory_outside` are not used yet. The sign at the end of the line shows the brand logo drawn by the game.
 
-The garage pieces the game draws today are `garage_wall`, `garage_floor`, `garage_door`, `garage_sign`, `garage_workbench`, `garage_lift`, `garage_lamp`, `garage_shelves` and `garage_tyres`. `garage_outside` and `garage_toolwall` are not used yet. On the sign, the game draws the logo and name itself, so a supplied `garage_sign` should be a blank board.
+The garage pieces the game draws today are `garage_wall`, `garage_floor`, `garage_door`, `garage_sign`, `garage_workbench`, `garage_toolwall`, `garage_lift`, `garage_lamp`, `garage_shelves`, `garage_tyres`, `garage_window`, `garage_chest`, `garage_drum` and `garage_poster` (the last four added in session 8). `garage_outside` is not used yet. The hub's doors show pictures drawn in code (the brand's badge, its newest car and a wheel, and small scenes for the other screens); a supplied screen icon from the table below replaces a door's picture. On the sign, the game draws the logo and name itself, so a supplied `garage_sign` should be a blank board.
 
 ### Characters
 

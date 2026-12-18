@@ -25,6 +25,10 @@ export const MATRIX = [
 // What to show for each shot. Each runs in the page through the debug hooks.
 const VIEWS = {
   hub: () => { BNM.goto('hub'); },
+  home: () => { BNM.goto('hub'); BNM.showHome(); },
+  'home-continue': () => { BNM.goto('hub'); BNM.dispatch({ type: 'skipGuide' }); BNM.factoryReady(4); BNM.goto('hub'); BNM.showHome(); },
+  intro: () => { BNM.goto('hub'); BNM.showIntro(); },
+  'hub-advice': () => { BNM.factoryReady(9); BNM.dispatch({ type: 'skipGuide' }); BNM.goto('hub'); BNM.closeDialogs(); },
   design: () => { BNM.goto('design'); },
   settings: () => { BNM.goto('hub'); BNM.openSettings(); },
   kit: () => { BNM.goto('kit'); },
@@ -130,7 +134,8 @@ function audit() {
   };
   const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className.baseVal ?? e.className).split(' ').filter(Boolean).join('.')}` + (e.textContent ? ` "${e.textContent.trim().slice(0, 24)}"` : '');
   const scrollParent = (e) => e.closest('.scroll, .dialog-body, .stage');
-  const topMost = [...app.querySelectorAll('.shade')].pop();
+  // A dialog, or the home screen, covers everything under it.
+  const topMost = [...app.querySelectorAll('.shade')].pop() || [...app.querySelectorAll('.home')].find((e) => !e.hidden);
   const all = [...app.querySelectorAll('*')].filter((e) => !e.closest('svg') || e.tagName === 'svg');
   for (const e of all) {
     if (!visible(e)) continue;

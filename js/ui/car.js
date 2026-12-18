@@ -412,9 +412,10 @@ function decal(g, id, colour) {
  *                 logo: the brand logo, drawn on the nose with renderLogo
  *                 fit: true crops the picture to the car; false keeps a fixed frame so cars keep their relative size
  *                 ground: false leaves out the shadow and reflection
+ *                 podium: true stands the car on a studio turntable (with a fixed frame)
  *                 title: a text alternative for screen readers
  */
-export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = null, fit = false, ground = true, title } = {}) {
+export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = null, fit = false, ground = true, podium = false, title } = {}) {
   serial += 1;
   const uid = `car${serial}`;
   const g = carGeometry(design);
@@ -480,6 +481,12 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
     inside.push(circle(ax, rw, archR, 'fill="#060708"'));
     inside.push(circle(ax, rw, archR + 0.004, `fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="${n(0.012 * S)}"`));
   }
+  // A crease along the doors: a lit edge over a shadow, between the arches.
+  const creaseY = c + (yBelt - c) * 0.58;
+  const cx0 = xr + archR + 0.05; const cx1 = xf - archR - 0.05;
+  if (cx1 - cx0 > 0.4) inside.push(line([[cx0, creaseY + 0.01], [cx1, creaseY + 0.03]], `stroke="#fff" stroke-opacity=".16" stroke-width="${n(0.012 * S)}"`) + line([[cx0, creaseY - 0.006], [cx1, creaseY + 0.014]], `stroke="#000" stroke-opacity=".22" stroke-width="${n(0.012 * S)}"`));
+  // An amber side marker near the front corner.
+  inside.push(rect(L - 0.34, c + 0.27, 0.07, 0.028, 0.012, 'fill="#e89a2c"'));
   inside.push(rect(-0.1, c - 0.1, L + 0.2, H + 0.2, 0, `fill="url(#${uid}v)"`));
 
   // Glass and pillars: dark tinted glass in satin-black frames.
@@ -489,6 +496,14 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
   if (glass) {
     const top = Math.max(...wins[0].map((p) => p[1]));
     const sillY = yBelt + 0.05;
+    // Seats and the steering wheel, faint through the tint.
+    const pills = pillarXs(g);
+    const seatX = (pills.length ? pills[0] : g.xCowl - 0.9) + 0.06;
+    const inner = `stroke="#000" stroke-opacity=".5"`;
+    let cabin = rect(seatX, yBelt + 0.12, 0.13, 0.2, 0.05, 'fill="#050607" fill-opacity=".55"');
+    if (body.doors === 4 && style !== 'pickup') cabin += rect(Math.max(xr + 0.1, seatX - 0.82), yBelt + 0.1, 0.13, 0.19, 0.05, 'fill="#050607" fill-opacity=".5"');
+    if (!body.midEngine) cabin += `<ellipse cx="${X(g.xCowl - 0.3)}" cy="${Y(yBelt + 0.14)}" rx="${n(0.035 * S)}" ry="${n(0.11 * S)}" fill="none" ${inner} stroke-width="${n(0.025 * S)}"/>`;
+    glass += `<g clip-path="url(#${uid}w)">${cabin}</g>`;
     // Two glints across the glass.
     const gx = lerp(g.xRR, g.xWT, 0.6);
     glass += `<g clip-path="url(#${uid}w)"><path d="M${X(gx)} ${Y(sillY)}L${X(gx + 0.24)} ${Y(top)}L${X(gx + 0.4)} ${Y(top)}L${X(gx + 0.16)} ${Y(sillY)}Z" fill="#ffffff" fill-opacity=".14"/>`
@@ -552,6 +567,18 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
     + (stylingAllowed('spoiler', st.spoiler, body) ? spoiler(g, st.spoiler, upper) : '')
     + (stylingAllowed('rack', st.rack, body) ? rack(g, st.rack) : '');
 
+  // A studio turntable: a lit disc with a dark rim, centred in the fixed frame under the car.
+  let stand = '';
+  if (podium && !fit) {
+    const cx = L / 2; const rx = FRAME_W * 0.47; const ry = 0.17;
+    defs += `<radialGradient id="${uid}pd" cx=".5" cy=".38" r=".6"><stop offset="0" stop-color="#4a4b51"/><stop offset=".6" stop-color="#25262a"/><stop offset="1" stop-color="#131416"/></radialGradient>`
+      + `<linearGradient id="${uid}pr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0c0d"/><stop offset=".5" stop-color="#2c2d31"/><stop offset="1" stop-color="#0b0c0d"/></linearGradient>`;
+    stand = `<path d="M${X(cx - rx)} ${n(0.02 * S)}v${n(0.09 * S)}a${n(rx * S)} ${n(ry * S)} 0 0 0 ${n(rx * 2 * S)} 0v${n(-0.09 * S)}z" fill="url(#${uid}pr)"/>`
+      + `<ellipse cx="${X(cx)}" cy="${n(0.02 * S)}" rx="${n(rx * S)}" ry="${n(ry * S)}" fill="url(#${uid}pd)"/>`
+      + `<ellipse cx="${X(cx)}" cy="${n(0.02 * S)}" rx="${n(rx * S)}" ry="${n(ry * S)}" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="${n(0.012 * S)}"/>`
+      + `<ellipse cx="${X(cx)}" cy="${n(0.02 * S)}" rx="${n(rx * 0.8 * S)}" ry="${n(ry * 0.8 * S)}" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="${n(0.008 * S)}"/>`;
+  }
+
   let groundArt = '';
   if (ground) {
     groundArt = `<ellipse cx="${X(L / 2)}" cy="${n(0.02 * S)}" rx="${n((L / 2 + 0.4) * S)}" ry="${n(0.13 * S)}" fill="url(#${uid}sh)"/>`
@@ -564,5 +591,5 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
     ? `${X(-pad)} ${Y(Math.max(H, 1.2) + 0.32)} ${n((L + pad * 2) * S)} ${n((Math.max(H, 1.2) + 0.32 + (ground ? 0.3 : 0.06)) * S)}`
     : `${X(-(FRAME_W - L) / 2)} ${Y(FRAME_TOP)} ${n(FRAME_W * S)} ${n((FRAME_TOP + (ground ? FRAME_BELOW : 0.08)) * S)}`;
   const label = title ? ` role="img" aria-label="${String(title).replace(/[&<>"]/g, '')}"` : ' aria-hidden="true"';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}"${label} class="car" preserveAspectRatio="xMidYMax meet"><defs>${defs}</defs>${groundArt}${bodyGroup}${wheels}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}"${label} class="car" preserveAspectRatio="xMidYMax meet"><defs>${defs}</defs>${stand}${groundArt}${bodyGroup}${wheels}</svg>`;
 }

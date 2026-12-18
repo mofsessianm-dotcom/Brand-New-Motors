@@ -113,7 +113,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), which was done at the end of the session (0.7.0).
+Last updated: end of session 8. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -133,6 +133,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 | Level 4 (motorsport, auto show, awards night, standards board, recalls), Level 5 (Legend ending, museum, concept cars, endless challenges) | Built in session 8 |
 | Whole-game bot (`tests/bot-late.js`) and pacing | Built. The game is shorter than the design's targets: see "Session 8: gaps and caveats" and question S13. |
 | Visual overhaul (dark showroom look, Archivo fonts, shaded cars, lit scenes) | Built in session 8. See "Session 8: the visual overhaul". |
+| Home screen, intro, next-step advisor, Road to Legend, monthly targets, slower weeks | Built in session 8. See "Session 8: onboarding and retention". |
 
 ### Test Track: how it is built
 
@@ -175,9 +176,22 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - The layout audit (`tools/screenshots.mjs`) gained a check for text wider than its own box (it found long stat figures running out of their tiles, now wrapped) and a `SIZES=` filter for quick looks.
 - `tools/pack-artifact.mjs` builds a copy for a claude.ai artifact preview in `dist/artifact/`: no Playgama Bridge (saving in memory only, ads off, the device counts as desktop), and `#debug` opens the test tools there.
 
+### Session 8: onboarding and retention
+
+- The owner's play-test: not intuitive, no real home screen, weeks too fast on the hub, no intro to the mechanics or purpose, no objective; then: design the game for fun and retention. DESIGN.md's "FIRST TWO MINUTES" (which said "no start screen") was rewritten to match, and a "FUN AND RETENTION" section added.
+- Home screen (`js/ui/home.js`): shown at every start, holding time (`setPauseReason('home')`); Start your brand, or Continue and New game (asks first), How to play, Settings. Things left waiting at the last close (a report, a review, a rescue, an event) show after Continue (`showPending`).
+- Intro (`js/ui/intro.js`): five pages, on a new brand from the home screen or Settings' New game, and from How to play. The test tools' `BNM.newGame(seed)` skips it; `BNM.skipHome()`, `BNM.showHome()`, `BNM.showIntro()` are new hooks.
+- Time: `msPerWeek` 8000 (was 5000); a new game starts paused; the first car put on sale (`launchModel` with no models yet) starts the clock; a loaded game opens paused.
+- Advisor (`js/sim/advice.js`, pure; shown by `js/ui/guide.js` on the hub once the guide is done): rescue, overdraft, first design, first price, nothing on sale, press play, then the first unmet level goal with the screen to open. Text in `STRINGS.advice`.
+- Monthly targets (`js/sim/targets.js`, `targets` in balance): save version 18. Cash bonuses only (an earlier version also gave Reputation and made the factory bot reach Level 3 at week 226 instead of about 400, so it was removed). Shown on the Goals tab under the Road to Legend; met targets appear in the news.
+- Sales pop their week's takings from the cash readout (`topbar.popCash`).
+- Fix found on the way: an event whose choices all cost money could not be answered in debt. The cheapest choice is now always allowed (`optionOk(state, option, ev)`), with a test.
+- Graphics pass 2: hub doors show pictures (`js/ui/door-art.js`); the garage gained a ceiling beam and columns, night windows with the city outside, a pegboard tool wall, a tool chest in the brand colour, an oil drum and extinguisher, a framed badge poster, floor markings, stains, a drain, a vignette and drifting dust (new slots in `docs/ASSETS.md`); the Designer stands the car on a turntable under softboxes (`renderCar(..., { podium: true })`); cars show seats and a steering wheel through the glass, a door crease and a side marker.
+
 ### Session 8: gaps and caveats
 
-- Pacing: the bots reach Level 3 at weeks 316 to 497 (design: about 350), Level 4 at weeks 626 to 769 (design: about 950) and Level 5 at weeks 672 to 960 (design: about 1,900), so the whole game is about 80 minutes of play rather than 3 hours. A brand stops growing soon after each level-up, so the goals are met as soon as the new features are bought. Question S13 in `docs/QUESTIONS.md` asks the owner what to do.
+- The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test. Character portraits were planned for this pass and not built.
+- Pacing: the bots reach Level 3 at weeks 316 to 497 (design: about 350), Level 4 at weeks 626 to 769 (design: about 950) and Level 5 at weeks 672 to 960 (design: about 1,900), so the whole game was about 80 minutes of play rather than 3 hours. With the slower 8-second week (session 8), the same week counts come to roughly 2 hours by the design's own conversion (40% of time paused, 1.5x average speed). A brand stops growing soon after each level-up, so the goals are met as soon as the new features are bought. Question S13 in `docs/QUESTIONS.md` asks the owner what to do.
 - Every new system is tuned by bots and tests, not by people. The bots never use the Ad Maker's overclaims, the auto show's concept option, the loan or most events on purpose, so those numbers are set by hand.
 - Motorsport races are shown as a points table and news lines; there is no race animation. Rival car launches are news only.
 - The Legend story and the museum are text and drawn cars, with no portraits or ceremony art.
@@ -213,6 +227,9 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - `factory_outside` and the five `station_` scene art slots are not used by the scene yet.
 
 ### Last measured results (end of session 8)
+
+- After the onboarding, retention and second graphics work (0.8.0): `npm test` 90 of 90 pass; `node tools/browser-check.mjs` 168 of 168 (first playable frame 189 ms, 1,409,187 bytes in 105 requests, save 24,440 bytes, factory animation average 17.2 ms, worst 66.6 ms); layout audit of 87 views (the home screen, intro, continue screen and hub with the advisor are new) at 15 sizes in both text sizes, 2,610 screenshots, 0 problems. On narrow screens, and short ones in the tall arrangement, the next step shows at the top of the Goals tab instead of in the bar (`adviceInBar`), because the bar left too little room for the garage.
+- The numbers below are from earlier in the session:
 
 - `npm test`: 87 tests, 87 pass, 0 fail (about 15 seconds). 26 are new this session, covering every new system, and one plays a whole game from a new save to the Legend ending (seed 2: Level 5 in week 672, no rescue). A finished game's save is about 30 KB.
 - `node tools/browser-check.mjs`: 160 of 160 checks pass, 35 of them new (suppliers, research, staff, the Ad Maker, regions, rivals, materials, events, the loan, Level 4 and Level 5 screens). After the visual overhaul: first playable frame 138 ms, initial download 1,349,262 bytes in 100 requests (the two fonts add about 50 KB). Factory animation: average frame 17.1 ms, worst 50 ms over 240 frames. Save 24,294 bytes.

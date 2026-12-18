@@ -67,7 +67,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
 
   function refresh() {
     stats = carStats(draft, ctx());
-    stage.innerHTML = draw(draft, { title: draft.name });
+    stage.innerHTML = draw(draft, { title: draft.name, podium: true });
     nameText.textContent = draft.name;
     dirtyChip.hidden = !isDirty();
     costTile.setValue(formatMoney(stats.numbers.cost));

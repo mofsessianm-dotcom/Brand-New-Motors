@@ -186,6 +186,7 @@ export async function loadGame(report, startedAt) {
     store,
     onOpen: (id) => screens.show(id),
     onOpenModel: (id) => openPricing({ modelId: id }),
+    onPlay: () => store.dispatch({ type: 'setPaused', paused: false }),
     // The sign's edit button: a quick rename or reroll while changes are free, the full studio once they cost.
     onEditBrand: () => {
       if (rebrandCost(store.get()) > 0) screens.show('brand');
@@ -259,7 +260,7 @@ export async function loadGame(report, startedAt) {
   app.append(topbar.el, guide.el, host, home.el, overlay, toasts);
   const relayout = initLayout(app, () => settings);
   new ResizeObserver(() => app.style.setProperty('--topbar-h', `${topbar.el.offsetHeight}px`)).observe(topbar.el);
-  onLayout(() => { topbar.render(); hub.render(); });
+  onLayout(() => { topbar.render(); hub.render(); guide.render(); });
 
   const retheme = () => { applyTheme(app, store.get()); applyArtFrames(app, store.get()); };
   retheme();

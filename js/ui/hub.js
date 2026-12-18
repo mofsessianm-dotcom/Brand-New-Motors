@@ -17,6 +17,11 @@ import { lineOfModel, finishedOf, backlogOf } from '../sim/factory.js';
 import { TESTS } from '../data/faults.js';
 import { challengeProgress } from '../sim/legend.js';
 import { targetProgress } from '../sim/targets.js';
+import { getSvg } from '../core/assets.js';
+import { doorArt } from './door-art.js';
+import { heroDesign } from './home.js';
+import { nextStep } from '../sim/advice.js';
+import { adviceText, adviceInBar } from './guide.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -72,7 +77,7 @@ export function newsText(item) {
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
+export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay }) {
   const sceneArt = h('div.hub-scene-art');
   const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
   const liftCar = h('div.hub-lift-car', { hidden: true });
@@ -96,7 +101,9 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
   for (const sc of SCREENS) {
     if (sc.id === 'hub') continue;
     const lockIcon = icon('lock', 'tile-lock');
-    const b = h('button.tile', { type: 'button', data: { screen: sc.id } }, icon(sc.icon, 'tile-icon'), h('span.tile-label', { text: STRINGS.screens[sc.id].name }), lockIcon);
+    // A picture for the door, unless an icon file has been supplied for it.
+    const art = getSvg('icons', sc.icon) ? icon(sc.icon, 'tile-icon') : h('span.icon.tile-icon.tile-art', { data: { door: sc.id } });
+    const b = h('button.tile', { type: 'button', data: { screen: sc.id } }, art, h('span.tile-label', { text: STRINGS.screens[sc.id].name }), lockIcon);
     b.addEventListener('click', () => {
       if (store.get().level < sc.level) {
         play('ui_denied');
@@ -190,6 +197,13 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
 
   function renderGoals(s) {
     clear(goalsList);
+    // A narrow screen has no room for the advisor bar: the next step leads the goals instead.
+    const app = document.getElementById('app');
+    if (app && !adviceInBar(app) && s.guide === 'done') {
+      const adv = nextStep(s);
+      const go = adv.play || adv.screen ? button({ label: adv.play ? STRINGS.advice.play : t('advice.go', { screen: STRINGS.screens[adv.screen].name }), variant: 'primary', className: 'next-go', onClick: () => (adv.play ? onPlay() : onOpen(adv.screen)) }) : null;
+      goalsList.append(h('div.next-card', null, h('strong.next-title', { text: STRINGS.advice.title }), h('p', { text: adviceText(adv) }), go));
+    }
     goalsList.append(roadToLegend(s));
     // This month's targets: short goals that pay a bonus, with the streak for meeting them all.
     const T = STRINGS.targets;
@@ -243,8 +257,16 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
     }
   }
 
+  let doorKey = '';
   function render() {
     const s = store.get();
+    const latest = s.models[s.models.length - 1];
+    const key = `${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${latest ? latest.id : ''}`;
+    if (key !== doorKey) {
+      doorKey = key;
+      const look = { colours: brandHexes(s), logo: s.brand.logo, design: heroDesign(s) };
+      for (const el of tiles.querySelectorAll('.tile-art')) el.innerHTML = doorArt(el.dataset.door, look) || '';
+    }
     if (s.level !== lastLevel) {
       lastLevel = s.level;
       for (const sc of SCREENS) {
@@ -255,7 +277,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
         b.setAttribute('aria-label', locked ? `${STRINGS.screens[sc.id].name}. ${t('locked', { level: sc.level })}` : STRINGS.screens[sc.id].name);
       }
     }
-    const goalsKey = `${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}`;
+    const goalsKey = `${adviceInBar(document.getElementById('app'))}|${s.guide}|${s.paused}|${nextStep(s).key}|${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
     const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}|${s.prototype ? `${s.prototype.name}${s.prototype.done.length}` : ''}`;

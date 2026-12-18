@@ -18,6 +18,10 @@ const STEPS = {
 };
 const PLAY = '.tb-speed .seg-icon';
 
+// The advisor bar needs room: on a narrow screen, or a short one in the tall arrangement, the hub
+// shows the next step at the top of its goals instead.
+export const adviceInBar = (root) => root.dataset.narrow !== '1' && !(root.dataset.shape === 'tall' && window.innerHeight < 760);
+
 export function adviceText(advice) {
   const goal = advice.goal && GOALS.find((g) => g.id === advice.goal);
   const target = goal ? (goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0)) : '';
@@ -55,7 +59,7 @@ export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
       point(s.guide === 'sell' && s.paused ? PLAY : entry[1]);
       return;
     }
-    const advice = getScreen() === 'hub' && s.guide === 'done' ? nextStep(s) : null;
+    const advice = getScreen() === 'hub' && s.guide === 'done' && adviceInBar(root) ? nextStep(s) : null;
     if (!advice || advice.key === dismissed) { el.hidden = true; return; }
     if (dismissed && advice.key !== dismissed) dismissed = null;
     current = advice;
