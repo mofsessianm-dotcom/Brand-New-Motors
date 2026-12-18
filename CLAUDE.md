@@ -161,7 +161,7 @@ Every model on sale has a `hiddenFaults` number: the share of cars with a fault 
 
 ### GitHub
 
-- The repository is `mofsessianm-dotcom/Brand-New-Motors` (remote `origin`, branch `main`). This session can read it but pushes are refused (HTTP 403) because the Claude GitHub App is not installed on it. Nothing has been pushed. The owner has a backup zip of the project with its history.
+- The repository is `mofsessianm-dotcom/Brand-New-Motors`, branch `main`. Everything up to the end of session 5 is pushed. Start every new session from it.
 
 ### Still true from earlier sessions
 
@@ -172,6 +172,6 @@ Every model on sale has a `hiddenFaults` number: the share of cars with a fault 
 
 ### Next session, in order
 
-1. Push to GitHub once the Claude GitHub App is installed on the repository.
-2. Upload a new draft (0.3.0, with the factory) for the QA tool.
-3. The Test Track and review system (the owner's prompt for it is in the session 5 conversation; it was never started).
+1. Upload a new draft (0.3.0, with the factory) for the QA tool, and let the owner play-test it.
+2. Prompt 6 of the owner's working document: the Test Track and review system. It was skipped when the factory (Prompt 7) was built first. Its done-when includes reaching Level 3 through the goals alone, which removes the review-goal stand-in in the factory bot.
+3. Then Prompts 8 to 14 in order.
