@@ -39,7 +39,13 @@ export function eventsWeek(state, addNews) {
 const groupsOf = (key) => (key === 'all' ? BUYER_GROUPS : [key]);
 export function optionCost(option) { return Math.max(0, -(option.cash || 0)); }
 // A choice that costs nothing is always possible, even in debt.
-export function optionOk(state, option) { const cost = optionCost(option); return cost === 0 || state.cash >= cost; }
+// A choice the player can take: free, affordable, or the cheapest choice of its event. The cheapest is
+// always allowed, even in debt (it may push cash into the overdraft), so no event can leave the player stuck.
+export function optionOk(state, option, ev = null) {
+  const cost = optionCost(option);
+  if (cost === 0 || state.cash >= cost) return true;
+  return !!ev && ev.options && cost <= Math.min(...ev.options.map(optionCost));
+}
 
 // The player's choice. Effects are applied, and the event closes.
 export function chooseEvent(state, optionId, addNews) {
@@ -48,7 +54,7 @@ export function chooseEvent(state, optionId, addNews) {
   const ev = eventById(open.id);
   if (ev.id === 'recall') return chooseRecall(state, optionId, addNews);
   const option = ev.options.find((o) => o.id === optionId);
-  if (!option || !optionOk(state, option)) return state;
+  if (!option || !optionOk(state, option, ev)) return state;
   let s = { ...state, cash: state.cash + (option.cash || 0), events: { ...state.events, open: null } };
   if (option.cash < 0) s = { ...s, weekSpend: { ...s.weekSpend, other: s.weekSpend.other + -option.cash } };
   const meters = { ...s.meters, awareness: Object.fromEntries(Object.entries(s.meters.awareness).map(([k, v]) => [k, { ...v }])), reputation: { ...s.meters.reputation } };

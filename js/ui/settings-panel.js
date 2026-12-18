@@ -3,7 +3,7 @@ import { STRINGS, t } from '../data/strings.js';
 import { h } from './dom.js';
 import { button, dialog, slider, toggle, segmented, field } from './kit.js';
 
-export function openSettings({ getSettings, changeSetting, getBrandName, onNewGame }) {
+export function openSettings({ getSettings, changeSetting, getBrandName, onNewGame, onHowTo }) {
   const s = getSettings();
   const pct = (v) => `${v}%`;
   const body = h('div.form', null,
@@ -20,6 +20,7 @@ export function openSettings({ getSettings, changeSetting, getBrandName, onNewGa
       options: [{ id: 'normal', label: STRINGS.settings.normal }, { id: 'large', label: STRINGS.settings.large }],
       onChange: (v) => changeSetting('textSize', v, true) })),
     toggle({ label: STRINGS.settings.reducedMotion, value: s.reducedMotion, onChange: (v) => changeSetting('reducedMotion', v, true) }),
+    onHowTo ? button({ label: STRINGS.home.howTo, iconName: 'info', className: 'settings-howto', onClick: () => { d.close(); onHowTo(); } }) : null,
     button({ label: STRINGS.settings.newGame, variant: 'secondary', className: 'btn-danger', onClick: () => confirmNewGame() }));
 
   const d = dialog({ title: STRINGS.settings.title, body });

@@ -16,14 +16,33 @@ import { renderCar } from './car.js';
 import { lineOfModel, finishedOf, backlogOf } from '../sim/factory.js';
 import { TESTS } from '../data/faults.js';
 import { challengeProgress } from '../sim/legend.js';
+import { targetProgress } from '../sim/targets.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
   return t(`goals.${goal.id}`, { target });
 }
 
+// A monthly target as a sentence: "Sell 6 cars this month".
+export function targetText(kind, goal) {
+  const g = kind === 'profit' ? formatMoney(goal) : kind === 'awareness' ? String(goal) : formatNumber(goal);
+  return t(`targets.kinds.${kind}`, { goal: g });
+}
+
+// The Road to Legend: five stops, the current one lit, and what the next level opens.
+export function roadToLegend(s) {
+  const R = STRINGS.road;
+  const stops = [1, 2, 3, 4, 5].map((lv) => h(`span.road-stop${lv < s.level ? '.is-past' : lv === s.level ? '.is-now' : ''}`, { title: STRINGS.levelNames[lv] },
+    h('span.road-pip', { text: String(lv) })));
+  return h('div.road', null,
+    h('div.road-head', null, h('strong.road-title', { text: R.title }), h('span.road-now', { text: t('road.now', { level: s.level, name: STRINGS.levelNames[s.level] }) })),
+    h('div.road-track', null, ...stops),
+    h('p.road-next', { text: s.level < B.maxLevel ? t('road.next', { unlocks: R.unlocks[s.level + 1] }) : R.last }));
+}
+
 export function newsText(item) {
   const params = { ...item.params };
+  if (item.key === 'target_met') params.targetText = targetText(params.target, params.goal);
   if (params.goal) {
     const goal = GOALS.find((g) => g.id === params.goal);
     params.goalText = goal ? goalText(goal) : '';
@@ -171,6 +190,21 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
 
   function renderGoals(s) {
     clear(goalsList);
+    goalsList.append(roadToLegend(s));
+    // This month's targets: short goals that pay a bonus, with the streak for meeting them all.
+    const T = STRINGS.targets;
+    const card = h('div.targets', null, h('div.targets-head', null, icon('star'), h('strong', { text: T.title })));
+    if (!s.targets.list.length) card.append(h('p.hint', { text: T.none }));
+    for (const tg of s.targets.list) {
+      const p = targetProgress(s, tg);
+      const shown = tg.kind === 'profit' ? `${formatMoney(Math.max(0, Math.min(p.value, p.goal)))} / ${formatMoney(p.goal)}` : `${formatNumber(Math.max(0, Math.min(p.value, p.goal)))} / ${formatNumber(p.goal)}`;
+      card.append(h(`div.target${tg.done ? '.is-done' : ''}`, null,
+        h('span.target-main', null, h('span.target-text', { text: targetText(tg.kind, tg.goal) }),
+          tg.done ? null : h('span.goal-meter', null, progress(Math.max(0, p.value) / p.goal), h('span.goal-count', { text: shown }))),
+        h('span.target-reward', { text: tg.done ? T.done : t('targets.reward', { cash: formatMoney(tg.reward) }) })));
+    }
+    if (s.targets.streak > 0) card.append(h('p.target-streak', { text: t('targets.streak', { months: s.targets.streak, bonus: Math.round(B.targets.streakBonus * Math.min(s.targets.streak, B.targets.streakMax) * 100) }) }));
+    goalsList.append(card);
     const goals = goalsForLevel(s.level);
     goalsList.append(h('p.list-head', { text: goals.length ? `${t('hub.goalsFor', { level: s.level })} · ${STRINGS.levelNames[s.level]}` : STRINGS.hub.legend }));
     // After the Legend ceremony: one endless challenge at a time.
@@ -221,7 +255,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
         b.setAttribute('aria-label', locked ? `${STRINGS.screens[sc.id].name}. ${t('locked', { level: sc.level })}` : STRINGS.screens[sc.id].name);
       }
     }
-    const goalsKey = `${s.level}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}`;
+    const goalsKey = `${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
     const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}|${s.prototype ? `${s.prototype.name}${s.prototype.done.length}` : ''}`;

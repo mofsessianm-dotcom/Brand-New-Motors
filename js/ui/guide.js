@@ -1,6 +1,10 @@
-// The guided first build, in a basic form: the mechanic says what to do next and points at it.
-// It follows the saved guide step, so a returning player never sees it again.
-import { STRINGS } from '../data/strings.js';
+// The guide bar. During the guided first build the mechanic says what to do next and points at it,
+// following the saved guide step, so a returning player never sees that again. After it, on the hub,
+// the same bar becomes the advisor: the next step towards the level goals, with a button that goes there.
+import { STRINGS, t } from '../data/strings.js';
+import { GOALS } from '../data/goals.js';
+import { formatMoney, formatNumber } from '../core/format.js';
+import { nextStep } from '../sim/advice.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { button } from './kit.js';
@@ -12,19 +16,55 @@ const STEPS = {
   sell: { '*': ['sell_any', null] },
   brand: { hub: ['brand_hub', '.tile[data-screen="brand"]'], brand: ['brand_studio', '.studio-tabs .tab:nth-child(4)'] },
 };
+const PLAY = '.tb-speed .seg-icon';
 
-export function createGuide({ store, getScreen, root }) {
+export function adviceText(advice) {
+  const goal = advice.goal && GOALS.find((g) => g.id === advice.goal);
+  const target = goal ? (goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0)) : '';
+  return t(`advice.${advice.key}`, { target });
+}
+
+export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
+  const label = h('span.guide-label', { text: STRINGS.advice.title });
   const text = h('p.guide-text');
-  const skip = button({ iconName: 'close', variant: 'ghost', title: STRINGS.guide.skip, onClick: () => store.dispatch({ type: 'skipGuide' }), className: 'guide-skip' });
-  const el = h('aside.guide', { hidden: true }, h('span.guide-face', null, icon('parts_shop')), text, skip);
+  let current = null;     // the advice on show
+  let dismissed = null;   // advice the player closed; it stays away until the next step changes
+  const go = button({ label: STRINGS.advice.play, variant: 'primary', className: 'guide-go', onClick: () => {
+    if (!current) return;
+    if (current.play) onPlay(); else if (current.screen) onOpen(current.screen);
+  } });
+  const skip = button({ iconName: 'close', variant: 'ghost', title: STRINGS.guide.skip, className: 'guide-skip', onClick: () => {
+    if (current) { dismissed = current.key; render(); } else store.dispatch({ type: 'skipGuide' });
+  } });
+  const el = h('aside.guide', { hidden: true }, h('span.guide-face', null, icon('parts_shop')), h('div.guide-body', null, label, text), go, skip);
+
+  function point(selector) {
+    if (selector) requestAnimationFrame(() => { const target = root.querySelector(selector); if (target) target.classList.add('guide-pulse'); });
+  }
   function render() {
     root.querySelectorAll('.guide-pulse').forEach((e) => e.classList.remove('guide-pulse'));
-    const step = STEPS[store.get().guide];
+    const s = store.get();
+    const step = STEPS[s.guide];
     const entry = step && (step[getScreen()] || step['*']);
-    el.hidden = !entry;
-    if (!entry) return;
-    text.textContent = STRINGS.guide[entry[0]];
-    if (entry[1]) requestAnimationFrame(() => { const target = root.querySelector(entry[1]); if (target) target.classList.add('guide-pulse'); });
+    current = null;
+    if (entry) {
+      el.hidden = false; el.classList.remove('is-advice');
+      label.hidden = true; go.hidden = true;
+      text.textContent = STRINGS.guide[entry[0]];
+      // Once the first car is on sale, the clock is what makes things happen: point at it while it is stopped.
+      point(s.guide === 'sell' && s.paused ? PLAY : entry[1]);
+      return;
+    }
+    const advice = getScreen() === 'hub' && s.guide === 'done' ? nextStep(s) : null;
+    if (!advice || advice.key === dismissed) { el.hidden = true; return; }
+    if (dismissed && advice.key !== dismissed) dismissed = null;
+    current = advice;
+    el.hidden = false; el.classList.add('is-advice');
+    label.hidden = false;
+    text.textContent = adviceText(advice);
+    go.hidden = !advice.play && !advice.screen;
+    go.querySelector('.btn-label').textContent = advice.play ? STRINGS.advice.play : advice.screen ? t('advice.go', { screen: STRINGS.screens[advice.screen].name }) : '';
+    if (advice.play) point(PLAY);
   }
   return { el, render };
 }

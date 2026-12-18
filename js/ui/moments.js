@@ -9,6 +9,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js';
 import { toast } from './kit.js';
 import { EVENTS as EVENT_LIST } from '../data/events.js';
+import { optionOk } from '../sim/events.js';
 import { recallCost } from '../sim/level4.js';
 import { legendStory } from '../sim/legend.js';
 import { renderLogo } from './logo.js';
@@ -203,8 +204,10 @@ export function openEvent(state, onChoose) {
   let chose = false;
   const buttons = ev.options.map((o, i) => {
     const cost = ev.id === 'recall' && o.id === 'recall' ? recall : Math.max(0, -(o.cash || 0));
-    return button({ label: t(`events.${ev.id}.options.${o.id}`, vars), variant: i === 0 ? 'primary' : 'secondary', locked: cost > 0 && state.cash < cost, sound: i === 0 ? 'ui_confirm' : 'ui_tap', className: `ev-opt ev-opt-${o.id}`, onClick: () => {
-      if (cost > 0 && state.cash < cost) { play('ui_denied'); toast(t('loan.cannotAfford', { cost: formatMoney(cost) }), 'warn'); return; }
+    // The cheapest choice of an event is always open, even in debt; a recall's cost is checked on its own.
+    const blocked = ev.id === 'recall' ? cost > 0 && state.cash < cost : !optionOk(state, o, ev);
+    return button({ label: t(`events.${ev.id}.options.${o.id}`, vars), variant: i === 0 ? 'primary' : 'secondary', locked: blocked, sound: i === 0 ? 'ui_confirm' : 'ui_tap', className: `ev-opt ev-opt-${o.id}`, onClick: () => {
+      if (blocked) { play('ui_denied'); toast(t('loan.cannotAfford', { cost: formatMoney(cost) }), 'warn'); return; }
       chose = true; d.close(); onChoose(o.id);
     } });
   });

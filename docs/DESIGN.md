@@ -35,7 +35,7 @@ Time, input and sound stop during every full-screen ad and resume where they wer
 
 ## TIME
 
-One tick is one week. 4 weeks make a month, 48 weeks make a year. Speeds: pause, 1x (one week every 5 seconds, so a game year takes 4 minutes), 2x (2.5 seconds per week) and 4x (1.25 seconds per week). 4x unlocks at Level 2. Time pauses automatically while an editor or an event is open, while the platform pauses the game, while an ad is open, and while the page is hidden.
+One tick is one week. 4 weeks make a month, 48 weeks make a year. Speeds: pause, 1x (one week every 8 seconds, so a game year takes about 6.5 minutes), 2x (4 seconds per week) and 4x (2 seconds per week). 4x unlocks at Level 2. (Until session 8, 1x was a week every 5 seconds; the owner found the weeks went by too fast.) A new game starts paused, and putting the first car on sale starts the clock. Every start opens on the home screen with time stopped, and Continue returns to the garage paused. Time also pauses automatically while an editor or an event is open, while the platform pauses the game, while an ad is open, and while the page is hidden.
 
 A full run to Level 5 spans roughly 40 game years.
 
@@ -362,7 +362,24 @@ As built (session 8): from the end of the guided start, a random event happens e
 
 ## FIRST TWO MINUTES
 
-There is no start screen and no setup step. The game opens directly in the garage, with a random brand name and badge already on the sign, and the guided first build begins at once: pick a body, an engine and a paint colour, set a price, sell the first car. The guide teaches by doing, one step at a time, with a highlighted target and never a wall of text. The first sale happens within two minutes and gets a celebration. A returning player never sees the guide again.
+Changed in session 8 at the owner's request (the first version had no start screen and opened straight in the garage; the owner found the game unintuitive, with no home screen, no intro and no clear objective).
+
+- The home screen opens at every start: the title, the brand's badge, and its newest car (or a showroom car in the brand's colours) lit on a podium, with Start your brand, or Continue (brand, level and year) and New game, plus How to play and Settings. Time never runs on it. A new game over an existing one asks first.
+- A new brand begins with the intro: five short illustrated pages, skippable, and shown again from How to play (home screen and Settings). One garage and one big idea (the aim: a legendary motor brand); design cars people want (buyer groups want different things); price it, build it, sell it (press play to run the clock); grow level by level (four goals each, and what each level opens); become a Legend (Level 5; watch your cash).
+- Then the guided first build, as before, with a random brand name and badge on the sign: pick a body, an engine and a paint colour, set a price, sell the first car. The guide teaches by doing, one step at a time, with a highlighted target and never a wall of text. Putting the first car on sale starts the clock, the first sale happens within two minutes and gets a celebration, and a returning player never sees the guide again.
+- After the guide, the same bar on the hub becomes the advisor: one next step at a time with a button that goes there (open Design, press play, open the Money screen...), worked out from the state and the first unmet level goal (`js/sim/advice.js`). A closed tip stays away until the next step changes.
+- The hub's Goals tab opens with the Road to Legend (five stops, the current one lit, and what the next level opens), then this month's targets, then the level goals.
+
+## FUN AND RETENTION
+
+Added in session 8 at the owner's request. The game has to give a reason to keep playing at every scale of time:
+
+- Seconds: every sale shows its takings floating up from the cash readout; buyers react to a price change at once on the price screen; the car being built sits on the lift.
+- Minutes: monthly targets (below), launches and their magazine reviews, random events with a choice, the first sale of each new model.
+- A session: the level's four goals, each ticked off with a toast; the year-end report as a natural break that shows what sold and what is next; the advisor always naming the next step.
+- Long term: the Road to Legend and what each level opens (a factory and the Test Track, then regions and rivals, then motorsport, then the Legend), the Brand Rankings against six rivals, motorsport titles, awards, the museum, and endless challenges after the Legend.
+
+Monthly targets (`js/sim/targets.js`, numbers in `targets` in the balance file): once the first car is sold, every month sets two targets (three from Level 3), chosen from: sell N cars this month (last month's sales plus 15%, at least one more, at least 2), make a profit this month (last month's plus 15%, at least 800 at Level 1 rising to 60,000 at Level 5), raise overall Awareness (by 3 at Level 1 down to 1.5; not offered above 85), and from the factory, build N cars on the line. Each target met pays a cash bonus at once (400 at Level 1, 1,500, 5,000, 15,000 and 40,000 at Level 5). Meeting every target in a month grows a streak that adds 10% to the bonus for each month, up to 50%; missing one resets it. Targets pay cash only, so they never shortcut a level goal (bots reach the levels at the same weeks with and without them).
 
 ## SAVING
 

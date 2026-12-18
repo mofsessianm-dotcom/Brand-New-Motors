@@ -26,7 +26,9 @@ import { whyList } from '../js/core/car-text.js';
 import { BUYERS } from '../js/data/buyers.js';
 import { verdict, verdicts, suggestPrice, monthlyDemand, ratingFit } from '../js/sim/market.js';
 import { garageCapacity, upgradeInfo, priceLimits } from '../js/sim/reduce.js';
-import { playLevel1, playLevel2 } from './bot.js';
+import { playLevel1, playLevel2, botTick } from './bot.js';
+import { targetProgress, newTargets } from '../js/sim/targets.js';
+import { nextStep } from '../js/sim/advice.js';
 import { playToLegend } from './bot-late.js';
 import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
@@ -57,7 +59,7 @@ import { competition, rivalFit, rivalValue, yearRankings, growRivals } from '../
 import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../js/data/materials.js';
 import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js';
 import { EVENTS } from '../js/data/events.js';
-import { loanInfo, loanTerms } from '../js/sim/events.js';
+import { loanInfo, loanTerms, optionOk, optionCost } from '../js/sim/events.js';
 import { teamWeeklyCost, teamPace, rivalPace, awardsNight, rulePenalties, brokenRules, recallCheck, recallCost } from '../js/sim/level4.js';
 import { legendStory, challengeWeek, challengeProgress } from '../js/sim/legend.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
@@ -1737,14 +1739,15 @@ test('motorsport: entering costs money, eight races are run, points add up, and 
   fast = reduce(fast, { type: 'launchModel', design: sportCar(), price: 16000 });
   fast = reduce(fast, { type: 'hireStar', star: 'reyes' });
   fast = reduce(fast, { type: 'enterTeam', model: fast.models[0].id, budget: 2 });
+  fast = { ...fast, level4: { ...fast.level4, seasons: 2 } }; // two seasons of experience, as a title now needs
   const slow = { ...fast, level4: { ...fast.level4, team: { ...fast.level4.team, budget: 0 } }, staff: { ...fast.staff, stars: [] } };
   assert.ok(teamPace(fast) > teamPace(slow) + B.motorsport.budgetPace[2]);
   assert.ok(teamPace(fast) > rivalPace(RIVALS[4], 0), `pace ${teamPace(fast)} against ${rivalPace(RIVALS[4], 0)}`);
   for (let i = 0; i < 48; i += 1) { fast = reduce(fast, { type: 'tick' }); if (fast.events.open) fast = reduce(fast, { type: 'chooseEvent', option: 'no' }); }
   assert.ok(fast.flags.motorsportSeasonWon && fast.level4.titles === 1, 'the champion is crowned');
   // Experience: each finished season adds pace, up to a limit; rival teams stop improving at a cap.
-  assert.equal(fast.level4.seasons, 1);
-  assert.equal(teamPace(fast) - teamPace({ ...fast, level4: { ...fast.level4, seasons: 0 } }), B.motorsport.experiencePace);
+  assert.equal(fast.level4.seasons, 3);
+  assert.equal(teamPace(fast) - teamPace({ ...fast, level4: { ...fast.level4, seasons: 2 } }), B.motorsport.experiencePace);
   assert.equal(teamPace({ ...fast, level4: { ...fast.level4, seasons: 50 } }) - teamPace({ ...fast, level4: { ...fast.level4, seasons: 0 } }), B.motorsport.experiencePace * B.motorsport.experienceMax);
   assert.equal(rivalPace(RIVALS[0], 48 * 200), B.motorsport.rivalPaceMax);
   assert.deepEqual(validateState(fast), []);
@@ -2052,4 +2055,60 @@ test('a whole game: a sensible player becomes a Legend', () => {
   const bytes = Buffer.byteLength(writeGame(s)) * 2 + Buffer.byteLength(writeSettings(DEFAULT_SETTINGS));
   assert.ok(bytes < B.saveBudgetBytes, `save is ${bytes} bytes`);
   assert.deepEqual(readGame(writeGame(s)).week, s.week, 'the finished game saves and loads');
+});
+
+test('monthly targets: set after the first sale, paid when met, and a streak for meeting them all', () => {
+  const plain = () => cleanDesign({ ...newDesign('hatchback'), name: 'Wren' });
+  let s = reduce(createNewGame(501), { type: 'launchModel', design: plain(), price: 7200 });
+  assert.equal(s.targets.list.length, 0, 'none before the first sale');
+  while (s.week < 4) s = botTick(s);
+  assert.ok(s.stats.carsSold >= 1);
+  assert.equal(s.targets.list.length, B.targets.perMonth[0]);
+  assert.equal(s.targets.month, 1);
+  for (const t of s.targets.list) assert.ok(t.goal > 0 && t.reward === B.targets.reward[0] && !t.done, JSON.stringify(t));
+  assert.deepEqual(validateState(s), []);
+  // Meet every target by hand: each pays its reward once, at the end of the week.
+  const cash = s.cash;
+  const kinds = s.targets.list.map((t) => t.kind);
+  s = { ...s, stats: { ...s.stats, carsSold: s.stats.carsSold + 500, carsBuiltOnLine: s.stats.carsBuiltOnLine + 500 },
+    meters: { ...s.meters, awareness: Object.fromEntries(Object.entries(s.meters.awareness).map(([r, gs]) => [r, Object.fromEntries(Object.keys(gs).map((g) => [g, 95]))])) },
+    ledger: { ...s.ledger, months: [...s.ledger.months, { m: 1, income: 1e7, costs: 0, built: 0 }] } };
+  s = botTick(s);
+  assert.ok(s.targets.list.every((t) => t.done), JSON.stringify(s.targets.list.map((t) => [t.kind, targetProgress(s, t)])));
+  assert.equal(s.targets.met, kinds.length);
+  assert.ok(s.cash >= cash + B.targets.reward[0] * kinds.length - 20000, `cash ${cash} -> ${s.cash}`);
+  assert.ok(s.news.some((n) => n.key === 'target_met'));
+  const again = botTick(s);
+  assert.equal(again.targets.met, s.targets.met, 'a met target pays once');
+  while (s.week < 8) s = botTick(s);
+  assert.equal(s.targets.streak, 1);
+  assert.equal(s.targets.month, 2);
+  assert.ok(s.targets.list[0].reward > B.targets.reward[0], 'the streak raises the bonus');
+  // An old save gains empty targets.
+  assert.deepEqual(readGame(JSON.stringify({ v: 17, data: { ...s, targets: undefined } })).targets, newTargets());
+});
+
+test('the next step always names one thing to do', () => {
+  let s = createNewGame(502);
+  assert.equal(s.paused, true, 'a new game waits for the player');
+  assert.deepEqual(nextStep(s), { key: 'first_design', screen: 'design' });
+  s = reduce(s, { type: 'saveDesign', design: cleanDesign({ ...newDesign('hatchback'), name: 'Wren' }) });
+  assert.equal(nextStep(s).key, 'first_price');
+  s = reduce(s, { type: 'launchModel', design: s.designs[0], price: 9000 });
+  assert.equal(s.paused, false, 'the first car on sale starts the clock');
+  assert.deepEqual(nextStep(s), { key: 'goal_first_sale', screen: null, goal: 'first_sale' });
+  assert.equal(nextStep({ ...s, paused: true }).key, 'press_play');
+  assert.equal(nextStep({ ...s, goalsDone: { first_sale: 1 } }).screen, 'brand');
+  assert.equal(nextStep({ ...s, money: { ...s.money, overdraft: { start: 1, ends: 13 } } }).key, 'overdraft');
+  assert.equal(nextStep({ ...s, cash: -10, money: { ...s.money, rescueDue: true } }).key, 'rescue');
+  for (const g of GOALS) assert.ok(STRINGS.advice[`goal_${g.id}`], `advice for ${g.id}`);
+});
+
+test('every event always has a choice the player can take, even deep in debt', () => {
+  for (const ev of EVENTS.filter((e) => e.id !== 'recall')) {
+    const cheapest = ev.options.reduce((a, b) => (optionCost(a) <= optionCost(b) ? a : b));
+    assert.ok(optionOk({ cash: -50000 }, cheapest, ev), ev.id);
+    const dearest = ev.options.reduce((a, b) => (optionCost(a) >= optionCost(b) ? a : b));
+    if (optionCost(dearest) > optionCost(cheapest)) assert.ok(!optionOk({ cash: -50000 }, dearest, ev), `${ev.id}: the dearer choice still needs the money`);
+  }
 });

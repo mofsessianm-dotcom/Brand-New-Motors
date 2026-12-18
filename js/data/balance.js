@@ -3,7 +3,7 @@ export const BALANCE = {
   // Time
   weeksPerMonth: 4,
   weeksPerYear: 48,
-  msPerWeek: 5000,          // at 1x
+  msPerWeek: 8000,          // at 1x (5,000 until session 8, when the owner found weeks went by too fast)
   speeds: [1, 2, 4],
   speed4UnlockLevel: 2,
   maxFrameMs: 250,          // longest step a single frame may add to the clock
@@ -349,6 +349,18 @@ export const BALANCE = {
   recalls: { level: 4, faultsAt: 0.05, costShare: 0.1, reputationIgnore: 3, reputationRecall: 1 },
 
   // Level 5: concept cars at the auto show, and the endless challenges after the Legend ceremony.
+  // Monthly targets (js/sim/targets.js): short goals set from last month, each paying a bonus.
+  targets: {
+    startAfterSales: 1,                       // they begin once the first car is sold
+    perMonth: [2, 2, 3, 3, 3],                // targets a month, by level
+    reward: [400, 1500, 5000, 15000, 40000],  // cash for each target met, by level (a bonus, not a living)
+    streakBonus: 0.1, streakMax: 5,           // +10% for each month in a row with every target met, up to +50%
+    sellMin: 2, sellGrowth: 0.15,             // sell: last month's sales plus 15% (at least one more)
+    profitMin: [800, 3000, 9000, 25000, 60000], profitGrowth: 0.15,
+    awarenessGain: [3, 2.5, 2, 1.5, 1.5], awarenessCap: 85,
+    buildMin: 6, buildGrowth: 0.15,
+  },
+
   legend: {
     conceptBoost: 2, conceptIdentity: 5,
     challenges: [

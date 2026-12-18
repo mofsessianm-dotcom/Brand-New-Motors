@@ -50,9 +50,12 @@ export function installDebug(game) {
       if (store.get().cash < 150000) api.addCash(150000);
       if (!store.get().models.length) {
         if (!store.get().designs.length) api.dispatch({ type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
+        const wasPaused = store.get().paused;
         api.dispatch({ type: 'launchModel', design: store.get().designs[0], price: 8000 });
         // A saved design that cannot go on sale at that price (an earlier screen changed it): use a plain car.
         if (!store.get().models.length) api.dispatch({ type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Finch' }, price: 8000 });
+        // The first car on sale starts the clock for players; the test tools leave the pause as it was.
+        if (wasPaused) api.dispatch({ type: 'setPaused', paused: true });
       }
       if (!store.get().factory.lines.length) api.dispatch({ type: 'buyLine' });
       const line = store.get().factory.lines[0];
@@ -117,7 +120,10 @@ export function installDebug(game) {
     setLevel(level) { store.dispatch({ type: 'debugSetLevel', level: Number(level) }); return store.get().level; },
     setSpeed(speed) { store.dispatch({ type: 'setSpeed', speed: Number(speed) }); return store.get().speed; },
     pause(on = true) { store.dispatch({ type: 'setPaused', paused: !!on }); return store.get().paused; },
-    goto(id) { closeAllDialogs(); screens.show(id); return screens.current(); },
+    goto(id) { closeAllDialogs(); game.skipHome(); screens.show(id); return screens.current(); },
+    skipHome: () => game.skipHome(),
+    showHome: () => game.showHome(),
+    showIntro: () => game.showIntro(),
     screens: () => screens.ids(),
     setSetting(key, value) { changeSetting(key, value, true); return api.settings(); },
     exportSave: () => save.exportText(),

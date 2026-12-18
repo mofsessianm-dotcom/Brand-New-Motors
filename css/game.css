@@ -817,8 +817,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 
 /* ---------- Level 1 loop: pricing, showroom, money, marketing, guide, moments ---------- */
 #app { grid-template-rows: auto auto minmax(0, 1fr); }
-.guide { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0.6rem 0; padding: 0.35rem 0.4rem 0.35rem 0.5rem; border: var(--line) solid var(--edge); border-radius: 0.9rem; background: var(--panel-hi); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 18px -10px rgba(0, 0, 0, 0.7); }
-.guide-face { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; background: var(--brand-1); color: var(--on-brand); border: var(--line) solid var(--edge); }
+.guide { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0.6rem 0; padding: 0.35rem 0.4rem 0.35rem 0.5rem; border: var(--line) solid var(--edge); border-radius: var(--radius); background: linear-gradient(180deg, #232428, #1b1c1f); box-shadow: var(--sheen), var(--shadow-1); }
+.guide.is-advice { background: linear-gradient(100deg, color-mix(in srgb, var(--brand-1) 16%, #1d1e22) 0%, #1b1c1f 55%); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+.guide-face { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; background: var(--brand-fill); color: var(--on-brand); border: var(--line) solid var(--edge); }
+.guide.is-advice .guide-face { background: radial-gradient(circle at 35% 28%, #3b3c42, #1c1d20); color: var(--accent); border-color: var(--edge-hi); }
+.guide-body { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.55rem; }
+.guide-label { flex: none; color: var(--accent); font-weight: 700; }
+.guide-go { flex: none; padding: 0.3rem 0.85rem; }
 .guide-face .icon { width: 1.4rem; height: 1.4rem; }
 .guide-text { flex: 1 1 auto; min-width: 0; font-weight: 700; }
 .guide-skip { color: var(--muted); flex: none; }
@@ -1335,3 +1340,97 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .museum-art { width: 100%; aspect-ratio: 2.5; display: block; }
 .museum-art svg { width: 100%; height: 100%; display: block; }
 .museum-open { align-self: flex-start; margin-bottom: 0.5rem; }
+
+/* Dust drifting in the garage lamp light. */
+.hub-scene .mote { opacity: 0; animation: mote 9s linear infinite; }
+@keyframes mote { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 0.55; } 80% { opacity: 0.4; } 100% { opacity: 0; transform: translate(3px, -9px); } }
+
+/* ---------- Home screen ---------- */
+.home {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden;
+  display: grid; grid-template-columns: minmax(16rem, 0.85fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1rem;
+  padding: calc(var(--safe-top) + 1rem) calc(var(--safe-right) + 1.4rem) calc(var(--safe-bottom) + 1rem) calc(var(--safe-left) + 1.6rem);
+  background:
+    radial-gradient(55% 50% at 66% 46%, rgba(255, 240, 220, 0.11), transparent 70%),
+    radial-gradient(90% 60% at 30% 110%, color-mix(in srgb, var(--brand-1) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, #08090a 0%, #121315 56%, #1d1e22 63%, #0b0b0c 100%);
+}
+.home-light { position: absolute; top: 0; right: 9%; width: 44%; height: 78%; pointer-events: none; background: linear-gradient(180deg, rgba(255, 242, 224, 0.2), rgba(255, 242, 224, 0)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.home-panel { grid-column: 1; grid-row: 1; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.75rem; max-width: 30rem; }
+.home-brandline { display: flex; align-items: center; gap: 0.6rem; }
+.home-badge { display: block; width: 3.2rem; height: 3.2rem; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.6)); }
+.home-badge svg { width: 100%; height: 100%; display: block; }
+.home-title { margin: 0; font: 800 2.6rem/1.02 var(--font-display); color: #f6f3ec; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6); }
+.home-tagline { color: var(--muted); font-size: 1.1rem; max-width: 26rem; }
+.home-actions { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.5rem; }
+.home-continue, .home-start { flex-direction: column; gap: 0.15rem; min-height: 3.6rem; font-size: 1.15rem; }
+.home-sub { font-weight: 500; font-size: 1rem; opacity: 0.85; }
+.home-row { display: flex; gap: 0.55rem; }
+.home-row .btn { flex: 1 1 0; }
+.home-stage { grid-column: 2; grid-row: 1; align-self: stretch; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+.home-car { position: relative; isolation: isolate; width: min(100cqw, 100cqh * 2.1); aspect-ratio: 6.1 / 2.72; }
+.home-car svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.home-podium { display: none; }
+.home-car::before { content: ""; position: absolute; z-index: -1; left: -2%; right: -2%; bottom: 7%; height: 17%; border-radius: 50%; background: radial-gradient(ellipse at 50% 38%, #44454b 0%, #222327 55%, #101113 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1), 0 1.2rem 2.4rem rgba(0, 0, 0, 0.7); }
+.home-car::after { content: ""; position: absolute; z-index: -2; left: -4%; right: -4%; bottom: 3%; height: 14%; border-radius: 50%; background: color-mix(in srgb, var(--brand-1) 40%, transparent); filter: blur(18px); opacity: 0.45; }
+[data-shape="tall"] .home { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; }
+[data-shape="tall"] .home-panel { display: contents; }
+[data-shape="tall"] .home-brandline { order: 1; justify-content: center; }
+[data-shape="tall"] .home-title { order: 2; text-align: center; }
+[data-shape="tall"] .home-tagline { order: 3; text-align: center; align-self: center; }
+[data-shape="tall"] .home-stage { order: 4; flex: 1 1 auto; height: auto; }
+[data-shape="tall"] .home-actions { order: 5; }
+[data-shape="tall"] .home-light { left: 50%; right: auto; transform: translateX(-50%); width: 80%; top: 18%; height: 60%; }
+[data-short="1"] .home-tagline { display: none; }
+
+/* ---------- Intro ---------- */
+.intro { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.45rem; }
+.intro-pic { width: 100%; height: clamp(5.5rem, 24vh, 11rem); display: flex; align-items: center; justify-content: center; gap: 0.8rem; border-radius: var(--radius); border: var(--line) solid var(--edge); background: radial-gradient(60% 75% at 50% 40%, #33343a, #141517 78%); overflow: hidden; }
+.intro-car { height: 78%; aspect-ratio: 2.5; }
+.intro-car svg { width: 100%; height: 100%; display: block; }
+.intro-logo { width: 5.5rem; height: 5.5rem; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7)); }
+.intro-logo svg { width: 100%; height: 100%; display: block; }
+.intro-bars { display: flex; flex-direction: column; gap: 0.45rem; width: 6rem; }
+.intro-bar { display: block; height: 0.5rem; border-radius: 999px; background: #08090a; overflow: hidden; }
+.intro-bar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent)); }
+.intro-step { width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 28%, #3b3c42, #1c1d20); border: var(--line) solid var(--edge-hi); color: var(--accent); }
+.intro-step .icon { width: 1.6rem; height: 1.6rem; }
+.intro-arrow { color: var(--muted); }
+.intro-road { gap: 0; padding: 0 1rem; }
+.intro-road .road-stop { flex: 1 1 0; }
+.intro-step-count { color: var(--muted); }
+.intro-title { margin: 0; font: 800 1.2rem/1.2 var(--font-display); }
+.intro-text { max-width: 34rem; }
+.intro-dots { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
+.intro-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #3a3b40; }
+.intro-dot.is-on { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* ---------- Road to Legend and monthly targets (hub goals) ---------- */
+.road { padding: 0.6rem 0.7rem; border: var(--line) solid var(--edge); border-radius: var(--radius-sm); background: linear-gradient(120deg, color-mix(in srgb, var(--brand-1) 15%, #18191c), #141517 70%); margin-bottom: 0.45rem; }
+.road-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.6rem; }
+.road-title { font: 800 1rem/1.2 var(--font-display); }
+.road-now { color: var(--muted); }
+.road-track { display: flex; align-items: center; margin: 0.5rem 0 0.4rem; }
+.road-stop { display: flex; align-items: center; flex: 1 1 0; }
+.road-stop:first-child { flex: none; }
+.road-stop + .road-stop::before { content: ""; flex: 1 1 auto; height: 2px; margin: 0 0.25rem; border-radius: 2px; background: #2a2b30; }
+.road-stop.is-past::before, .road-stop.is-now::before { background: var(--accent); }
+.road-pip { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; font: 700 1rem/1 var(--font-ui); background: #0b0c0d; border: var(--line) solid var(--edge-hi); color: var(--muted); }
+.road-stop.is-past .road-pip { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.road-stop.is-now .road-pip { background: var(--brand-fill); color: var(--on-brand); border-color: transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+.road-next { color: var(--muted); }
+.targets { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.55rem 0.65rem; margin-bottom: 0.45rem; border: var(--line) solid var(--edge); border-radius: var(--radius-sm); background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.16)); }
+.targets-head { display: flex; align-items: center; gap: 0.4rem; }
+.targets-head .icon { width: 1.2rem; height: 1.2rem; color: var(--warn); }
+.target { display: flex; align-items: center; gap: 0.6rem; }
+.target-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.target-text { font-weight: 650; }
+.target-reward { flex: none; padding: 0.1rem 0.55rem; border-radius: 999px; font-weight: 700; color: var(--good); background: rgba(90, 209, 154, 0.12); border: var(--line) solid rgba(90, 209, 154, 0.35); }
+.target.is-done .target-text { color: var(--muted); text-decoration: line-through; }
+.target.is-done .target-reward { color: var(--muted); background: none; border-color: var(--edge); }
+.target-streak { color: var(--warn); font-weight: 650; }
+
+/* A sale: the takings float up from the cash readout. */
+.tb-cash { position: relative; }
+.tb-pop { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(12, 30, 22, 0.92); border: var(--line) solid rgba(90, 209, 154, 0.45); color: var(--good); font-weight: 700; white-space: nowrap; pointer-events: none; animation: tb-pop 1.4s ease-out forwards; z-index: 3; }
+@keyframes tb-pop { 0% { opacity: 0; transform: translate(-50%, -0.2rem); } 15% { opacity: 1; transform: translate(-50%, 0.2rem); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 0.9rem); } }

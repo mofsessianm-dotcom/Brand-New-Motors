@@ -41,15 +41,17 @@ const watch = (p) => {
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('request', (r) => order.push(new URL(r.url()).pathname));
 };
-const ready = async (p) => {
+// Every start opens on the home screen; checks that are not about it go straight past it.
+const ready = async (p, keepHome = false) => {
   await p.waitForFunction(() => window.BNM && window.BNM.metrics().timeToPlayableMs !== null);
   await p.waitForFunction(() => !document.getElementById('loading-overlay'), null, { timeout: 10000 }).catch(() => {});
+  if (!keepHome) await p.evaluate(() => BNM.skipHome());
 };
 watch(page);
 
 try {
   await page.goto(base);
-  await ready(page);
+  await ready(page, true);
   const m = await page.evaluate(() => BNM.metrics());
   const bridgeAt = order.indexOf('/playgama-bridge.js');
   const mainAt = order.indexOf('/js/main.js');
@@ -60,13 +62,28 @@ try {
   check('a new game is valid', (await page.evaluate(() => BNM.valid())).length === 0);
   check('the title is shown', (await page.title()) === 'Brand New Motors');
 
+  // The home screen and the intro
+  check('the game opens on the home screen, with time held', await page.evaluate(() => !document.querySelector('.home').hidden && BNM.metrics().pauseReasons.includes('home') && BNM.state().paused));
+  check('the home screen shows the title and a way to start', await page.evaluate(() => document.querySelector('.home-title').textContent === 'Brand New Motors' && !!document.querySelector('.home-start') && !!document.querySelector('.home-car svg.car')));
+  await page.click('.home-start');
+  check('a new brand starts with a five-page intro', await page.evaluate(() => BNM.metrics().dialogsOpen === 1 && !!document.querySelector('.intro-dialog') && document.querySelectorAll('.intro-dot').length === 5 && document.querySelector('.home').hidden));
+  for (let i = 0; i < 5; i += 1) await page.click('.intro-next');
+  check('the intro ends in the garage, with the next step to take', await page.evaluate(() => BNM.metrics().dialogsOpen === 0 && document.getElementById('app').dataset.screen === 'hub' && !document.querySelector('.guide').hidden));
+  await page.evaluate(() => BNM.dispatch({ type: 'skipGuide' }));
+  check('after the guide, the advisor names the next step', await page.evaluate(() => document.querySelector('.guide').classList.contains('is-advice') && /Design your first car/.test(document.querySelector('.guide-text').textContent)));
+  await page.click('.guide-go');
+  check('the advisor button opens the right screen', await page.evaluate(() => document.getElementById('app').dataset.screen === 'design'));
+  check('the goals show the Road to Legend and the monthly targets', await page.evaluate(() => { BNM.goto('hub'); return !!document.querySelector('.road .road-stop.is-now') && document.querySelectorAll('.road-stop').length === 5 && !!document.querySelector('.targets'); }));
+
   // Ticking at each speed
   const weeksIn = async (ms) => { const a = await page.evaluate(() => BNM.state().week); await page.waitForTimeout(ms); return (await page.evaluate(() => BNM.state().week)) - a; };
   await page.evaluate(() => { BNM.newGame(7); BNM.clearToasts(); });
-  let w = await weeksIn(10600); check('1x: one week every 5 seconds', w === 2, `${w} weeks in 10.6 s`);
-  await page.evaluate(() => BNM.setSpeed(2)); w = await weeksIn(5300); check('2x: one week every 2.5 seconds', w === 2, `${w} weeks in 5.3 s`);
+  check('a new game waits for the player', await page.evaluate(() => BNM.state().paused));
+  await page.evaluate(() => BNM.pause(false));
+  let w = await weeksIn(8600); check('1x: one week every 8 seconds', w === 1, `${w} weeks in 8.6 s`);
+  await page.evaluate(() => BNM.setSpeed(2)); w = await weeksIn(8600); check('2x: one week every 4 seconds', w === 2, `${w} weeks in 8.6 s`);
   check('4x is refused at Level 1', (await page.evaluate(() => BNM.setSpeed(4))) === 2);
-  await page.evaluate(() => { BNM.setLevel(2); BNM.setSpeed(4); }); w = await weeksIn(5300); check('4x at Level 2: one week every 1.25 seconds', w === 4, `${w} weeks in 5.3 s`);
+  await page.evaluate(() => { BNM.setLevel(2); BNM.setSpeed(4); }); w = await weeksIn(4300); check('4x at Level 2: one week every 2 seconds', w === 2, `${w} weeks in 4.3 s`);
   check('4x button appears at Level 2', await page.evaluate(() => [...document.querySelectorAll('.tb-speed .seg')].filter((b) => !b.hidden).length === 4));
 
   // Pausing
@@ -76,7 +93,7 @@ try {
   check('every dialog has a close button', await page.evaluate(() => !!document.querySelector('.dialog .dialog-close')));
   await page.click('.dialog .dialog-close');
   await page.evaluate(() => BNM.goto('design')); w = await weeksIn(1800); check('an editor screen stops time', w === 0);
-  await page.evaluate(() => BNM.goto('parts')); w = await weeksIn(1800); check('an ordinary screen lets time run', w >= 1);
+  await page.evaluate(() => BNM.goto('parts')); w = await weeksIn(2600); check('an ordinary screen lets time run', w >= 1);
   await page.evaluate(() => { BNM.goto('hub'); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   const hidden = await page.evaluate(() => BNM.metrics());
   check('a hidden page stops time and sound, and saves', hidden.pauseReasons.includes('hidden') && hidden.audio.silenceReasons.includes('hidden') && hidden.saves.some((s) => s.reason === 'hidden'));
@@ -114,7 +131,8 @@ try {
   await page.click('.dialog .btn-danger');
   check('new game asks first', (await page.evaluate(() => BNM.metrics().dialogsOpen)) === 2);
   await page.click('.dialog-actions .btn-primary');
-  check('new game starts over', await page.evaluate(() => BNM.state().week === 0 && BNM.metrics().dialogsOpen === 0 && BNM.settings().units === 'imperial'));
+  check('new game starts over, with the intro', await page.evaluate(() => BNM.state().week === 0 && BNM.metrics().dialogsOpen === 1 && !!document.querySelector('.intro-dialog') && BNM.settings().units === 'imperial'));
+  await page.click('.dialog .dialog-close');
   check('bad save text is refused', (await page.evaluate(() => [BNM.importSave('hello'), BNM.importSave('{"game":"x"}'), BNM.valid().length]))[2] === 0);
   check('an exported save imports', await page.evaluate((text) => BNM.importSave(text) && BNM.state().week > 400, exported));
 

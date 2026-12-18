@@ -27,6 +27,7 @@ import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
 import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
 import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow } from './level4.js';
 import { becomeLegend, challengeWeek } from './legend.js';
+import { targetsWeek } from './targets.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -85,6 +86,7 @@ function tickWeek(state) {
   s = rulesWeek(s, addNews);
   s = recallCheck(s);
   s = challengeWeek(s, addNews);
+  s = targetsWeek(s, addNews);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -404,6 +406,8 @@ export function reduce(state, action) {
     case 'launchModel':
       s = launchModel(state, action.design, action.price);
       if (s === state) return state;
+      // The very first car on sale starts the clock: from here, the weeks bring the orders in.
+      if (!state.models.length) s = { ...s, paused: false };
       break;
     // ---------- The Test Track ----------
     case 'buildPrototype':

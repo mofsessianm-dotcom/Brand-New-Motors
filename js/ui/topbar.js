@@ -90,6 +90,8 @@ export function createTopbar({ store, getSettings, onHome, onSettings, onMute, o
     el,
     render,
     setHomeVisible(v) { home.hidden = !v; el.classList.toggle('has-home', v); },
+    // A sale: the week's takings float up from the cash readout for a moment.
+    popCash(text) { const p = h('span.tb-pop', { text, 'aria-hidden': 'true' }); cash.append(p); setTimeout(() => p.remove(), 1500); },
     setWeekProgress(f, running) {
       weekFill.style.transform = `scaleX(${Math.max(0, Math.min(1, f)).toFixed(3)})`;
       date.classList.toggle('is-stopped', !running);

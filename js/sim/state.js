@@ -23,11 +23,12 @@ import { newMaterials, validateMaterials } from './materials.js';
 import { newEvents, validateEvents } from './events.js';
 import { newLevel4, validateLevel4 } from './level4.js';
 import { newLegend, validateLegend } from './legend.js';
+import { newTargets, validateTargets } from './targets.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 17;
+export const GAME_VERSION = 18;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -45,7 +46,7 @@ export function createNewGame(seedValue) {
     level: 1,
     cash: B.startCash,
     speed: 1,
-    paused: false,
+    paused: true,          // a new game waits for the player; time starts when the first car goes on sale
     brand: { name, slogan: '', logo, colours, focus: [], foundedWeek: 0, lastFocusSwapWeek: null },
     meters: newMeters(),
     stats: Object.fromEntries(STAT_KEYS.map((k) => [k, 0])),
@@ -85,6 +86,7 @@ export function createNewGame(seedValue) {
     events: newEvents(),   // the next random event, the one waiting for a choice, and those seen
     level4: newLevel4(),   // motorsport, the auto show, awards, the standards board's rules, recalls
     legend: newLegend(),   // when the brand became a legend, and the endless challenges after
+    targets: newTargets(), // this month's targets and the streak
   };
 }
 
@@ -165,6 +167,7 @@ export function validateState(s) {
   if (!validateEvents(s.events)) p.push('events');
   if (!validateLevel4(s.level4)) p.push('level4');
   if (!validateLegend(s.legend)) p.push('legend');
+  if (!validateTargets(s.targets)) p.push('targets');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

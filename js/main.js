@@ -12,7 +12,8 @@ import * as audio from './core/audio.js';
 import { preloadArt, fontFile } from './core/assets.js';
 import * as platform from './platform/platform.js';
 import { h } from './ui/dom.js';
-import { initKit, toast, closeAllDialogs } from './ui/kit.js';
+import { formatMoney } from './core/format.js';
+import { initKit, toast, closeAllDialogs, dialog } from './ui/kit.js';
 import { initLayout, onLayout } from './ui/layout.js';
 import { applyTheme, applyThemeColours } from './ui/theme.js';
 import { createStudio } from './ui/studio.js';
@@ -24,6 +25,9 @@ import { brandHexes } from './sim/state.js';
 import { createPricing } from './ui/pricing.js';
 import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js';
 import { createGuide } from './ui/guide.js';
+import { createHome, hasProgress, heroDesign } from './ui/home.js';
+import { openIntro } from './ui/intro.js';
+import { nextStep } from './sim/advice.js';
 import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
 import { createTrack } from './ui/track.js';
@@ -114,14 +118,17 @@ export async function loadGame(report, startedAt) {
     if (commit) save.saveSettings();
   }
 
-  function startNewGame(seed) {
+  // A new brand. Players get the intro; the test tools skip it.
+  function startNewGame(seed, { intro = true } = {}) {
     closeAllDialogs();
     store.replace(createNewGame(seed == null ? freshSeed() : seed));
     save.replaceSnapshot(null);
+    home.hide();
     screens.show('hub');
     save.saveGame('new_game');
-    toast(STRINGS.settings.newGameDone, 'good');
+    if (intro) showIntro(); else toast(STRINGS.settings.newGameDone, 'good');
   }
+  const showIntro = (onDone) => openIntro({ colours: brandHexes(store.get()), logo: store.get().brand.logo, design: heroDesign(store.get()), onDone });
 
   function loadSave(data) {
     closeAllDialogs();
@@ -135,7 +142,22 @@ export async function loadGame(report, startedAt) {
   }
 
   const showSettings = () => openSettings({
-    getSettings: () => settings, changeSetting, getBrandName: () => store.get().brand.name, onNewGame: () => startNewGame(),
+    getSettings: () => settings, changeSetting, getBrandName: () => store.get().brand.name, onNewGame: () => startNewGame(), onHowTo: () => showIntro(),
+  });
+  // The home screen: Continue picks up where the player left off (paused); a new brand starts with the intro.
+  const home = createHome({
+    store,
+    onContinue: () => { home.hide(); screens.show('hub'); showPending(400); },
+    onNewGame: () => {
+      if (!hasProgress(store.get())) { home.hide(); screens.show('hub'); showIntro(); return; }
+      const H = STRINGS.home;
+      const c = dialog({ title: H.newGameTitle, body: h('p.dialog-text', { text: t('home.newGameText', { brand: store.get().brand.name }) }), actions: [
+        button({ label: H.keep, onClick: () => c.close() }),
+        button({ label: H.newGameYes, variant: 'primary', className: 'btn-danger', onClick: () => { c.close(); startNewGame(); } }),
+      ] });
+    },
+    onHowTo: () => showIntro(),
+    onSettings: () => showSettings(),
   });
 
   // Test tools: ?debug=1, or #debug where the address cannot carry a query (the claude.ai preview).
@@ -233,8 +255,8 @@ export async function loadGame(report, startedAt) {
     return studio;
   });
 
-  const guide = createGuide({ store, getScreen: () => screens.current(), root: app });
-  app.append(topbar.el, guide.el, host, overlay, toasts);
+  const guide = createGuide({ store, getScreen: () => screens.current(), root: app, onOpen: (id) => screens.show(id), onPlay: () => store.dispatch({ type: 'setPaused', paused: false }) });
+  app.append(topbar.el, guide.el, host, home.el, overlay, toasts);
   const relayout = initLayout(app, () => settings);
   new ResizeObserver(() => app.style.setProperty('--topbar-h', `${topbar.el.offsetHeight}px`)).observe(topbar.el);
   onLayout(() => { topbar.render(); hub.render(); });
@@ -244,7 +266,8 @@ export async function loadGame(report, startedAt) {
   applySettings();
 
   debugTools = installDebug({
-    store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: startNewGame, openSettings: showSettings, bootInfo,
+    store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: (seed) => startNewGame(seed, { intro: false }), openSettings: showSettings, bootInfo,
+    skipHome: () => { if (home.isOpen()) { home.hide(); showPending(400); } }, showHome: () => home.show(), showIntro: () => showIntro(),
     getStudio: () => studio,
     getDesigner: () => designer,
     getPricing: () => pricing,
@@ -300,7 +323,11 @@ export async function loadGame(report, startedAt) {
       audio.play('celebrate_small'); audio.play('confetti_pop');
       worthSaving = 'first_sale';
       setTimeout(() => openFirstSale(s.models.find((m) => m.sold > 0), brandHexes(s), s.brand.logo), 50);
-    } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) audio.play('cash_in');
+    } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) {
+      audio.play('cash_in');
+      const week = s.ledger.weeks[s.ledger.weeks.length - 1];
+      if (week && week.income > 0) topbar.popCash(`+${formatMoney(week.income)}`);
+    }
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
@@ -322,8 +349,16 @@ export async function loadGame(report, startedAt) {
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();
     if (screens.current() === 'hub') hub.render();
-    if (s.guide !== prev.guide || action.type === 'replace') guide.render();
+    if (s.guide !== prev.guide || action.type === 'replace' || s.paused !== prev.paused || nextStep(s).key !== nextStep(prev).key) guide.render();
   });
+
+  // What was left waiting when the game was last closed: shown once the player continues.
+  function showPending(delay) {
+    if (store.get().report) setTimeout(showReport, delay);
+    else if (store.get().pendingReview !== null) setTimeout(showLaunch, delay);
+    else if (store.get().money.rescueDue) setTimeout(showRescue, delay);
+    else if (store.get().events.open) setTimeout(showEvent, delay);
+  }
 
   // The year-end report pauses the game. An ad break follows it, except in the first game year.
   let reportOpen = false;
@@ -460,13 +495,12 @@ export async function loadGame(report, startedAt) {
   audio.preload(audio.slotsUpToPhase(1, ['sfx'])); // small files; not waited for
   const clock = createClock(store, (fraction, running) => topbar.setWeekProgress(fraction, running));
   onPauseChange(() => topbar.render());
+  // Every start opens on the home screen, with the game paused until the player chooses to go on.
+  if (saved.game && !store.get().paused) store.dispatch({ type: 'setPaused', paused: true });
   screens.show('hub');
   topbar.render();
   guide.render();
-  if (store.get().report) setTimeout(showReport, 400);
-  else if (store.get().pendingReview !== null) setTimeout(showLaunch, 400);
-  else if (store.get().money.rescueDue) setTimeout(showRescue, 400);
-  else if (store.get().events.open) setTimeout(showEvent, 400);
+  home.show();
   report(95);
   await nextFrame();
   await nextFrame();
