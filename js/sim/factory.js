@@ -122,10 +122,16 @@ const withLine = (state, id, change) => ({ ...state, factory: { ...state.factory
 const withStation = (line, index, change) => ({ ...line, stations: line.stations.map((st, i) => (i === index ? change(st) : st)) });
 
 // Why the next line can or cannot be bought: { ok, cost, reason, level }
+// The price of setting up a line, with the discount for leasing the first one again after the bank took it.
+export function lineCost(state, index) {
+  const full = F.lineCost[index];
+  return index === 0 && state.money && state.money.factoryLost ? Math.round((full * B.money.releaseDiscount) / 50) * 50 : full;
+}
+
 export function nextLineInfo(state) {
   const count = state.factory.lines.length;
   if (count >= F.linesMax) return { ok: false, reason: 'max' };
-  const cost = F.lineCost[count];
+  const cost = lineCost(state, count);
   const level = count === 0 ? F.unlockLevel : F.extraLinesLevel;
   if (state.level < level) return { ok: false, reason: 'level', level, cost };
   if (state.cash < cost) return { ok: false, reason: 'cash', cost };
@@ -136,7 +142,8 @@ export function buyLine(state, addNews) {
   const info = nextLineInfo(state);
   if (!info.ok) return state;
   const id = state.factory.lineSeq + 1;
-  const s = spend(state, info.cost);
+  let s = spend(state, info.cost);
+  if (s.money && s.money.factoryLost) s = { ...s, money: { ...s.money, factoryLost: false } };
   return addNews({ ...s, factory: { ...s.factory, lineSeq: id, lines: [...s.factory.lines, newLine(id)] } }, 'good', 'line_bought', { line: s.factory.lines.length + 1 });
 }
 

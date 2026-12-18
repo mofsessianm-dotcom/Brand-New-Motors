@@ -204,6 +204,29 @@ export const BALANCE = {
     clippingsMax: 12,
   },
 
+  // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
+  money: {
+    overdraftWeeks: 12,              // how long the bank waits once cash drops below zero
+    // Rescue: an investor
+    sharesMax: 3, shareOfProfit: 0.1, // each deal gives away this share of every profitable week
+    investorCushion: 6000,           // paid on top of clearing the debt, for each brand level
+    investorValueShare: 0.1,         // or this share of brand value, if that is more
+    buyBackPremium: 1.25,            // buying a share back costs this many times its share of brand value
+    buyBackMin: 15000,
+    // Rescue: sell equipment
+    resaleShare: 0.5,                // machines, robots and extra lines sell for this share of what they cost
+    // Rescue: back to the garage
+    garageGrant: 3000,
+    garageReputationKeep: 0.9,       // "most" Reputation is kept
+    releaseDiscount: 0.5,            // the first line costs this share of its price when leased again
+    // Brand value: one money figure for what the name is worth
+    valuePerLevel: 4000,
+    valuePerMeterPoint: 180,         // for each point of Awareness and of Reputation, times the brand level
+    valueProfitWeeks: 30,            // plus this many weeks of recent average profit
+    // The rewarded offer on the year-end report: an investor grant
+    grantPerLevel: 1500, grantIncomeShare: 0.02, grantMax: 60000,
+  },
+
   // News feed
   newsMax: 30,
   flavourGapMin: 6,         // weeks between flavour lines

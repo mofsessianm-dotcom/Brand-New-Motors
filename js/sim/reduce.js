@@ -16,6 +16,7 @@ import { verdicts, suggestPrice } from './market.js';
 import { emptyYear } from './state.js';
 import { cleanEngine, toolingFor } from './engine.js';
 import { trackOpen, buildPrototype, runTests, trackWeek, fixFault, scrapPrototype, launchPrototype } from './track.js';
+import { overdraftWeek, takeRescue, buyBackShare, takeGrant } from './money.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
 
 export function addNews(state, kind, key, params = {}) {
@@ -46,6 +47,7 @@ function tickWeek(state) {
 
   s = runWeek(s, addNews);
   s = trackWeek(s, addNews);
+  s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
     const year = s.week / B.weeksPerYear; // the year that just ended
@@ -214,7 +216,22 @@ export function reduce(state, action) {
   let s = state;
   switch (action.type) {
     case 'tick':
+      // When the overdraft has run out, time waits until the player picks a rescue deal (or the money turns up).
+      if (state.money.rescueDue && state.cash < 0) return state;
       s = tickWeek(state);
+      break;
+    // ---------- Going broke ----------
+    case 'takeRescue':
+      s = takeRescue(state, action.id, addNews);
+      if (s === state) return state;
+      break;
+    case 'buyBackShare':
+      s = buyBackShare(state, addNews);
+      if (s === state) return state;
+      break;
+    case 'takeGrant':
+      s = takeGrant(state, addNews);
+      if (s === state) return state;
       break;
     case 'setSpeed':
       if (!allowedSpeed(state, action.speed)) return state;

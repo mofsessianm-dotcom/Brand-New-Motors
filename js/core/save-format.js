@@ -2,6 +2,7 @@
 import { GAME_VERSION, validateState } from '../sim/state.js';
 import { newMeters } from '../sim/meters.js';
 import { newFactory } from '../sim/factory.js';
+import { newMoney } from '../sim/money.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -50,6 +51,8 @@ export const GAME_MIGRATIONS = {
   5: (d) => ({ ...d, factory: newFactory(), models: (d.models || []).map((m) => ({ hiddenFaults: 0, ...m })) }),
   // Version 7 adds the Test Track: a prototype in testing, and a review on every model launched from it.
   6: (d) => ({ ...d, prototype: null, pendingReview: null, models: (d.models || []).map((m) => ({ review: null, ...m })) }),
+  // Version 8 adds the overdraft, rescue deals and investors.
+  7: (d) => ({ ...d, money: newMoney() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

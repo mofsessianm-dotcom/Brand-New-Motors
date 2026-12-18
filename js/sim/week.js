@@ -7,6 +7,7 @@ import { carStats } from './car.js';
 import { verdicts } from './market.js';
 import { next } from './rng.js';
 import { buzzFactor } from './track.js';
+import { investorCut } from './money.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost } from './factory.js';
 
 const G = B.garage;
@@ -141,8 +142,9 @@ export function runWeek(stateIn, addNews) {
     if (!m) break;
     const st = carStats(m.design, s.level);
     const cost = st.numbers.cost;
-    // The buyer pays on order, so their money helps buy the parts.
-    if (cash + m.price < cost) { shortOfCash = true; break; }
+    // The buyer pays on order, so their money helps buy the parts. A car that sells for more than
+    // it costs is always built, even from an overdraft.
+    if (cash + m.price < cost && m.price < cost) { shortOfCash = true; break; }
     const group = m.queue.shift();
     cash += m.price - cost;
     week.parts += cost; week.built += 1;
@@ -160,9 +162,9 @@ export function runWeek(stateIn, addNews) {
   for (const g of Object.keys(reputation)) reputation[g] = Math.round(reputation[g] * 100) / 100;
 
   // Rent and wages.
-  // Until the overdraft arrives in a later phase, the landlord waits when the till is empty.
+  // Bills are paid in full. If that takes cash below zero, the overdraft begins.
   const due = s.models.length || s.stats.carsSold ? G.rent + (s.garage.helper ? G.helperWage : 0) : 0;
-  const fixed = Math.max(0, Math.min(due, cash));
+  const fixed = due;
   cash -= fixed;
   week.fixed = fixed;
   week.marketing = s.weekSpend.marketing;
@@ -170,8 +172,7 @@ export function runWeek(stateIn, addNews) {
   year.costs += fixed + s.weekSpend.marketing + s.weekSpend.other;
 
   // The factory's own bills: wages, the lease, robot upkeep, storing unsold cars, warranty repairs
-  // and next week's parts. Until the overdraft arrives in a later phase, these wait like the
-  // landlord does when the till is empty.
+  // and next week's parts. Paid in full, like the rent.
   if (hasFactory) {
     const stock = Math.round(totalFinished(fac));
     const storage = Math.max(0, stock - F.yardFree) * F.storageCost;
@@ -185,7 +186,7 @@ export function runWeek(stateIn, addNews) {
       else if (warranty === 0 && carsSold > 0 && s.stats.carsBuiltOnLine > 0 && (s.week / B.weeksPerMonth) % F.cleanNewsEveryMonths === 0) news.push(['good', 'warranty_clean', {}]);
     }
     const due = running + warranty;
-    const paid = Math.max(0, Math.min(due, cash));
+    const paid = due;
     cash -= paid;
     const parts = autoReorder(fac, models, s.level, cash) + (s.weekSpend.parts || 0);
     cash -= parts - (s.weekSpend.parts || 0);
@@ -199,11 +200,15 @@ export function runWeek(stateIn, addNews) {
     fac.report = report;
   }
 
+  // Investors take their share of a profitable week.
+  const cut = investorCut(s, week.income - week.parts - week.fixed - week.marketing - (week.other || 0) - (week.warranty || 0));
+  if (cut) { cash -= cut; week.investors = cut; year.costs += cut; }
+
   // Books: recent weeks, and months summed from them.
   const weeks = [...s.ledger.weeks, week].slice(-B.ledgerWeeks);
   let months = s.ledger.months;
   const monthIndex = Math.floor((s.week - 1) / B.weeksPerMonth);
-  const cost = week.parts + week.fixed + week.marketing + week.other + (week.warranty || 0);
+  const cost = week.parts + week.fixed + week.marketing + week.other + (week.warranty || 0) + (week.investors || 0);
   const last = months[months.length - 1];
   months = last && last.m === monthIndex
     ? [...months.slice(0, -1), { m: monthIndex, income: last.income + week.income, costs: last.costs + cost, built: last.built + week.built }]

@@ -40,6 +40,8 @@ import { createNewGame, validateState, dateOf, GAME_VERSION } from '../js/sim/st
 import { reduce, effectiveSpeed, rebrandCost, focusChange } from '../js/sim/reduce.js';
 import { goalsForLevel } from '../js/sim/goals.js';
 import { TESTS, FAULTS, faultById } from '../js/data/faults.js';
+import { brandValue, brandValueParts, overdraftWeeksLeft, investorOffer, investorCut, buyBackPrice, equipmentValue, rescueOptions, grantAmount } from '../js/sim/money.js';
+import { lineCost } from '../js/sim/factory.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -604,12 +606,17 @@ test('the weekly step: orders, hand-building, cash, the books, flyers and upgrad
   assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes);
 });
 
-test('a careless start never goes below zero', () => {
+test('a car nobody buys ends in an overdraft and a rescue, never a dead end', () => {
   let s = createNewGame(2);
   s = reduce(s, { type: 'launchModel', design: { ...newDesign('coupe'), name: 'Dear' }, price: 25000 });
   for (let i = 0; i < 150; i += 1) s = reduce(s, { type: 'tick' });
-  assert.ok(s.cash >= 0, `cash ${s.cash}`);
+  assert.ok(s.cash < 0 && s.money.rescueDue, `cash ${s.cash}`);
   assert.deepEqual(validateState(s), []);
+  s = reduce(s, { type: 'takeRescue', id: 'garage' });
+  assert.ok(s.cash > 0 && !s.money.rescueDue && s.money.overdraft === null);
+  const week = s.week;
+  s = reduce(s, { type: 'tick' });
+  assert.equal(s.week, week + 1, 'time runs again');
 });
 
 test('bots: a sensible player reaches Level 2 around week 60, a careless one gets there without going broke', () => {
@@ -939,7 +946,7 @@ test('factory: every action keeps the state valid, and a long run stays valid an
   assert.equal(reduce(s, { type: 'buyLine' }), s, 'a second line needs Level 4');
   s = tickN(s, 300);
   assert.deepEqual(validateState(s), []);
-  const lv4 = reduce(reduce(reduce(s, { type: 'debugAddCash', amount: FB.lineCost[1] }), { type: 'debugSetLevel', level: 4 }), { type: 'buyLine' });
+  const lv4 = reduce(reduce(reduce(s, { type: 'debugAddCash', amount: FB.lineCost[1] + Math.max(0, -s.cash) }), { type: 'debugSetLevel', level: 4 }), { type: 'buyLine' });
   assert.equal(lv4.factory.lines.length, 2);
   assert.deepEqual(validateState(tickN(lv4, 20)), []);
   assert.ok(Buffer.byteLength(writeGame(s)) * 2 < B.saveBudgetBytes, `${Buffer.byteLength(writeGame(s))} bytes`);
@@ -1171,6 +1178,164 @@ test('track: a save from before the Test Track still loads, and a prototype surv
   const scrapped = reduce(reduce(trackGame(3), { type: 'buildPrototype', design: goodCar(), price: 9000 }), { type: 'scrapPrototype' });
   assert.equal(scrapped.prototype, null);
   assert.equal(scrapped.models.length, 0);
+});
+
+// ---------- Going broke ----------
+function brokeGame(debt = 4000) {
+  let s = factoryGame();
+  s = reduce(s, { type: 'debugAddCash', amount: -s.cash - debt });
+  return s;
+}
+
+test('overdraft: opens below zero, caps speed at 1x, closes on recovery, and calls time after twelve weeks', () => {
+  let s = reduce(createNewGame(3), { type: 'debugSetLevel', level: 2 });
+  s = reduce(s, { type: 'setSpeed', speed: 4 });
+  s = reduce(s, { type: 'debugAddCash', amount: -s.cash - 500 });
+  assert.equal(s.money.overdraft, null, 'the bank notices at the end of the week');
+  s = reduce(s, { type: 'tick' });
+  assert.deepEqual(s.money.overdraft, { start: s.week, ends: s.week + B.money.overdraftWeeks });
+  assert.ok(s.news.some((n) => n.key === 'overdraft_start'));
+  assert.equal(effectiveSpeed(s), 1);
+  assert.equal(overdraftWeeksLeft(s), B.money.overdraftWeeks);
+  // Recovery closes it.
+  let ok = reduce(reduce(s, { type: 'debugAddCash', amount: 5000 }), { type: 'tick' });
+  assert.equal(ok.money.overdraft, null);
+  assert.ok(ok.news.some((n) => n.key === 'overdraft_clear'));
+  assert.equal(effectiveSpeed(ok), 4);
+  // Staying under runs the clock out.
+  for (let i = 0; i < B.money.overdraftWeeks - 1; i += 1) { s = reduce(s, { type: 'tick' }); assert.ok(!s.money.rescueDue, `week ${i}`); }
+  s = reduce(s, { type: 'tick' });
+  assert.ok(s.money.rescueDue);
+  assert.equal(reduce(s, { type: 'tick' }), s, 'time waits for a rescue');
+  assert.deepEqual(validateState(s), []);
+  // Money turning up some other way also ends the wait.
+  ok = reduce(reduce(s, { type: 'debugAddCash', amount: 9000 }), { type: 'tick' });
+  assert.ok(!ok.money.rescueDue && ok.money.overdraft === null && ok.week === s.week + 1);
+  assert.equal(reduce(reduce(createNewGame(3), { type: 'tick' }), { type: 'takeRescue', id: 'garage' }).money.rescues, 0, 'no rescue unless one is due');
+});
+
+test('bills are paid in full, so an empty till goes below zero instead of leaving them unpaid', () => {
+  let s = createNewGame(4);
+  s = reduce(s, { type: 'launchModel', design: { ...newDesign('coupe'), name: 'Dear' }, price: 25000 });
+  s = reduce(s, { type: 'debugAddCash', amount: -s.cash + 10 });
+  s = reduce(s, { type: 'tick' });
+  assert.equal(s.cash, 10 - B.garage.rent);
+  assert.equal(s.ledger.weeks[s.ledger.weeks.length - 1].fixed, B.garage.rent);
+});
+
+test('rescue: an investor clears the debt, takes a tenth of profitable weeks, and can be bought out', () => {
+  let s = brokeGame();
+  for (let i = 0; i < 40 && !s.money.rescueDue; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.money.rescueDue && s.cash < 0);
+  const offer = investorOffer(s);
+  assert.ok(offer > -s.cash, 'the offer clears the debt and leaves something over');
+  const before = s.cash;
+  s = reduce(s, { type: 'takeRescue', id: 'investor' });
+  assert.equal(s.cash, before + offer);
+  assert.equal(s.money.shares, 1);
+  assert.ok(!s.money.rescueDue && s.money.overdraft === null && s.money.rescues === 1);
+  assert.deepEqual(validateState(s), []);
+  assert.equal(investorCut(s, 1000), 100);
+  assert.equal(investorCut(s, -500), 0, 'nothing is taken from a losing week');
+  assert.equal(investorCut({ ...s, money: { ...s.money, shares: 3 } }, 1000), 300);
+  // A profitable week pays the investors, and the books show it.
+  let rich = reduce(s, { type: 'debugAddCash', amount: 200000 });
+  let paid = 0;
+  for (let i = 0; i < 12; i += 1) { rich = reduce(rich, { type: 'tick' }); paid += rich.ledger.weeks[rich.ledger.weeks.length - 1].investors || 0; }
+  assert.ok(paid > 0, 'investors were paid from profitable weeks');
+  // Three is the limit.
+  const full = { ...s, cash: -100, money: { ...s.money, shares: 3, rescueDue: true } };
+  assert.ok(!rescueOptions(full, false).find((o) => o.id === 'investor').ok);
+  assert.equal(reduce(full, { type: 'takeRescue', id: 'investor' }), full);
+  // Buying a share back.
+  const price = buyBackPrice(rich);
+  assert.ok(price >= B.money.buyBackMin);
+  assert.equal(reduce({ ...rich, cash: price - 1 }, { type: 'buyBackShare' }).money.shares, 1, 'not without the money');
+  const bought = reduce({ ...rich, cash: price + 10 }, { type: 'buyBackShare' });
+  assert.equal(bought.money.shares, 0);
+  assert.equal(bought.cash, 10);
+  assert.equal(reduce(bought, { type: 'buyBackShare' }), bought);
+});
+
+test('rescue: selling equipment needs enough to clear the debt, and strips the line back to basics', () => {
+  let s = factoryGame();
+  assert.equal(equipmentValue(s), 0, 'a basic line has nothing to sell');
+  for (const st of [0, 1, 2]) { s = station(s, st, 'upgrade'); s = station(s, st, 'hire'); }
+  s = station(s, 3, 'robots');
+  const value = equipmentValue(s);
+  assert.equal(value, (3 * FB.upgradeCost[0] + FB.robotCost) * B.money.resaleShare);
+  const due = (debt) => ({ ...s, cash: -debt, money: { ...s.money, overdraft: { start: s.week - 12, ends: s.week }, rescueDue: true } });
+  assert.ok(!rescueOptions(due(value + 1000), false).find((o) => o.id === 'sell').ok, 'not when it would not clear the debt');
+  assert.equal(reduce(due(value + 1000), { type: 'takeRescue', id: 'sell' }).money.rescueDue, true);
+  const sold = reduce(due(5000), { type: 'takeRescue', id: 'sell' });
+  assert.equal(sold.cash, value - 5000);
+  assert.ok(sold.factory.lines.length === 1 && sold.factory.lines[0].stations.every((x) => x.level === 1 && x.workers === 1 && !x.robots));
+  assert.equal(equipmentValue(sold), 0);
+  assert.deepEqual(validateState(sold), []);
+  assert.deepEqual(validateState(tickN(sold, 10)), []);
+});
+
+test('rescue: back to the garage is always there, keeps the brand, and cannot slide straight back into the red', () => {
+  let s = brokeGame(60000);
+  for (let i = 0; i < 40 && !s.money.rescueDue; i += 1) s = reduce(s, { type: 'tick' });
+  const options = rescueOptions(s, false);
+  assert.ok(options.find((o) => o.id === 'garage').ok);
+  assert.ok(!options.find((o) => o.id === 'snapshot').ok && rescueOptions(s, true).find((o) => o.id === 'snapshot').ok);
+  const before = s;
+  s = reduce(s, { type: 'takeRescue', id: 'garage' });
+  assert.equal(s.cash, B.money.garageGrant);
+  assert.equal(s.factory.lines.length, 0);
+  assert.ok(!s.garage.helper);
+  assert.equal(s.level, before.level);
+  assert.deepEqual(s.brand, before.brand);
+  assert.equal(s.designs.length, before.designs.length);
+  assert.equal(s.models.length, before.models.length);
+  assert.ok(overallReputation(s) >= overallReputation(before) * 0.89 && overallReputation(s) <= overallReputation(before));
+  assert.ok(s.money.factoryLost);
+  assert.deepEqual(validateState(s), []);
+  // The factory can be leased again at a discount, once.
+  assert.equal(lineCost(s, 0), FB.lineCost[0] * B.money.releaseDiscount);
+  const again = reduce(reduce(s, { type: 'debugAddCash', amount: 50000 }), { type: 'buyLine' });
+  assert.equal(again.factory.lines.length, 1);
+  assert.equal(again.cash, s.cash + 50000 - FB.lineCost[0] * B.money.releaseDiscount);
+  assert.ok(!again.money.factoryLost);
+  assert.equal(lineCost(again, 0), FB.lineCost[0]);
+  // A year in the garage with no sales at all costs only the rent, which the grant covers.
+  let quiet = { ...s, models: s.models.map((m) => ({ ...m, onSale: false, queue: [] })) };
+  for (let i = 0; i < 48; i += 1) { quiet = reduce(quiet, { type: 'tick' }); if (quiet.report) quiet = reduce(quiet, { type: 'closeReport' }); }
+  assert.ok(quiet.cash >= 0 && !quiet.money.overdraft, `cash after a quiet year ${quiet.cash}`);
+});
+
+test('brand value grows with the brand, and the investor grant pays once per year-end report', () => {
+  const s = createNewGame(8);
+  const base = brandValue(s);
+  assert.ok(base > 0);
+  const known = { ...s, meters: { ...s.meters, reputation: Object.fromEntries(Object.entries(s.meters.reputation).map(([g, v]) => [g, v + 30])) } };
+  assert.ok(brandValue(known) > base);
+  assert.ok(brandValue({ ...s, level: 3 }) > base);
+  const parts = brandValueParts(known);
+  assert.ok(Math.abs(parts.level + parts.meters + parts.profit - brandValue(known)) <= 25);
+  assert.equal(reduce(s, { type: 'takeGrant' }), s, 'no grant without a report');
+  let y = run(8, 48);
+  assert.ok(y.report);
+  const amount = grantAmount(y);
+  assert.ok(amount >= B.money.grantPerLevel && amount <= B.money.grantMax);
+  const cash = y.cash;
+  y = reduce(y, { type: 'takeGrant' });
+  assert.equal(y.cash, cash + amount);
+  assert.equal(y.report.grant, amount);
+  assert.equal(reduce(y, { type: 'takeGrant' }), y, 'once per report');
+  assert.deepEqual(validateState(y), []);
+});
+
+test('money: a save from before the overdraft still loads, and every new line of news has its words', () => {
+  const old = playLevel1('sensible', 2).state;
+  const { money, ...rest } = old;
+  void money;
+  const loaded = readGame(wrap(7, rest));
+  assert.ok(loaded && loaded.money.shares === 0 && loaded.money.overdraft === null);
+  for (const key of ['overdraft_start', 'overdraft_end', 'overdraft_clear', 'rescue_investor', 'rescue_sell', 'rescue_garage', 'rescue_garage_small', 'share_bought_back', 'investor_grant']) assert.equal(typeof STRINGS.news[key], 'string', key);
+  for (const id of ['investor', 'sell', 'snapshot', 'garage']) assert.ok(STRINGS.rescue.options[id].name && STRINGS.rescue.options[id].text && STRINGS.rescue.done[id]);
 });
 
 test('factory bot: Level 3 is reached through all four Level 2 goals, review included, without going broke', () => {
