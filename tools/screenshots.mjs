@@ -101,6 +101,10 @@ const VIEWS = {
   event: () => { BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(20000); BNM.openEvent('film'); },
   'money-loan': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.goto('hub'); BNM.goto('money'); },
   'money-loan-taken': () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.dispatch({ type: 'takeLoan', amount: 10000 }); BNM.goto('hub'); BNM.goto('money'); },
+  'marketing-l4': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.addCash(200000); BNM.goto('hub'); BNM.goto('marketing'); setTimeout(() => { BNM.closeDialogs(); const l = document.querySelector('.mk-list'); l.scrollTop = l.scrollHeight; }, 150); },
+  'marketing-team': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.addCash(200000); BNM.dispatch({ type: 'enterTeam', model: BNM.state().models[0].id, budget: 1 }); BNM.skipWeeks(12); BNM.goto('hub'); BNM.goto('marketing'); setTimeout(() => { BNM.closeDialogs(); const l = document.querySelector('.mk-list'); l.scrollTop = l.scrollHeight; }, 150); },
+  'market-rules': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.skipWeeks(30); BNM.marketTab('regions'); setTimeout(() => BNM.closeDialogs(), 150); },
+  recall: () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.openEvent('recall'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

@@ -1288,3 +1288,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .loan-card .btn { align-self: flex-start; }
 .loan-terms { color: var(--muted); font-weight: 400; }
 .event .moment-star { background: var(--accent); }
+
+/* ---------- Level 4 cards ---------- */
+.l4-card .segmented { max-width: 100%; flex-wrap: wrap; }
+.l4-chip { white-space: normal; border-radius: 0.8rem; max-width: 100%; }
+.l4-table { width: 100%; }
+.rg-rules { grid-column: 1 / -1; }

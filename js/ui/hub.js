@@ -39,6 +39,9 @@ export function newsText(item) {
   if (params.group && STRINGS.buyers[params.group]) params.groupName = STRINGS.buyers[params.group];
   if (params.event && STRINGS.events[params.event]) { params.eventTitle = STRINGS.events[params.event].title; params.eventResult = STRINGS.events[params.event].done[params.option] || ''; }
   if (typeof params.weekly === 'number') params.weekly = formatMoney(params.weekly);
+  if (Number.isInteger(params.pos)) params.posName = STRINGS.ordinals[params.pos] || String(params.pos);
+  if (params.award && STRINGS.level4.awardNames[params.award]) params.awardName = STRINGS.level4.awardNames[params.award];
+  if (params.rating && STRINGS.ratings[params.rating]) params.ratingName = STRINGS.ratings[params.rating];
   if (params.region && STRINGS.regions[params.region]) params.regionName = STRINGS.regions[params.region].name;
   if (params.rival && STRINGS.rivals[params.rival]) { params.rivalName = STRINGS.rivals[params.rival].name; if (Number.isInteger(params.car)) params.carName = STRINGS.rivals[params.rival].cars[params.car]; }
   if (params.team && STRINGS.staff.teams[params.team]) params.teamName = STRINGS.staff.teams[params.team];

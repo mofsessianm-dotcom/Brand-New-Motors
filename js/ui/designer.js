@@ -3,6 +3,7 @@
 import { BALANCE as B } from '../data/balance.js';
 import { partUnlocked } from '../sim/suppliers.js';
 import { isTooled } from '../sim/materials.js';
+import { brokenRules } from '../sim/level4.js';
 import { statsCtx } from '../sim/research.js';
 import { STRINGS, t } from '../data/strings.js';
 import { BODIES, bodyById, shapeValues, presetShape } from '../data/bodies.js';
@@ -73,6 +74,8 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
     clear(hints);
     if (!stats.warnings.length) hints.append(h('p.dz-hint.is-ok', null, icon('check'), h('span', { text: D.allGood })));
     for (const w of stats.warnings) hints.append(h(`p.dz-hint${w.severe ? '.is-severe' : ''}`, null, icon('warning'), h('span', { text: D.warnings[w.id] })));
+    // The standards board's rules, in force or announced: a car below them will be fined once on sale.
+    for (const r of brokenRules(store.get(), stats.ratings, true)) hints.append(h('p.dz-hint', null, icon('warning'), h('span', { text: t('designer.ruleHint', { rating: STRINGS.ratings[r.rating], min: r.min }) })));
     clear(ratingsBox);
     for (const r of RATINGS) ratingsBox.append(ratingBar({ label: STRINGS.ratings[r], value: stats.ratings[r], why: whyList(stats, r, draft.body) }));
     const n = stats.numbers;

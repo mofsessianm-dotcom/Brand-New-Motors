@@ -16,6 +16,7 @@ import { CHANNELS, TONES, channelOpen, campaignCost, adPreview, adInfo } from '.
 import { play } from '../core/audio.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
 import { loanInfo, loanTerms } from '../sim/events.js';
+import { teamInfo, teamPace, rivalPace, showInfo, rulePenalties } from '../sim/level4.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -262,10 +263,72 @@ export function createMarketing({ store }) {
       } }));
       box.append(card);
     }
+    box.append(...level4Cards());
+  }
+
+  // ---- Level 4: the racing team and the auto show ----
+  const pick = { car: null, budget: 1, stand: 'small' };
+  function level4Cards() {
+    const s = store.get();
+    const L = STRINGS.level4;
+    const open = s.level >= B.motorsport.level;
+    const cars = s.models.filter((m) => m.onSale);
+    if (!pick.car || !cars.some((m) => m.id === pick.car)) pick.car = cars.length ? cars[0].id : null;
+    const carPick = () => (cars.length > 1 ? segmented({ ariaLabel: L.raceCar, value: String(pick.car), options: cars.map((m) => ({ id: String(m.id), label: m.name })), onChange: (id) => { pick.car = Number(id); render2(); } }) : null);
+    // Motorsport
+    const team = s.level4.team;
+    const ms = h(`section.panel.loop-card.l4-card${open ? '' : '.is-locked'}`, { data: { card: 'motorsport' } },
+      h('div.loop-card-head', null, icon(open ? 'star' : 'lock', 'loop-icon'), h('h2.panel-title', { text: L.motorsport })),
+      h('p', { text: L.motorsportText }));
+    if (!open) ms.append(h('p.hint', { text: L.locked }));
+    else if (team) {
+      const car = s.models.find((m) => m.id === team.model);
+      ms.append(h('p.chip.l4-chip', null, icon('check'), h('span', { text: t('level4.entered', { model: car ? car.name : '', budget: L.budgets[team.budget], cost: formatMoney(B.motorsport.budgets[team.budget]) }) })));
+      if (s.level4.season) {
+        const season = s.level4.season;
+        const last = season.races.length ? season.races[season.races.length - 1].n + 1 : 0;
+        ms.append(h('p.hint', { text: t('level4.season', { year: season.year, done: last, total: B.motorsport.races }) }));
+        const table = Object.entries(season.points).sort((x, y) => y[1] - x[1]).slice(0, 4);
+        ms.append(h('div.l4-table', null, table.map(([id, pts], i) => h(`div.rk-row${id === 'player' ? '.is-me' : ''}`, null, h('strong.rk-pos', { text: String(i + 1) }), h('span.rk-name', { text: id === 'player' ? L.you : STRINGS.rivals[id].name }), h('span.rk-value', { text: String(pts) })))));
+      }
+      ms.append(h('p.hint', { text: t('level4.pace', { pace: Math.round(teamPace(s)), rival: Math.round(rivalPace(RIVALS[4], s.week)) }) }),
+        button({ label: L.leave, className: 'btn-danger l4-leave', onClick: () => store.dispatch({ type: 'leaveTeam' }) }));
+    } else if (!cars.length) ms.append(h('p.hint', { text: L.noCar }));
+    else {
+      ms.append(h('span.field-label', { text: L.raceCar }), carPick() || h('p.hint', { text: cars[0].name }),
+        h('span.field-label', { text: `${L.budget} · ${t('level4.budgetCost', { cost: formatMoney(B.motorsport.budgets[pick.budget]) })}` }),
+        segmented({ ariaLabel: L.budget, value: String(pick.budget), options: L.budgets.map((name, i) => ({ id: String(i), label: name })), onChange: (id) => { pick.budget = Number(id); render2(); } }),
+        button({ label: t('level4.enter', { cost: formatMoney(B.motorsport.entry) }), variant: 'primary', className: 'l4-enter', onClick: () => {
+          const info = teamInfo(store.get(), pick.car, pick.budget);
+          if (!info.ok) { play('ui_denied'); if (info.reason === 'cash') toast(t('level4.cannotAfford', { cost: formatMoney(info.cost) }), 'warn'); return; }
+          play('race_start'); store.dispatch({ type: 'enterTeam', model: pick.car, budget: pick.budget });
+        } }));
+    }
+    if (open && s.level4.titles) ms.append(h('p.hint', { text: t('level4.titles', { count: s.level4.titles }) }));
+    // The auto show
+    const year = Math.floor(s.week / B.weeksPerYear) + 1;
+    const as = h(`section.panel.loop-card.l4-card${open ? '' : '.is-locked'}`, { data: { card: 'show' } },
+      h('div.loop-card-head', null, icon(open ? 'star' : 'lock', 'loop-icon'), h('h2.panel-title', { text: L.autoShow })),
+      h('p', { text: L.autoShowText }));
+    if (!open) as.append(h('p.hint', { text: L.locked }));
+    else if (s.level4.show) { const car = s.models.find((m) => m.id === s.level4.show.model); as.append(h('p.chip.l4-chip', null, icon('check'), h('span', { text: t('level4.booked', { model: car ? car.name : '', stand: L.stands[s.level4.show.stand].toLowerCase() }) }))); }
+    else if (s.level4.shows.includes(year) || s.week % B.weeksPerYear > B.autoShow.week) as.append(h('p.hint', { text: L.shown }));
+    else if (!cars.length) as.append(h('p.hint', { text: L.noCar }));
+    else {
+      as.append(carPick() || h('p.hint', { text: cars[0].name }),
+        segmented({ ariaLabel: L.autoShow, value: pick.stand, options: ['small', 'large'].map((id) => ({ id, label: L.stands[id] })), onChange: (id) => { pick.stand = id; render2(); } }),
+        button({ label: t('level4.book', { stand: L.stands[pick.stand].toLowerCase(), cost: formatMoney(B.autoShow.stands[pick.stand]) }), variant: 'primary', className: 'l4-book', onClick: () => {
+          const info = showInfo(store.get(), pick.car, pick.stand);
+          if (!info.ok) { play('ui_denied'); if (info.reason === 'cash') toast(t('level4.cannotAfford', { cost: formatMoney(info.cost) }), 'warn'); return; }
+          play('ad_launch'); store.dispatch({ type: 'bookShow', model: pick.car, stand: pick.stand });
+        } }));
+    }
+    if (open && s.level4.shows.length) as.append(h('p.hint', { text: t('level4.showsDone', { count: s.level4.shows.length }) }));
+    return [ms, as];
   }
 
   let drawn = '';
-  const keyOf = (st) => JSON.stringify([st.marketing.campaigns, st.flyers, st.level, st.models.filter((m) => m.onSale).length, Math.round(overallAwareness(st))]);
+  const keyOf = (st) => JSON.stringify([st.marketing.campaigns, st.flyers, st.level, st.models.filter((m) => m.onSale).length, Math.round(overallAwareness(st)), st.level4.team, st.level4.season, st.level4.show, st.level4.shows.length, Math.floor(st.week / 4)]);
   let seen = false;
   const stop = store.subscribe((st) => {
     if (!el.isConnected) { if (seen) stop(); return; }
@@ -296,9 +359,26 @@ export function createMarket({ store }) {
       actions: [button({ label: K.keep, onClick: () => d.close() }), button({ label: K.closeYes, className: 'btn-danger mk-close-yes', onClick: () => { d.close(); store.dispatch({ type: 'closeDealer', region: id }); } })] });
   }
 
+  function rulesCard(s) {
+    const L = STRINGS.level4;
+    const card = h('section.panel.loop-card.rg-rules', null,
+      h('div.loop-card-head', null, icon(s.level >= B.rules.level ? 'warning' : 'lock', 'loop-icon'), h('h2.panel-title', { text: L.rules })),
+      h('p', { text: t('level4.rulesText', { fine: formatMoney(B.rules.fine) }) }));
+    if (!s.level4.rules.length) card.append(h('p.hint', { text: L.rulesNone }));
+    for (const r of s.level4.rules) {
+      const live = s.week >= r.from;
+      const yr = Math.floor(r.from / B.weeksPerYear) + 1; const mo = Math.floor((r.from % B.weeksPerYear) / B.weeksPerMonth) + 1;
+      card.append(h('p.hint', { text: `${t('level4.rule', { rating: STRINGS.ratings[r.rating], min: r.min })} · ${live ? L.ruleLive : t('level4.ruleFrom', { year: yr, month: mo })}` }));
+    }
+    const pen = rulePenalties(s);
+    if (pen.models.length) card.append(h('p.tk-warn', null, icon('warning'), h('span', { text: t('level4.breaking', { count: pen.models.length }) })));
+    return card;
+  }
+
   function regionsPane() {
     const s = state();
     const box = clear(panes.regions);
+    if (s.level >= B.rules.level) box.append(rulesCard(s));
     for (const r of REGIONS_DATA) {
       const T = STRINGS.regions[r.id];
       const open = regionOpen(s, r.id);
@@ -383,6 +463,12 @@ export function createMarket({ store }) {
     box.append(table);
     const best = s.rivals.ranks.reduce((m, x) => Math.min(m, x.rank), 99);
     if (best < 99) box.append(h('p.hint', { text: t('marketScreen.yourBest', { rank: best }) }));
+    if (s.level >= B.awards.level) {
+      const L = STRINGS.level4;
+      const won = s.level4.awards.map((x) => `${L.awardNames[x.id]} (${t('dateYear', { year: x.year })})`);
+      box.append(h('section.panel.loop-card.rk-table', null, h('div.loop-card-head', null, icon('star', 'loop-icon'), h('h2.panel-title', { text: L.awards })),
+        h('p', { text: L.awardsText }), h('p.hint', { text: won.length ? t('level4.awardsWon', { list: won.slice(-6).join(', ') }) : L.awardsNone })));
+    }
   }
 
   function render() {
@@ -392,7 +478,7 @@ export function createMarket({ store }) {
     else rankingsPane();
   }
   let drawn = '';
-  const keyOf = (st) => JSON.stringify([st.regions, st.rivals.war, st.rivals.rankings ? st.rivals.rankings.year : 0, st.level, Math.floor(st.cash / 5000), Object.keys(st.meters.awareness).length, Math.floor(st.week / 4)]);
+  const keyOf = (st) => JSON.stringify([st.regions, st.rivals.war, st.rivals.rankings ? st.rivals.rankings.year : 0, st.level, Math.floor(st.cash / 5000), Object.keys(st.meters.awareness).length, Math.floor(st.week / 4), st.level4.rules.length, st.level4.awards.length]);
   let seen = false;
   const stop = store.subscribe((st) => {
     if (!el.isConnected) { if (seen) stop(); return; }

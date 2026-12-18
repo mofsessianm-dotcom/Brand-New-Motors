@@ -4,11 +4,12 @@ import { EVENTS, eventById } from '../data/events.js';
 import { BUYER_GROUPS } from '../data/buyers.js';
 import { TEAMS } from './staff.js';
 import { nextInt } from './rng.js';
+import { recallCost, raise } from './level4.js';
 
 const E = B.events;
 export const newEvents = () => ({ next: E.firstWeek, open: null, seen: {} });
 export function validateEvents(e) {
-  return !!e && Number.isInteger(e.next) && (e.open === null || (e.open && !!eventById(e.open.id) && Number.isInteger(e.open.week)))
+  return !!e && Number.isInteger(e.next) && (e.open === null || (e.open && !!eventById(e.open.id) && Number.isInteger(e.open.week) && (e.open.id !== 'recall' || Number.isInteger(e.open.model))))
     && e.seen && typeof e.seen === 'object' && Object.entries(e.seen).every(([id, n]) => eventById(id) && Number.isInteger(n));
 }
 
@@ -24,7 +25,7 @@ function eligible(state, ev) {
 export function eventsWeek(state, addNews) {
   const ev = state.events;
   if (!ev || ev.open || state.week < ev.next || state.guide !== 'done') return state;
-  const pool = EVENTS.filter((x) => eligible(state, x));
+  const pool = EVENTS.filter((x) => !x.special && eligible(state, x));
   let rng = state.rng; let gap; let pick;
   [gap, rng] = nextInt(rng, E.gap[1] - E.gap[0] + 1);
   if (!pool.length) return { ...state, rng, events: { ...ev, next: state.week + E.gap[0] + gap } };
@@ -45,6 +46,7 @@ export function chooseEvent(state, optionId, addNews) {
   const open = state.events.open;
   if (!open) return state;
   const ev = eventById(open.id);
+  if (ev.id === 'recall') return chooseRecall(state, optionId, addNews);
   const option = ev.options.find((o) => o.id === optionId);
   if (!option || !optionOk(state, option)) return state;
   let s = { ...state, cash: state.cash + (option.cash || 0), events: { ...state.events, open: null } };
@@ -63,6 +65,24 @@ export function chooseEvent(state, optionId, addNews) {
     s = { ...s, staff: { ...s.staff, teams: { ...s.staff.teams, [team]: { size, skill: size ? t.skill : 1 } } } };
   }
   return addNews(s, 'info', 'event_done', { event: open.id, option: optionId });
+}
+
+// A recall: pay to fix every car sold, or keep quiet and lose face.
+function chooseRecall(state, optionId, addNews) {
+  const R = B.recalls;
+  const open = state.events.open;
+  const model = state.models.find((m) => m.id === open.model);
+  const recalled = [...state.level4.recalled, open.model];
+  let s = { ...state, events: { ...state.events, open: null }, level4: { ...state.level4, recalled } };
+  if (optionId === 'recall') {
+    const cost = recallCost(state, open.model);
+    if (cost > 0 && state.cash < cost) return state;
+    s = { ...s, cash: s.cash - cost, weekSpend: { ...s.weekSpend, other: s.weekSpend.other + cost }, models: s.models.map((m) => (m.id === open.model ? { ...m, hiddenFaults: 0 } : m)) };
+    s = { ...s, meters: raise(s.meters, BUYER_GROUPS, 0, R.reputationRecall) };
+  } else if (optionId === 'quiet') {
+    s = { ...s, meters: raise(s.meters, BUYER_GROUPS, 0, -R.reputationIgnore) };
+  } else return state;
+  return addNews(s, optionId === 'recall' ? 'info' : 'bad', optionId === 'recall' ? 'recall_done' : 'recall_ignored', { model: model ? model.name : '' });
 }
 
 // ---------- The bank loan ----------

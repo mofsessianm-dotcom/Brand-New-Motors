@@ -476,6 +476,22 @@ try {
   check('the loan is paid off early by clicking', await page.evaluate(() => BNM.state().money.loan === null));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Level 4 ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(103); BNM.pause(true); BNM.factoryReady(2); BNM.setLevel(4); BNM.addCash(300000); BNM.closeDialogs(); BNM.goto('marketing'); });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => BNM.closeDialogs());
+  await page.click('.l4-enter');
+  check('the racing team is entered from the Marketing screen', await page.evaluate(() => !!BNM.state().level4.team && !!document.querySelector('.l4-leave')));
+  await page.click('.l4-book');
+  check('a stand is booked at the auto show', await page.evaluate(() => !!BNM.state().level4.show));
+  await page.evaluate(() => { BNM.skipWeeks(26); BNM.closeDialogs(); });
+  check('races are run and the show takes place as the weeks pass', await page.evaluate(() => BNM.state().level4.season.races.length >= 3 && BNM.state().level4.shows.length === 1 && BNM.state().level4.rules.length >= 1));
+  await page.evaluate(() => BNM.openEvent('recall'));
+  await page.waitForSelector('.ev-opt-recall');
+  check('a recall names the car and its cost', await page.evaluate(() => /Recall the/.test(document.querySelector('.event .dialog-title').textContent) && /\$/.test(document.querySelector('.ev-opt-recall').textContent)));
+  await page.click('.ev-opt-quiet');
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

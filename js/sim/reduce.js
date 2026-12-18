@@ -25,6 +25,7 @@ import { openDealer, closeDealer } from './regions.js';
 import { rivalsWeek, yearRankings } from './rivals.js';
 import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
 import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
+import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow } from './level4.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -78,6 +79,10 @@ function tickWeek(state) {
   s = rivalsWeek(s, addNews, (region) => undercutting(s, region));
   s = materialsWeek(s);
   s = eventsWeek(s, addNews);
+  s = motorsportWeek(s, addNews);
+  s = showWeek(s, addNews);
+  s = rulesWeek(s, addNews);
+  s = recallCheck(s);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -91,6 +96,9 @@ function tickWeek(state) {
     const report = { year, sold: y.sold, income: Math.round(y.income), costs: Math.round(y.costs), profit: Math.round(y.income - y.costs),
       best: best ? { id: best.id, name: best.name, sold: y.byModel[bestId] } : null };
     s = yearRankings({ ...s, history, report, year: emptyYear() }, brandValue(s), year, addNews);
+    s = seasonEnd(s, addNews);
+    s = awardsNight(s, year, addNews);
+    s = seasonStart(s);
     s = addNews(s, 'info', 'year_begins', { year: year + 1 });
   }
   return s;
@@ -284,6 +292,19 @@ export function reduce(state, action) {
     // ---------- Regions ----------
     // ---------- Materials and in-house parts ----------
     // ---------- Events and the loan ----------
+    // ---------- Level 4 ----------
+    case 'enterTeam':
+      s = enterTeam(state, action.model, Number(action.budget), addNews);
+      if (s === state) return state;
+      break;
+    case 'leaveTeam':
+      s = leaveTeam(state, addNews);
+      if (s === state) return state;
+      break;
+    case 'bookShow':
+      s = bookShow(state, action.model, action.stand, addNews);
+      if (s === state) return state;
+      break;
     case 'chooseEvent':
       s = chooseEvent(state, action.option, addNews);
       if (s === state) return state;
@@ -510,7 +531,8 @@ export function reduce(state, action) {
       break;
     case 'debugOpenEvent':
       if (state.events.open || !EVENT_IDS.includes(action.id)) return state;
-      s = { ...state, events: { ...state.events, open: { id: action.id, week: state.week } } };
+      if (action.id === 'recall' && !state.models.length) return state;
+      s = { ...state, events: { ...state.events, open: action.id === 'recall' ? { id: 'recall', week: state.week, model: state.models[0].id } : { id: action.id, week: state.week } } };
       break;
     case 'debugSetResearch': {
       const tier = Math.max(0, Math.min(5, Math.round(action.tier)));

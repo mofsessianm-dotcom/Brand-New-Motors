@@ -21,11 +21,12 @@ import { newRegions, validateRegions, validOrder } from './regions.js';
 import { newRivals, validateRivals } from './rivals.js';
 import { newMaterials, validateMaterials } from './materials.js';
 import { newEvents, validateEvents } from './events.js';
+import { newLevel4, validateLevel4 } from './level4.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 15;
+export const GAME_VERSION = 16;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -81,6 +82,7 @@ export function createNewGame(seedValue) {
     rivals: newRivals(seed), // price wars, rival launches and the Brand Rankings
     materials: newMaterials(), // market prices, stock bought ahead, in-house parts tooled
     events: newEvents(),   // the next random event, the one waiting for a choice, and those seen
+    level4: newLevel4(),   // motorsport, the auto show, awards, the standards board's rules, recalls
   };
 }
 
@@ -159,6 +161,7 @@ export function validateState(s) {
   if (!validateRivals(s.rivals)) p.push('rivals');
   if (!validateMaterials(s.materials)) p.push('materials');
   if (!validateEvents(s.events)) p.push('events');
+  if (!validateLevel4(s.level4)) p.push('level4');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

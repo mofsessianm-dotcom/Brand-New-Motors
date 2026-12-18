@@ -261,7 +261,8 @@ export function launchPrototype(state, makeModel, addNews) {
   s = {
     ...s, rng, prototype: null, pendingReview: model.id,
     meters: { ...s.meters, awareness, reputation },
-    stats: { ...s.stats, bestReview: Math.max(s.stats.bestReview, review.score) },
+    stats: { ...s.stats, bestReview: Math.max(s.stats.bestReview, review.score),
+      bestEcoReview: ['hybrid', 'electric'].includes(carStats(p.design, statsCtx(state)).unit) ? Math.max(s.stats.bestEcoReview, review.score) : s.stats.bestEcoReview },
   };
   return addNews(s, review.score >= 7 ? 'good' : review.score >= 5 ? 'info' : 'bad', 'review_out', { model: model.name, score: review.score.toFixed(1) });
 }

@@ -57,6 +57,7 @@ import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../js/data/materials.js';
 import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js';
 import { EVENTS } from '../js/data/events.js';
 import { loanInfo, loanTerms } from '../js/sim/events.js';
+import { teamWeeklyCost, teamPace, rivalPace, awardsNight, rulePenalties, brokenRules, recallCheck, recallCost } from '../js/sim/level4.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -1685,6 +1686,111 @@ test('loan: sized by brand value, repaid weekly with interest, and paid off earl
   void events;
   const old = readGame(wrap(14, { ...rest, money: { ...rest.money } }));
   assert.ok(old && old.events.open === null && old.money.loan === null);
+});
+
+// ---------- Level 4 ----------
+function fourGame(seed = 81) {
+  let s = reduce(reduce(createNewGame(seed), { type: 'debugSetLevel', level: 4 }), { type: 'debugAddCash', amount: 900000 });
+  s = reduce(s, { type: 'launchModel', design: goodCar(), price: 11000 });
+  return s;
+}
+const sportCar = () => cleanDesign({ ...newDesign('coupe'), name: 'Arrow', parts: { ...newDesign('coupe').parts, powertrain: 'en_i6_30', gearbox: 'gb_m6', suspension: 'su_sport', brakes: 'br_perf', tyres: 'ty_sport', chassis: 'ch_stiff' } });
+
+test('motorsport: entering costs money, eight races are run, points add up, and a champion is crowned', () => {
+  let s = fourGame();
+  assert.equal(reduce(reduce(createNewGame(81), { type: 'debugAddCash', amount: 99999 }), { type: 'enterTeam', model: 1, budget: 1 }).level4.team, null, 'closed before Level 4');
+  const cash = s.cash;
+  s = reduce(s, { type: 'enterTeam', model: s.models[0].id, budget: 2 });
+  assert.equal(s.cash, cash - B.motorsport.entry);
+  assert.ok(s.level4.team && s.level4.season);
+  assert.ok(teamWeeklyCost(s) === B.motorsport.budgets[2]);
+  for (let i = 0; i < 47; i += 1) { s = reduce(s, { type: 'tick' }); if (s.events.open) s = reduce(s, { type: 'chooseEvent', option: 'no' }); }
+  assert.equal(s.level4.season.races.length, B.motorsport.races);
+  const pts = Object.values(s.level4.season.points).reduce((a, b) => a + b, 0);
+  assert.equal(pts, B.motorsport.races * B.motorsport.points.reduce((a, b) => a + b, 0));
+  s = reduce(s, { type: 'tick' });
+  assert.ok(s.news.some((n) => n.key === 'season_won' || n.key === 'season_over'));
+  // Joining after the first race: the team races from the next date on.
+  let late = fourGame(88);
+  for (let i = 0; i < 10; i += 1) late = reduce(late, { type: 'tick' });
+  late = reduce(late, { type: 'enterTeam', model: late.models[0].id, budget: 0 });
+  for (let i = 0; i < 37; i += 1) { late = reduce(late, { type: 'tick' }); if (late.events.open) late = reduce(late, { type: 'chooseEvent', option: 'no' }); }
+  assert.equal(late.level4.season.races.length, B.motorsport.races - 2, `races ${late.level4.season.races.map((r) => r.n)}`);
+  assert.ok(s.level4.season && s.level4.season.races.length === 0, 'a new season starts for a team still entered');
+  // A fast car with the works budget and the development driver wins most races against year-one rivals.
+  let fast = reduce(reduce(createNewGame(82), { type: 'debugSetLevel', level: 4 }), { type: 'debugAddCash', amount: 900000 });
+  fast = reduce(fast, { type: 'launchModel', design: sportCar(), price: 16000 });
+  fast = reduce(fast, { type: 'hireStar', star: 'reyes' });
+  fast = reduce(fast, { type: 'enterTeam', model: fast.models[0].id, budget: 2 });
+  const slow = { ...fast, level4: { ...fast.level4, team: { ...fast.level4.team, budget: 0 } }, staff: { ...fast.staff, stars: [] } };
+  assert.ok(teamPace(fast) > teamPace(slow) + B.motorsport.budgetPace[2]);
+  assert.ok(teamPace(fast) > rivalPace(RIVALS[4], 0), `pace ${teamPace(fast)} against ${rivalPace(RIVALS[4], 0)}`);
+  for (let i = 0; i < 48; i += 1) { fast = reduce(fast, { type: 'tick' }); if (fast.events.open) fast = reduce(fast, { type: 'chooseEvent', option: 'no' }); }
+  assert.ok(fast.flags.motorsportSeasonWon && fast.level4.titles === 1, 'the champion is crowned');
+  assert.deepEqual(validateState(fast), []);
+});
+
+test('auto show, awards night, the standards board and recalls', () => {
+  let s = fourGame(83);
+  // Auto show
+  const before = { aw: overallAwareness(s), id: s.meters.identity };
+  s = reduce(s, { type: 'bookShow', model: s.models[0].id, stand: 'large' });
+  assert.ok(s.level4.show);
+  assert.equal(reduce(s, { type: 'bookShow', model: s.models[0].id, stand: 'small' }), s, 'one show a year');
+  for (let i = 0; i < B.autoShow.week; i += 1) s = reduce(s, { type: 'tick' });
+  assert.equal(s.level4.show, null);
+  assert.deepEqual(s.level4.shows, [1]);
+  assert.ok(s.news.some((n) => n.key === 'show_done'));
+  // Awards: a car with superb safety wins Safest.
+  const safe = cleanDesign({ ...goodCar(), parts: { ...goodCar().parts, safety: 'sf_curtain', chassis: 'ch_safety', brakes: 'br_abs', panels: 'bd_hss' } });
+  let a = reduce(fourGame(84), { type: 'launchModel', design: safe, price: 12000 });
+  a = { ...a, research: { ...a.research, done: { ...a.research.done, safety: 4 } } };
+  a = awardsNight(a, 1, (x) => x);
+  assert.ok(a.level4.awards.some((w) => w.id === 'safest'), JSON.stringify(a.level4.awards));
+  // The standards board: a rule is announced, then fines models that break it.
+  let r = fourGame(85);
+  for (let i = 0; i < 26; i += 1) r = reduce(r, { type: 'tick' });
+  assert.equal(r.level4.rules.length, 1);
+  const rule = r.level4.rules[0];
+  assert.ok(r.news.some((n) => n.key === 'rule_announced'));
+  const weak = { ...r, models: r.models.map((m) => ({ ...m, design: cleanDesign({ ...m.design, parts: { ...m.design.parts, safety: 'sf_belts', brakes: 'br_drum' } }) })) };
+  const ratings = carStats(weak.models[0].design, statsCtx(weak)).ratings;
+  assert.ok(ratings[rule.rating] < rule.min || rule.rating !== 'safety');
+  assert.equal(rulePenalties(weak).fine, 0, 'not until it is in force');
+  const live = { ...weak, week: rule.from };
+  if (ratings[rule.rating] < rule.min) assert.equal(rulePenalties(live).fine, B.rules.fine);
+  assert.ok(brokenRules(weak, ratings, true).length >= (ratings[rule.rating] < rule.min ? 1 : 0));
+  // Recalls: a model with many hidden faults forces a choice.
+  let c = fourGame(86);
+  c = { ...c, models: c.models.map((m) => ({ ...m, hiddenFaults: 0.08, sold: 40 })) };
+  while (c.week % 4 !== 2) c = { ...c, week: c.week + 1 };
+  c = recallCheck(c);
+  assert.equal(c.events.open.id, 'recall');
+  const cost = recallCost(c, c.models[0].id);
+  assert.ok(cost > 0);
+  const fixed = reduce(c, { type: 'chooseEvent', option: 'recall' });
+  assert.equal(fixed.cash, c.cash - cost);
+  assert.equal(fixed.models[0].hiddenFaults, 0);
+  const quiet = reduce(c, { type: 'chooseEvent', option: 'quiet' });
+  assert.ok(overallReputation(quiet) < overallReputation(c));
+  assert.equal(recallCheck({ ...quiet, week: quiet.week + 4 }).events.open, null, 'asked once per model');
+  assert.deepEqual(validateState(fixed), []);
+  const { level4, ...rest } = playLevel1('sensible', 11).state;
+  void level4;
+  assert.equal(readGame(wrap(15, rest)).level4.titles, 0);
+});
+
+test("Level 4 goal: a hybrid or electric car's review is recorded for the eco goal", () => {
+  let s = fourGame(87);
+  s = { ...s, research: { ...s.research, done: { ...s.research.done, electric: 3 } } };
+  const unit = cleanEngine({ ...newEngine(), kind: 'electric', id: 1, familyId: 1, name: 'Volt', motor: 0.3, battery: 0.55 });
+  const ev = cleanDesign({ ...newDesign('sedan'), name: 'Spark', parts: { ...newDesign('sedan').parts, powertrain: 'own', brakes: 'br_abs', chassis: 'ch_safety', suspension: 'su_multi', safety: 'sf_airbag' }, ownEngine: unit });
+  s = reduce(s, { type: 'buildPrototype', design: ev, price: 14000 });
+  assert.ok(s.prototype, 'an electric prototype at Level 4 with Electric tier 3');
+  s = reduce(s, { type: 'launchPrototype' });
+  const review = s.models.at(-1).review;
+  assert.equal(s.stats.bestEcoReview, review.score);
+  assert.ok(STRINGS.level4.awardNames.car_of_year && STRINGS.events.recall.title);
 });
 
 // ---------- Going broke ----------

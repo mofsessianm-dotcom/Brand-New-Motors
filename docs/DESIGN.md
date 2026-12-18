@@ -333,7 +333,18 @@ Reaching Level 5 is the win. It triggers the Legend ceremony, a short ending tha
 
 Pacing is tuned in game weeks, with test bots: Level 2 at about week 60, Level 3 at about week 350, Level 4 at about week 950, Level 5 at about week 1,900. Week 60 for Level 2 is roughly 10 minutes of real time, because Level 1 is different from later levels: a new player is paused more than half the time (guided build, Brand Studio) and plays mostly at 1x. From Level 2 on, assuming a player spends about 40% of real time paused in editors and averages 1.5x speed, the targets are roughly Level 3 in 35 minutes, Level 4 in 90 minutes and Level 5 in 3 hours.
 
-Features named above but not yet described (dealerships, regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
+Features named above but not yet described ( regulations, recalls, motorsport, auto shows, awards night, concept cars, brand museum, endless challenges) each get a paragraph in this document at the start of the phase that builds them, before any code.
+
+## LEVEL 4
+
+As built (session 8). Each of these opens at Level 4.
+
+- Motorsport (Marketing screen): entering the national championship costs 40,000 a season, with a weekly budget of 2,000 (club), 5,000 (serious) or 9,000 (works). The brand races one of its cars on sale against the six rival teams in eight races a year, six weeks apart from week 3. A car's pace is half its Performance, 30% its Handling and 20% its Reliability, plus 5 or 10 for a serious or works budget and 4 for the development driver star hire, plus up to 9 either way of luck. Rival pace starts at 66 and grows by 0.8 a year (4 more for the sporty Ventano). A car can break down (more often the lower its Reliability) and score nothing. Points go 10, 6, 4, 3, 2, 1, 0. Podiums lift Awareness with Thrill Seekers, Executives and First-Timers; winning the season (at the year end) lifts Awareness and Reputation with everyone and meets the Level 4 goal. A team joining mid-season races from the next date. Entry carries over to the next season until the team withdraws.
+- The auto show (Marketing screen): in week 24 of every year. A small stand costs 20,000 and a big one 60,000. The car shown brings Awareness with everyone (3 or 6), 1.5 Reputation with every group that rates the car's best rating among its favourites, and 2 Identity.
+- Awards night (at every year end): Car of the Year (the best review among cars launched that year, at least 8.2), Greenest Car (Efficiency at least 82), Safest Car (Safety at least 82) and Best Value (a bargain-priced launch that year reviewed at least 7). The bars rise each year after year 8. Every award won adds 3 Awareness and 2 Reputation with everyone. Winners are listed on the Market screen's Rankings tab.
+- The Motoring Standards Board (an invented body, no government): from Level 4, a new minimum rating is announced every 96 weeks (the first about 24 weeks after reaching Level 4) and comes into force 48 weeks after its announcement: Safety 50, Efficiency 45, Safety 58, Efficiency 55, Reliability 55, Safety 65, Efficiency 62. Each model on sale that breaks a rule in force is fined 800 a week and costs 0.1 Reputation with every group a week. Rules show on the Market screen's Regions tab, and the Car Designer warns about a design that falls short of a rule in force or announced. A model's design cannot change, so the fix is a new compliant model.
+- Recalls: once a month, a model on sale that has sold cars and has a hidden-fault share of 5% or more forces a choice, once per model. Recalling costs 10% of its build cost for every car sold, cures its faults for future cars and adds 1 Reputation with everyone; keeping quiet costs 3 Reputation with everyone.
+- The best review of a hybrid or electric car is recorded for the Level 4 goal.
 
 ## EVENTS
 

@@ -12,6 +12,7 @@ import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReo
 import { suppliersWeek } from './suppliers.js';
 import { drawStock } from './materials.js';
 import { loanWeek } from './events.js';
+import { teamWeeklyCost, rulePenalties } from './level4.js';
 import { staffWeeklyCost } from './staff.js';
 import { sellingIn, orderKey, parseOrder, dealerUpkeep, REGION_IDS } from './regions.js';
 import { statsCtx } from './research.js';
@@ -191,8 +192,11 @@ export function runWeek(stateIn, addNews) {
   // Bills are paid in full. If that takes cash below zero, the overdraft begins.
   const due = s.models.length || s.stats.carsSold ? G.rent + (s.garage.helper ? G.helperWage : 0) : 0;
   // Staff wages, dealership upkeep and the loan repayment are paid with the rent.
+  // The racing team's budget, and fines from the standards board, go in with them too.
   const loan = loanWeek(s.money);
-  const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s) + loan.paid;
+  const rules = rulePenalties(s);
+  if (rules.reputation) for (const g of Object.keys(reputation)) reputation[g] = Math.max(0, Math.round((reputation[g] - rules.reputation) * 100) / 100);
+  const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s) + loan.paid + teamWeeklyCost(s) + rules.fine;
   cash -= fixed;
   week.fixed = fixed;
   week.marketing = s.weekSpend.marketing;

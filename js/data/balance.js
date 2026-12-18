@@ -307,6 +307,41 @@ export const BALANCE = {
   // The bank loan (Level 2).
   loan: { level: 2, valueShare: 0.5, min: 10000, weeks: 96, interest: 0.08, step: 5000 },
 
+  // Level 4: motorsport, the auto show, awards night, the standards board and recalls.
+  motorsport: {
+    level: 4,
+    entry: 40000,                    // entering a season
+    budgets: [2000, 5000, 9000],     // a week, for a club, serious or works team
+    budgetPace: [0, 5, 10],          // pace each budget adds
+    driverPace: 4,                   // the development driver (star hire)
+    races: 8, raceGap: 6,            // races a season, weeks apart (the first in week 3 of the year)
+    points: [10, 6, 4, 3, 2, 1, 0],
+    rivalPace: 66, rivalGrowth: 0.8, // rival teams' pace at the start, and what they gain a year
+    luck: 9,
+    dnfFrom: 100, dnfShare: 260,     // chance of not finishing: (dnfFrom - Reliability) / dnfShare
+    winAwareness: 4, winReputation: 1.5, raceAwareness: 0.6,
+  },
+  autoShow: { level: 4, week: 24, stands: { small: 20000, large: 60000 }, awareness: { small: 3, large: 6 }, reputation: 1.5, identity: 2 },
+  awards: {
+    level: 4,
+    // What a car needs to beat the rivals' best in each category, at Level 4, and how fast the bar rises a year.
+    carOfYear: { review: 8.2, rise: 0.05 },
+    greenest: { efficiency: 82, rise: 0.4 },
+    safest: { safety: 82, rise: 0.4 },
+    value: { review: 7, rise: 0.03 },
+    reputation: 2, awareness: 3,
+  },
+  rules: {
+    level: 4, gap: 96, notice: 48,
+    fine: 800,                       // a week, for each model on sale that breaks a rule in force
+    reputation: 0.1,                 // lost a week with every group, for each model breaking a rule
+    schedule: [
+      { rating: 'safety', min: 50 }, { rating: 'efficiency', min: 45 }, { rating: 'safety', min: 58 },
+      { rating: 'efficiency', min: 55 }, { rating: 'reliability', min: 55 }, { rating: 'safety', min: 65 }, { rating: 'efficiency', min: 62 },
+    ],
+  },
+  recalls: { level: 4, faultsAt: 0.05, costShare: 0.1, reputationIgnore: 3, reputationRecall: 1 },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

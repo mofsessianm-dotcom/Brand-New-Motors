@@ -297,7 +297,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer', 'chooseEvent', 'takeLoan', 'repayLoan', 'buyAhead', 'toolUp'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer', 'chooseEvent', 'takeLoan', 'repayLoan', 'buyAhead', 'toolUp', 'enterTeam', 'leaveTeam', 'bookShow'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.
@@ -309,7 +309,7 @@ export async function loadGame(report, startedAt) {
     }
     if (s.money.rescueDue && (!prev.money.rescueDue || action.type === 'replace')) { worthSaving = worthSaving || 'rescue_due'; setTimeout(showRescue, 90); }
     if (s.events.open && (!prev.events.open || action.type === 'replace')) setTimeout(showEvent, 100);
-    if (action.type === 'chooseEvent') { const last = s.news[0]; if (last && last.key === 'event_done') toast(STRINGS.events[last.params.event].done[last.params.option], 'info'); }
+    if (action.type === 'chooseEvent') { const last = s.news[0]; if (last && last.key === 'event_done') toast(STRINGS.events[last.params.event].done[last.params.option], 'info'); if (last && (last.key === 'recall_done' || last.key === 'recall_ignored')) toast(STRINGS.events.recall.done[last.key === 'recall_done' ? 'recall' : 'quiet'], 'info'); }
     // Pressing play while a rescue is waiting brings the choice back up.
     if (s.money.rescueDue && s.cash < 0 && (action.type === 'setSpeed' || (action.type === 'setPaused' && !s.paused))) setTimeout(showRescue, 30);
     if (worthSaving) save.saveGame(worthSaving);

@@ -16,6 +16,8 @@ export const EVENTS = [
   { id: 'film', level: 3, need: 'sale', options: [{ id: 'lend', cash: -12000, awareness: { all: 6 }, identity: 3 }, { id: 'no' }] },
   { id: 'eco_award', level: 3, need: 'sale', options: [{ id: 'enter', cash: -4000, reputation: { eco: 5, commuters: 2 } }, { id: 'no' }] },
   { id: 'heirloom', level: 4, need: 'sale', options: [{ id: 'restore', cash: -15000, reputation: { all: 2 }, identity: 4 }, { id: 'no' }] },
+  // A recall is not random: it opens when a model on sale has too many hidden faults (see level4.js).
+  { id: 'recall', level: 4, special: true, options: [{ id: 'recall' }, { id: 'quiet' }] },
   { id: 'gala', level: 4, options: [{ id: 'host', cash: -30000, awareness: { executives: 10, thrill: 6 }, reputation: { executives: 4 } }, { id: 'no' }] },
 ];
 export const eventById = (id) => EVENTS.find((e) => e.id === id) || null;

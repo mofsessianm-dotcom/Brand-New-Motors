@@ -9,6 +9,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js';
 import { toast } from './kit.js';
 import { EVENTS as EVENT_LIST } from '../data/events.js';
+import { recallCost } from '../sim/level4.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { button, dialog, statTile, progress } from './kit.js';
@@ -193,16 +194,20 @@ export function openEvent(state, onChoose) {
   const open = state.events.open;
   const ev = EVENT_LIST.find((x) => x.id === open.id);
   const T = STRINGS.events[ev.id];
+  // A recall names the car and what fixing every one sold would cost.
+  const model = open.model ? state.models.find((m) => m.id === open.model) : null;
+  const recall = ev.id === 'recall' ? recallCost(state, open.model) : 0;
+  const vars = { model: model ? model.name : '', cost: formatMoney(recall) };
   let chose = false;
   const buttons = ev.options.map((o, i) => {
-    const cost = Math.max(0, -(o.cash || 0));
-    return button({ label: T.options[o.id], variant: i === 0 ? 'primary' : 'secondary', locked: cost > 0 && state.cash < cost, sound: i === 0 ? 'ui_confirm' : 'ui_tap', className: `ev-opt ev-opt-${o.id}`, onClick: () => {
+    const cost = ev.id === 'recall' && o.id === 'recall' ? recall : Math.max(0, -(o.cash || 0));
+    return button({ label: t(`events.${ev.id}.options.${o.id}`, vars), variant: i === 0 ? 'primary' : 'secondary', locked: cost > 0 && state.cash < cost, sound: i === 0 ? 'ui_confirm' : 'ui_tap', className: `ev-opt ev-opt-${o.id}`, onClick: () => {
       if (cost > 0 && state.cash < cost) { play('ui_denied'); toast(t('loan.cannotAfford', { cost: formatMoney(cost) }), 'warn'); return; }
       chose = true; d.close(); onChoose(o.id);
     } });
   });
-  const d = dialog({ title: T.title, className: 'moment event', onClose: () => { if (!chose) onChoose(ev.options[ev.options.length - 1].id); },
-    body: h('div.moment-body', null, h('span.moment-star', null, icon('news')), h('p.dialog-text', { text: T.text })),
+  const d = dialog({ title: t(`events.${ev.id}.title`, vars), className: 'moment event', onClose: () => { if (!chose) onChoose(ev.options[ev.options.length - 1].id); },
+    body: h('div.moment-body', null, h('span.moment-star', null, icon('news')), h('p.dialog-text', { text: t(`events.${ev.id}.text`, vars) })),
     actions: buttons });
   play('event_alert');
   return d;
