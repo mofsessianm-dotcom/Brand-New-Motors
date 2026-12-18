@@ -116,3 +116,10 @@ Raised after reading the Playgama requirements and rewriting the design. All ans
 - **Art formats.** Confirmed: SVG preferred, WebP or PNG accepted.
 - **Claude's own decisions.** All five are approved: long lists scroll inside their own panel, a TV counts as desktop, the extreme test sizes are 360x840 and 840x360, art that shows brand colours is SVG with marker colours, and there are seven engine loops with electric as its own.
 - **Seeing the game.** The project lives in a cloud session, so a game served there cannot be reached from my browser. Work out the simplest way for me to play each build in my own browser, in the Playgama QA tool where possible, and write the steps into the README. (Done: see "Playing a build" in the README.)
+
+## G. Open questions from session 8
+
+- **S13. How long the whole game is.** The design aims for Level 4 at about week 950 and Level 5 at about week 1,900 (about 3 hours of play). The test bots now reach Level 4 at about week 690 and Level 5 at about week 830 (about 80 minutes). The reason: once the brand reaches a level, its business stops growing within a year or two, so the next goals are met as soon as the new features are bought. Session 8 made the motorsport title take a few seasons (team experience) and raised the Highlands goal to 2,000 cars, which helped, but not by enough to reach the targets. Two ways forward:
+    1. Keep the shorter game and change the targets in DESIGN.md to what the bots measure.
+    2. Add growth at Levels 3 and 4 so the brand keeps getting bigger (for example a fourth production line, export markets beyond the four regions, or bigger rival brands to catch), then retune to the original targets.
+    - **Answer:** (waiting for the owner)

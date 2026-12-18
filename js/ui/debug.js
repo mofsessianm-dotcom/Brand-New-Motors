@@ -51,6 +51,8 @@ export function installDebug(game) {
       if (!store.get().models.length) {
         if (!store.get().designs.length) api.dispatch({ type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
         api.dispatch({ type: 'launchModel', design: store.get().designs[0], price: 8000 });
+        // A saved design that cannot go on sale at that price (an earlier screen changed it): use a plain car.
+        if (!store.get().models.length) api.dispatch({ type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Finch' }, price: 8000 });
       }
       if (!store.get().factory.lines.length) api.dispatch({ type: 'buyLine' });
       const line = store.get().factory.lines[0];

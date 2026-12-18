@@ -14,7 +14,7 @@ export function newRivals(seed) {
   let rng = seed | 0 || 1; let gap;
   const nextLaunch = {};
   for (const r of RIVALS) { [gap, rng] = nextInt(rng, V.launchGap[1] - V.launchGap[0]); nextLaunch[r.id] = V.launchGap[0] + gap; }
-  return { war: Object.fromEntries(REGION_IDS.map((id) => [id, 0])), nextLaunch, launched: Object.fromEntries(RIVALS.map((r) => [r.id, 0])), rankings: null, ranks: [] };
+  return { war: Object.fromEntries(REGION_IDS.map((id) => [id, 0])), nextLaunch, launched: Object.fromEntries(RIVALS.map((r) => [r.id, 0])), rankings: null, ranks: [], values: Object.fromEntries(RIVALS.map((r) => [r.id, r.value])) };
 }
 
 export function validateRivals(r) {
@@ -22,7 +22,8 @@ export function validateRivals(r) {
   return REGION_IDS.every((id) => Number.isFinite(r.war[id]) && r.war[id] >= 0 && r.war[id] <= V.warMax + 1e-9)
     && RIVALS.every((x) => Number.isInteger(r.nextLaunch[x.id]) && Number.isInteger(r.launched[x.id]))
     && (r.rankings === null || (Array.isArray(r.rankings.list) && Number.isInteger(r.rankings.year)))
-    && r.ranks.every((x) => Number.isInteger(x.year) && Number.isInteger(x.rank));
+    && r.ranks.every((x) => Number.isInteger(x.year) && Number.isInteger(x.rank))
+    && (r.values === undefined || RIVALS.every((x) => Number.isFinite(r.values[x.id])));
 }
 
 const years = (week) => week / B.weeksPerYear;
@@ -53,14 +54,27 @@ export function competition(state, region, group) {
 }
 
 // ---------- Brand value of the rivals, and the rankings ----------
-export function rivalValue(rival, week, seed = 0) {
-  const wobble = 1 + 0.06 * Math.sin((seed % 97) + rival.id.length * 1.7 + years(week) * 0.9);
-  return Math.round((rival.value * Math.pow(1 + rival.valueGrowth, years(week)) * wobble) / 1000) * 1000;
+// A rival's brand value now (kept in the state, moved once a year).
+export function rivalValue(state, id) {
+  const r = RIVALS.find((x) => x.id === id);
+  return state.rivals && state.rivals.values && Number.isFinite(state.rivals.values[id]) ? state.rivals.values[id] : r.value;
+}
+// At a year end every rival moves part of the way towards its ceiling, which rises with the player's
+// level: the big brands grow as the player does, so the rankings stay a race that can be won.
+export function growRivals(state) {
+  const ceiling = V.valueCeiling[state.level - 1];
+  const values = {};
+  for (const r of RIVALS) {
+    const now = rivalValue(state, r.id);
+    const wobble = 1 + 0.05 * Math.sin((state.seed % 97) + r.id.length * 1.7 + years(state.week) * 0.9);
+    values[r.id] = Math.max(r.value, Math.round((now + (ceiling * r.share * wobble - now) * V.valueApproach) / 1000) * 1000);
+  }
+  return { ...state, rivals: { ...state.rivals, values } };
 }
 
 // The rankings at a year end: [{ id ('player' or a rival id), value }], best first.
 export function rankings(state, playerValue) {
-  const list = [{ id: 'player', value: playerValue }, ...RIVALS.map((r) => ({ id: r.id, value: rivalValue(r, state.week, state.seed) }))];
+  const list = [{ id: 'player', value: playerValue }, ...RIVALS.map((r) => ({ id: r.id, value: rivalValue(state, r.id) }))];
   return list.sort((a, b) => b.value - a.value);
 }
 
@@ -96,7 +110,8 @@ export function rivalsWeek(state, addNews, undercut) {
 }
 
 // At a year end: the rankings are published, the player's place is remembered, and goals are ticked.
-export function yearRankings(state, playerValue, year, addNews) {
+export function yearRankings(stateIn, playerValue, year, addNews) {
+  const state = growRivals(stateIn);
   const list = rankings(state, playerValue);
   const rank = list.findIndex((x) => x.id === 'player') + 1;
   let s = { ...state, rivals: { ...state.rivals, rankings: { year, list }, ranks: [...state.rivals.ranks, { year, rank }].slice(-60) } };

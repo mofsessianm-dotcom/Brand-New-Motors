@@ -2,7 +2,7 @@
 
 A single-player car-brand tycoon game for the browser, built for Playgama.
 
-Status: playable from the garage through Level 2. Built so far: the Brand Studio (logo and colours), the Car Designer, the Engine Workshop, the Level 1 loop (buyers, pricing, hand-building, sales, flyers, year-end report), the factory, the Test Track with magazine reviews, and the overdraft with its rescue deals and the investor grant. Level 3 can now be reached, but its own features are not built. Not built yet: the bank loan, suppliers, research, staff, rivals and Levels 3 to 5. The game is silent and all art is a first code-drawn version, because no sound or art files have been supplied yet. The latest draft on Playgama is 0.5.0, for testing only: nothing is published. `CLAUDE.md` has the full status.
+Status: playable from the garage to the Legend ending (Level 5), with endless challenges after it. Built: the Brand Studio, the Car Designer, the Engine Workshop, the Level 1 loop, the factory, the Test Track with magazine reviews, the overdraft and rescue deals with the investor grant and the bank loan, suppliers and contracts, research, staff and star hires, the Ad Maker, regions and dealerships, rivals and the Brand Rankings, the materials market and in-house bodies and chassis, random events, and the Level 4 and Level 5 features (motorsport, auto show, awards night, standards board, recalls, concept cars, museum). The game is silent and all art is a first code-drawn version, because no sound or art files have been supplied yet. The latest draft on Playgama is 0.6.0, for testing only: nothing is published. `CLAUDE.md` has the full status.
 
 ## Playing a build
 

@@ -20,6 +20,7 @@ export const newLevel4 = () => ({
   team: null,            // { model, budget } while entered for the season
   season: null,          // { year, races: [{ week, pos }], points: { player, <rival ids> } }
   titles: 0,
+  seasons: 0,            // seasons the team has finished: experience makes it faster
   show: null,            // { model, stand } booked for this year's auto show
   shows: [],             // years shown at
   awards: [],            // [{ year, id, model }]
@@ -71,9 +72,11 @@ export function teamPace(state) {
   if (!m) return 0;
   const r = carStats(m.design, statsCtx(state)).ratings;
   const driver = state.staff && state.staff.stars.includes('reyes') ? MS.driverPace : 0;
-  return 0.5 * r.performance + 0.3 * r.handling + 0.2 * r.reliability + MS.budgetPace[t.budget] + driver;
+  return 0.5 * r.performance + 0.3 * r.handling + 0.2 * r.reliability + MS.budgetPace[t.budget] + driver + teamExperience(state);
 }
-export const rivalPace = (rival, week) => MS.rivalPace + MS.rivalGrowth * years(week) + (rival.fit.thrill ? 4 : 0);
+// What finished seasons add to the team's pace.
+export const teamExperience = (state) => MS.experiencePace * Math.min(MS.experienceMax, state.level4.seasons || 0);
+export const rivalPace = (rival, week) => Math.min(MS.rivalPaceMax, MS.rivalPace + MS.rivalGrowth * years(week)) + (rival.fit.thrill ? 4 : 0);
 export const raceWeek = (i) => 3 + i * MS.raceGap; // week of the year (1-based is 0-based + 1)
 
 // A race weekend: positions for the player and the six rival teams.
@@ -114,7 +117,7 @@ export function seasonEnd(state, addNews) {
   if (!l4.season || !l4.season.races.length) return state;
   const table = Object.entries(l4.season.points).sort((a, b) => b[1] - a[1]);
   const won = table[0][0] === 'player';
-  let s = { ...state, level4: { ...l4, season: null, titles: l4.titles + (won ? 1 : 0) } };
+  let s = { ...state, level4: { ...l4, season: null, titles: l4.titles + (won ? 1 : 0), seasons: (l4.seasons || 0) + 1 } };
   if (won) {
     s = { ...s, flags: { ...s.flags, motorsportSeasonWon: true }, meters: raise(s.meters, BUYER_GROUPS, MS.winAwareness, MS.winReputation) };
     return addNews(s, 'good', 'season_won', { points: table[0][1] });

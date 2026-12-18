@@ -16,7 +16,7 @@ import { CHANNELS, TONES, channelOpen, campaignCost, adPreview, adInfo } from '.
 import { play } from '../core/audio.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
 import { loanInfo, loanTerms } from '../sim/events.js';
-import { teamInfo, teamPace, rivalPace, showInfo, rulePenalties } from '../sim/level4.js';
+import { teamInfo, teamPace, teamExperience, rivalPace, showInfo, rulePenalties } from '../sim/level4.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -292,6 +292,7 @@ export function createMarketing({ store }) {
         ms.append(h('div.l4-table', null, table.map(([id, pts], i) => h(`div.rk-row${id === 'player' ? '.is-me' : ''}`, null, h('strong.rk-pos', { text: String(i + 1) }), h('span.rk-name', { text: id === 'player' ? L.you : STRINGS.rivals[id].name }), h('span.rk-value', { text: String(pts) })))));
       }
       ms.append(h('p.hint', { text: t('level4.pace', { pace: Math.round(teamPace(s)), rival: Math.round(rivalPace(RIVALS[4], s.week)) }) }),
+        h('p.hint', { text: t('level4.experience', { seasons: s.level4.seasons || 0, pace: teamExperience(s), max: B.motorsport.experienceMax }) }),
         button({ label: L.leave, className: 'btn-danger l4-leave', onClick: () => store.dispatch({ type: 'leaveTeam' }) }));
     } else if (!cars.length) ms.append(h('p.hint', { text: L.noCar }));
     else {
@@ -450,7 +451,7 @@ export function createMarket({ store }) {
         h('div.loop-card-head', null, icon('car_designer', 'loop-icon'), h('h2.panel-title', { text: T.name })),
         h('p', { text: T.motto }),
         h('p.hint', { text: t('marketScreen.rivalBest', { list: best }) }),
-        h('p.hint', { text: `${t('marketScreen.rivalHome', { region: STRINGS.regions[r.home].name })} · ${t('marketScreen.rivalValue', { value: formatMoneyShort(rivalValue(r, s.week, s.seed)) })}` }),
+        h('p.hint', { text: `${t('marketScreen.rivalHome', { region: STRINGS.regions[r.home].name })} · ${t('marketScreen.rivalValue', { value: formatMoneyShort(rivalValue(s, r.id)) })}` }),
         h(`p.chip${active ? '.mk-active' : ''}`, null, icon(active ? 'warning' : 'check'), h('span', { text: active ? K.rivalsActive : K.rivalsQuiet }))));
     }
   }

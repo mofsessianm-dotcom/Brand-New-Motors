@@ -19,7 +19,7 @@ export const BALANCE = {
   goalLineBuilds: 100,
   goalReviewScore2: 7,
   goalReputation2: 40,
-  goalHighlandsSales: 500,
+  goalHighlandsSales: 2000,
   goalModelsOnSale: 3,
   goalRankingTop: 3,
   goalRegions: 4,
@@ -278,6 +278,10 @@ export const BALANCE = {
     warStep: 0.02, warMax: 0.1,      // a price war grows this much a month when the player undercuts, up to the max
     warAt: 0.85,                     // the player undercuts when their prices average below this share of what buyers think cars are worth
     launchGap: [40, 70],             // weeks between one rival's new cars
+    // Brand value: every year end each rival moves this share of the way towards a ceiling set by the
+    // player's level (the leader's ceiling here; the others' are their share of it, in rivals.js).
+    valueCeiling: [300000, 700000, 1000000, 4500000, 8000000],
+    valueApproach: 0.18,
   },
 
   // Models on sale at once, by brand level.
@@ -316,8 +320,10 @@ export const BALANCE = {
     driverPace: 4,                   // the development driver (star hire)
     races: 8, raceGap: 6,            // races a season, weeks apart (the first in week 3 of the year)
     points: [10, 6, 4, 3, 2, 1, 0],
-    rivalPace: 66, rivalGrowth: 0.8, // rival teams' pace at the start, and what they gain a year
-    luck: 9,
+    rivalPace: 86, rivalGrowth: 1.1, // rival teams' pace at the start, and what they gain a year
+    rivalPaceMax: 104,               // where the rival teams stop improving
+    experiencePace: 3, experienceMax: 4, // pace each finished season adds to the player's team, for up to this many seasons
+    luck: 10,
     dnfFrom: 100, dnfShare: 260,     // chance of not finishing: (dnfFrom - Reliability) / dnfShare
     winAwareness: 4, winReputation: 1.5, raceAwareness: 0.6,
   },

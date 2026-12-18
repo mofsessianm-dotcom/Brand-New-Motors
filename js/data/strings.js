@@ -585,7 +585,7 @@ export const STRINGS = {
   },
   level4: {
     motorsport: 'Motorsport team',
-    motorsportText: 'Enter the national championship: eight races a year against the six rival teams. Fast, well-handling, reliable cars win; a bigger budget and a development driver help.',
+    motorsportText: 'Enter the national championship: eight races a year against the six rival teams. Fast, well-handling, reliable cars win; a bigger budget, a development driver and seasons of experience help.',
     entry: 'Entry {cost} a season',
     budget: 'Budget',
     budgets: ['Club', 'Serious', 'Works'],
@@ -599,6 +599,7 @@ export const STRINGS = {
     you: 'You',
     titles: 'Championships won: {count}',
     pace: 'Your pace {pace} · rivals about {rival}',
+    experience: 'Seasons finished: {seasons}, worth +{pace} pace. Each one makes the team faster, up to {max}.',
     noCar: 'Put a car on sale to race it.',
     autoShow: 'Auto show',
     concept: 'Concept car (a saved design)',

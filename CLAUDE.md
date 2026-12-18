@@ -113,7 +113,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 7. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant, chosen by the owner from the design document because the text of Prompt 8 was not available.
+Last updated: end of session 8. Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending.
 
 ### Phases
 
@@ -124,11 +124,14 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 | Brand Studio and `renderLogo` | Built |
 | Car Designer, `renderCar`, parts catalogue, car stats model | Built |
 | Level 1 loop (buyers, pricing, hand-building, sales, money, flyers, year-end report, guide) | Built. The guided first build is basic. |
-| Engine Workshop | Built. Hybrid and electric units can be designed but not fitted to cars. The tech level is fixed at 1. |
+| Engine Workshop | Built. The Engines research branch raises the tech level; hybrid and electric units fit cars once researched. |
 | Factory (Level 2) | Built, with the gaps listed below. |
 | Test Track, prototypes, hidden faults, launch reveal, reviews, press cuttings | Built, with the gaps listed below. |
-| Overdraft and rescue deals, investors, brand value, rewarded investor grant | Built, with the gaps listed below. The bank loan is not built. |
-| Suppliers with contracts and delivery, research, staff, rivals, regions after Portside, marketing beyond flyers, Levels 3 to 5 features | Not built |
+| Overdraft and rescue deals, investors, brand value, rewarded investor grant | Built, with the gaps listed below. |
+| Suppliers with contracts and delivery, research, Ad Maker and channels, staff and star hires | Built in session 8 |
+| Regions and dealerships, rivals and Brand Rankings, materials market, in-house bodies and chassis, events, bank loan | Built in session 8 |
+| Level 4 (motorsport, auto show, awards night, standards board, recalls), Level 5 (Legend ending, museum, concept cars, endless challenges) | Built in session 8 |
+| Whole-game bot (`tests/bot-late.js`) and pacing | Built. The game is shorter than the design's targets: see "Session 8: gaps and caveats" and question S13. |
 
 ### Test Track: how it is built
 
@@ -145,10 +148,10 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - Every model on sale at Level 2 counts toward the two-model limit, so a player with two cars on sale must take one off before launching a third. The launch button says so.
 - The prototype's drive on the track is a simple animation (the road moves, the car bobs, shakes, brakes or meets the barrier). It was checked to start and stop with the game clock, not measured for frame time.
 - The interstitial after a review is requested through the same `adBreak` call as the others, and like them has not been seen: the local test platform reports ads as unsupported.
-- Not built: ads that overclaim hurting a review (no Ad Maker yet), the `reviewer` and `dummy` portraits, recalls. `bestEcoReview` (Level 4 goal) is never set, because hybrids and electrics cannot be fitted yet.
+- Not built: the `reviewer` and `dummy` portraits. (Overclaiming ads, recalls and `bestEcoReview` were added in session 8.)
 - The older browser check "the top bar and the garage sign show the saved logo" depended on a random logo and failed about one run in several. It now looks for the brand name anywhere on the sign.
 
-### Session 8 progress (the owner asked to build every remaining phase, then play-test at the end)
+### Session 8: how the new phases are built
 
 - Suppliers and contracts: built. `js/data/suppliers.js` (12), `js/sim/suppliers.js`, `js/ui/suppliers.js` (the Parts screen). Save version 9. Exclusive, carbon (Level 3) and performance (Level 4) parts added to `js/data/parts.js`. Deliveries can be a week late; auto-reorder now keeps two weeks of parts. Bots call `botTick`, which takes a rescue if one is due.
 - Research: built. `js/data/research.js`, `js/sim/research.js`, `js/ui/research.js`. Save version 10. Car stats now take a stats context (`statsCtx(state)`: level plus research bonus) wherever a level was passed; a plain level still works and means no research. Hybrid and electric units fit cars once researched (electric cars get the fixed `gb_single` gearbox and a range figure).
@@ -159,6 +162,17 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - Events and the bank loan: built. `js/data/events.js`, `js/sim/events.js` (also the loan), event dialog `openEvent` in `js/ui/moments.js`, loan card on the Money screen. Save version 15. Bots and `BNM.skipWeeks` take an open event's last (cautious) option. Test hook `BNM.openEvent(id)`.
 - Level 4: built. `js/sim/level4.js` (motorsport, auto show, awards night, standards board rules, recalls), cards on the Marketing screen and the Market screen. Save version 16. Recalls reuse the event dialog (`events.open = { id: 'recall', model }`). `stats.bestEcoReview` is set at launch for hybrid and electric cars.
 - Level 5: built. `js/sim/legend.js` (the story from real history, endless challenges), `openLegend` and `openMuseum` in `js/ui/moments.js`, museum button on the Brand Card, challenge on the hub. Save version 17. Test hooks `BNM.setFlag`, `BNM.meetGoals()` (Level 4 only), `BNM.showLegend()`, `BNM.showMuseum()`.
+- Whole-game bot: `tests/bot-late.js` plays from Level 3 to the Legend ending (`node tests/bot-late.js 1,2,3` for any seeds); `npm test` plays seed 2 all the way through and checks there is no rescue, the save stays valid and small, and the challenges begin.
+- Late tuning: brand value counts operating profit (spending on research, equipment, tooling and ads no longer lowers it); rival brand values move 18% a year towards a ceiling set by the player's level (`rivals.valueCeiling`); the Highlands goal is 2,000 cars; rival race teams start at pace 86, gain 1.1 a year and stop at 104, and the player's team gains 3 pace for each finished season, up to four (`level4.seasons`, no save version change: old saves read it as 0); each week new orders are taken from every region in turn, so a full waiting list no longer shuts one region out (before, Sunreach sold nothing).
+
+### Session 8: gaps and caveats
+
+- Pacing: the bots reach Level 3 at weeks 316 to 497 (design: about 350), Level 4 at weeks 626 to 769 (design: about 950) and Level 5 at weeks 672 to 960 (design: about 1,900), so the whole game is about 80 minutes of play rather than 3 hours. A brand stops growing soon after each level-up, so the goals are met as soon as the new features are bought. Question S13 in `docs/QUESTIONS.md` asks the owner what to do.
+- Every new system is tuned by bots and tests, not by people. The bots never use the Ad Maker's overclaims, the auto show's concept option, the loan or most events on purpose, so those numbers are set by hand.
+- Motorsport races are shown as a points table and news lines; there is no race animation. Rival car launches are news only.
+- The Legend story and the museum are text and drawn cars, with no portraits or ceremony art.
+- No character portraits are drawn or used anywhere yet (mechanic, banker, reviewer, star hires and the rest). Their slots are listed in `docs/ASSETS.md`.
+- No new audio slots were added for the new features; the game is still silent.
 
 ### Going broke: how it is built
 
@@ -177,11 +191,11 @@ Last updated: end of session 7. Session 6 built the Test Track and reviews (Prom
 - The rewarded placement is called `investor_grant`. The Bridge config file has no rewarded placements listed; if a platform needs one mapped, add it to `playgama-bridge-config.json`.
 - None of the bots ever goes below zero, so the overdraft and rescue numbers are tuned by hand, not by bots. A careless bot that overspends would be worth adding.
 - The rescue buttons are plain lists; the `banker` and `investor` portraits are not used yet.
-- The bank loan from the design's Money section is not built.
+- The bank loan was built in session 8 (loan card on the Money screen).
 
 ### Factory: gaps and caveats
 
-- Money still piles up once a line runs: in the factory bot's seed 1, cash is about 33,000 at the end of Year 1 and over a million by Year 5. The cause is that the later money sinks (research, dealerships, staff, more marketing) do not exist yet. Rebalance when those systems arrive.
+- Money still piles up once a line runs: in the factory bot's seed 1, cash is about 63,000 at the end of Year 1 and over a million by Year 6, and the whole-game bot ends with 4.5 to 11 million. Research, dealerships, staff and marketing now exist but cost too little against a running factory's profit. Worth retuning after the owner's play-test.
 - With one model on sale and a fully crewed line, a factory only just breaks even. The bot stays afloat because its second car arrives. A player who hires ahead of demand will now meet the overdraft.
 - The animation was measured in headless desktop Chromium (60 frames a second, worst frame 33 ms), not on a real low-end laptop.
 - The second and third lines are checked by tests and the layout audit, but not clicked through in the browser check.

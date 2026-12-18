@@ -27,6 +27,7 @@ import { BUYERS } from '../js/data/buyers.js';
 import { verdict, verdicts, suggestPrice, monthlyDemand, ratingFit } from '../js/sim/market.js';
 import { garageCapacity, upgradeInfo, priceLimits } from '../js/sim/reduce.js';
 import { playLevel1, playLevel2 } from './bot.js';
+import { playToLegend } from './bot-late.js';
 import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt } from '../js/ui/logo-art.js';
@@ -52,7 +53,7 @@ import { STARS } from '../js/data/stars.js';
 import { REGIONS_DATA } from '../js/data/regions.js';
 import { RIVALS } from '../js/data/rivals.js';
 import { dealerInfo, sellingIn, coverage, dealerUpkeep, regionOpen, parseOrder, validOrder } from '../js/sim/regions.js';
-import { competition, rivalFit, rivalValue, yearRankings } from '../js/sim/rivals.js';
+import { competition, rivalFit, rivalValue, yearRankings, growRivals } from '../js/sim/rivals.js';
 import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../js/data/materials.js';
 import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js';
 import { EVENTS } from '../js/data/events.js';
@@ -1511,6 +1512,13 @@ test('regions: the Highlands open at Level 3, sell only through dealerships, and
   assert.ok(regionOpen(four, 'metro_bay') && !regionOpen(four, 'sunreach'));
   for (let i = 0; i < 3; i += 1) four = reduce(four, { type: 'openDealer', region: 'metro_bay' });
   assert.ok(regionOpen(four, 'sunreach'));
+  // A full waiting list never shuts out a region: orders are taken from each region in turn.
+  const hot = (area) => Object.fromEntries(Object.keys(area).map((g) => [g, 90]));
+  let busy = { ...s, meters: { ...s.meters, awareness: { ...s.meters.awareness, portside: hot(s.meters.awareness.portside), highlands: hot(s.meters.awareness.highlands) } } };
+  busy = reduce(busy, { type: 'setPrice', id: busy.models[0].id, price: priceLimits(carStats(busy.models[0].design, 3).numbers.cost).min });
+  let seenHighlands = false;
+  for (let i = 0; i < 8; i += 1) { busy = reduce(busy, { type: 'tick' }); if (busy.models[0].queue.some((k) => parseOrder(k).region === 'highlands')) seenHighlands = true; }
+  assert.ok(busy.models[0].queue.length >= 4 && seenHighlands, `queue ${busy.models[0].queue}`);
   assert.equal(parseOrder('eco@metro_bay').region, 'metro_bay');
   assert.equal(parseOrder('eco').region, 'portside');
   assert.ok(validOrder('eco@sunreach') && !validOrder('eco@moon') && !validOrder('aliens'));
@@ -1557,7 +1565,13 @@ test('rankings: published every year end, and the goals tick only at their level
   const low = yearRankings({ ...s, level: 3 }, 0, 2, (x) => x);
   assert.equal(low.rivals.ranks.at(-1).rank, 7);
   assert.ok(!low.flags.rankedTopThree);
-  assert.ok(rivalValue(RIVALS[0], 48 * 10) > rivalValue(RIVALS[0], 0), 'rivals grow');
+  // Rivals grow towards a ceiling set by the player's level, so the race can always be won.
+  let g = { ...s, level: 3 };
+  for (let i = 0; i < 40; i += 1) g = growRivals(g);
+  const lead = Math.max(...RIVALS.map((r) => rivalValue(g, r.id)));
+  assert.ok(lead <= B.rivals.valueCeiling[2] * 1.06 && lead > B.rivals.valueCeiling[2] * 0.8, `leader at Level 3 settles near the ceiling: ${lead}`);
+  const g4 = growRivals({ ...g, level: 4 });
+  assert.ok(Math.max(...RIVALS.map((r) => rivalValue(g4, r.id))) > lead, 'they grow when the player reaches Level 4');
   assert.equal(modelsMax(s), B.modelsMax[0]);
   assert.equal(modelsMax({ level: 3 }), 4 - 0 * 1 && B.modelsMax[2]);
   const { regions, rivals, ...rest } = playLevel1('sensible', 7).state;
@@ -1728,6 +1742,11 @@ test('motorsport: entering costs money, eight races are run, points add up, and 
   assert.ok(teamPace(fast) > rivalPace(RIVALS[4], 0), `pace ${teamPace(fast)} against ${rivalPace(RIVALS[4], 0)}`);
   for (let i = 0; i < 48; i += 1) { fast = reduce(fast, { type: 'tick' }); if (fast.events.open) fast = reduce(fast, { type: 'chooseEvent', option: 'no' }); }
   assert.ok(fast.flags.motorsportSeasonWon && fast.level4.titles === 1, 'the champion is crowned');
+  // Experience: each finished season adds pace, up to a limit; rival teams stop improving at a cap.
+  assert.equal(fast.level4.seasons, 1);
+  assert.equal(teamPace(fast) - teamPace({ ...fast, level4: { ...fast.level4, seasons: 0 } }), B.motorsport.experiencePace);
+  assert.equal(teamPace({ ...fast, level4: { ...fast.level4, seasons: 50 } }) - teamPace({ ...fast, level4: { ...fast.level4, seasons: 0 } }), B.motorsport.experiencePace * B.motorsport.experienceMax);
+  assert.equal(rivalPace(RIVALS[0], 48 * 200), B.motorsport.rivalPaceMax);
   assert.deepEqual(validateState(fast), []);
 });
 
@@ -2018,4 +2037,19 @@ test('factory bot: Level 3 is reached through all four Level 2 goals, review inc
     assert.equal(r.hiddenFaults, 0, 'the bot tested and fixed everything');
     assert.ok(JSON.stringify(writeGame(r.state)).length < B.saveBudgetBytes);
   }
+});
+
+// The whole game can be finished: a sensible player goes from a new game to the Legend ending without
+// a rescue, the save stays valid and under the size limit, and the endless challenges begin.
+test('a whole game: a sensible player becomes a Legend', () => {
+  const r = playToLegend(2, 1600);
+  const s = r.state;
+  assert.equal(s.level, B.maxLevel, `levels reached ${JSON.stringify(r.reached)}`);
+  assert.ok(s.legend.week !== null && s.legend.challenge, 'the Legend story ran and a challenge is set');
+  assert.equal(s.money.rescues, 0);
+  assert.ok(r.reached[3] < r.reached[4] && r.reached[4] < r.reached[5]);
+  assert.deepEqual(validateState(s), []);
+  const bytes = Buffer.byteLength(writeGame(s)) * 2 + Buffer.byteLength(writeSettings(DEFAULT_SETTINGS));
+  assert.ok(bytes < B.saveBudgetBytes, `save is ${bytes} bytes`);
+  assert.deepEqual(readGame(writeGame(s)).week, s.week, 'the finished game saves and loads');
 });

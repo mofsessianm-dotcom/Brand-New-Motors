@@ -79,20 +79,26 @@ export function runWeek(stateIn, addNews) {
     if (!st.buildable) continue;
     const before = { ...s, meters: { ...s.meters, awareness, reputation } };
     const buzz = buzzFactor(m, s.week); // a fresh review brings buyers in, or keeps them away, for a while
-    // Every region the brand sells in: Portside, and wherever it has dealerships.
+    // Every region the brand sells in: Portside, and wherever it has dealerships. Each region's orders
+    // are taken in turn, so a full waiting list never shuts out the regions further down the list.
+    const byRegion = [];
     for (const region of sellingIn(before)) {
+      const keys = [];
       for (const v of verdicts(before, st.ratings, m.price, region)) {
         const expected = (v.perMonth / B.weeksPerMonth) * buzz;
         let roll;
         [roll, rng] = next(rng);
         const orders = Math.floor(expected) + (roll < expected - Math.floor(expected) ? 1 : 0);
-        const key = orderKey(v.buyer.id, region);
-        if (onLine.has(m.id)) {
-          const waiting = fac.backlog[m.id] || (fac.backlog[m.id] = []);
-          for (let i = 0; i < orders && waiting.length < F.backlogMax; i += 1) waiting.push([key, s.week]);
-        } else for (let i = 0; i < orders && m.queue.length < cap * G.queueWeeks; i += 1) m.queue.push(key);
+        for (let i = 0; i < orders; i += 1) keys.push(orderKey(v.buyer.id, region));
       }
+      byRegion.push(keys);
     }
+    const turns = [];
+    for (let i = 0; byRegion.some((list) => i < list.length); i += 1) for (const list of byRegion) if (i < list.length) turns.push(list[i]);
+    if (onLine.has(m.id)) {
+      const waiting = fac.backlog[m.id] || (fac.backlog[m.id] = []);
+      for (const key of turns) { if (waiting.length >= F.backlogMax) break; waiting.push([key, s.week]); }
+    } else for (const key of turns) { if (m.queue.length >= cap * G.queueWeeks) break; m.queue.push(key); }
   }
 
   // What every sale does, however the car was built: money in, word of mouth, Reputation, Identity.
