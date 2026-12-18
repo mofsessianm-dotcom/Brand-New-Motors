@@ -161,7 +161,8 @@ export async function loadGame(report, startedAt) {
   });
 
   // Test tools: ?debug=1, or #debug where the address cannot carry a query (the claude.ai preview).
-  const debugOn = new URLSearchParams(location.search).get('debug') === '1' || location.hash === '#debug';
+  // The claude.ai test build (tools/artifact/preview-bridge.js) also switches them on.
+  const debugOn = new URLSearchParams(location.search).get('debug') === '1' || location.hash === '#debug' || window.BNM_TEST_TOOLS === true;
   const bootInfo = { timeToPlayableMs: null, initialDownloadBytes: null, initialRequests: null };
   let debugTools = null;
 

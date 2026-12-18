@@ -23,8 +23,11 @@ const fonts = `<style>
 const search = 'A car-brand tycoon game. Design a logo and cars, hand-build them in a garage, then run a factory, '
   + 'test prototypes, research, advertise and race, and grow a small workshop into a legendary motor brand. '
   + 'Shaded cars and a dark showroom look, like a business sim or tycoon game.';
+// TEST=1 builds the test version: saves kept between visits (preview-bridge.js) and the test tools on.
+const test = process.env.TEST === '1';
+if (test) cpSync(join(root, 'tools', 'artifact', 'preview-bridge.js'), join(out, 'preview-bridge.js'));
 let html = readFileSync(join(root, 'index.html'), 'utf8')
-  .replace(/\s*<script src="playgama-bridge\.js"><\/script>/, '')
+  .replace(/(\s*)<script src="playgama-bridge\.js"><\/script>/, test ? '$1<script src="preview-bridge.js"></script>' : '')
   .replace(', viewport-fit=cover', '') // without the Bridge there is no safe area to keep to, so stay out of notches
   .replace(/(<title>[^<]*<\/title>)/, `$1\n  <meta name="claude:search" content="${search}">\n  ${fonts}`);
 writeFileSync(join(out, 'index.html'), html);
