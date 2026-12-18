@@ -9,6 +9,7 @@ import { carStats, cleanDesign, validateDesign, freeDesignName } from './car.js'
 import { checkText } from './text-filter.js';
 import { verdict } from './market.js';
 import { next, nextInt } from './rng.js';
+import { statsCtx } from './research.js';
 
 const T = B.track;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -76,10 +77,10 @@ function rollFaults(design, level, rngIn) {
 // Why a prototype can or cannot be built: { ok, cost, reason }
 export function prototypeInfo(state, designIn) {
   const design = cleanDesign(designIn);
-  const cost = prototypeCost(design, state.level);
+  const cost = prototypeCost(design, statsCtx(state));
   if (!trackOpen(state)) return { ok: false, cost, reason: 'locked' };
   if (state.prototype) return { ok: false, cost, reason: 'busy' };
-  if (!carStats(design, state.level).buildable) return { ok: false, cost, reason: 'not_buildable' };
+  if (!carStats(design, statsCtx(state)).buildable) return { ok: false, cost, reason: 'not_buildable' };
   if (state.cash < cost) return { ok: false, cost, reason: 'cash' };
   return { ok: true, cost };
 }
@@ -235,7 +236,7 @@ export const buzzWeeksLeft = (model, week) => (model.review ? Math.max(0, T.buzz
 export function launchPrototype(state, makeModel, addNews) {
   const p = state.prototype;
   if (!p) return state;
-  const [review, rng] = writeReview(p.design, state.level, p.price, p.faults, p.done.length, state.week, state.rng);
+  const [review, rng] = writeReview(p.design, statsCtx(state), p.price, p.faults, p.done.length, state.week, state.rng);
   let s = makeModel(state, p.design, p.price, { hiddenFaults: hiddenShare(p), review });
   if (s === state) return state;
   const model = s.models[s.models.length - 1];

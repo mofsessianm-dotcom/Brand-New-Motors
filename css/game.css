@@ -1199,3 +1199,26 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .sup-contract > span { flex: 1 1 10rem; min-width: 0; }
 .sup-contract .btn { flex: none; }
 .sup-options { display: flex; flex-direction: column; gap: 0.4rem; }
+
+/* ---------- Research ---------- */
+.research { grid-template-rows: auto auto minmax(0, 1fr); }
+.rs-project { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; flex-wrap: wrap; }
+.rs-project.is-busy { box-shadow: inset 0.3rem 0 0 var(--accent), 0 0.2rem 0 var(--ink); }
+.rs-project-icon { flex: none; width: 1.9rem; height: 1.9rem; color: var(--accent); }
+.rs-project .btn { flex: none; }
+.rs-main { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 14rem; min-width: 0; }
+.rs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0.5rem; align-content: start; padding-right: 0.2rem; }
+.rs-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.6rem 0.7rem; border: var(--line) solid var(--ink); border-radius: var(--radius); background: var(--panel); box-shadow: 0 0.2rem 0 var(--ink); }
+.rs-card .btn { align-self: flex-start; }
+.rs-head { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.rs-icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--accent); }
+.rs-name { font: 800 1.1rem/1.2 var(--font-display); flex: 1 1 auto; min-width: 0; }
+.rs-pips { display: inline-flex; gap: 0.2rem; flex: none; }
+.rs-pip { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 0.12rem solid var(--ink); background: #3a4462; }
+.rs-pip.is-on { background: var(--good); }
+.rs-pip.is-busy { background: var(--warn); }
+.rs-sub { margin: 0; color: var(--muted); }
+.rs-next { margin: 0; font-weight: 700; display: flex; gap: 0.35rem; align-items: flex-start; }
+.rs-next .icon { flex: none; width: 1.2rem; height: 1.2rem; color: var(--good); }
+.rs-lock { align-self: flex-start; white-space: normal; border-radius: 0.8rem; }
+.slot-row.is-fixed { opacity: 0.8; }

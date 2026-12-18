@@ -397,6 +397,16 @@ try {
   check('an exclusive part is locked in the Car Designer until three stars', await page.evaluate(() => { BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[4].click(); return [...document.querySelectorAll('.part-card.is-locked')].some((b) => /Exclusive/.test(b.textContent)); }));
   await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
 
+  // ---- Research ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(98); BNM.pause(true); BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.goto('research'); });
+  check('the Research screen lists seven branches', await page.evaluate(() => document.querySelectorAll('.rs-card').length === 7 && !!document.querySelector('.rs-start-safety')));
+  const cashBeforeResearch = await page.evaluate(() => BNM.state().cash);
+  await page.click('.rs-start-safety');
+  check('a project is started by clicking, and paid for', await page.evaluate((c) => { const p = BNM.state().research.project; return p && p.branch === 'safety' && BNM.state().cash === c - 10000 && /In the lab/.test(document.querySelector('.rs-top').textContent); }, cashBeforeResearch));
+  await page.evaluate(() => { BNM.skipWeeks(6); BNM.closeDialogs(); });
+  check('a finished project shows a filled tier and frees the lab', await page.evaluate(() => BNM.state().research.done.safety === 1 && document.querySelectorAll('.rs-card[data-branch="safety"] .rs-pip.is-on').length === 1 && /empty/.test(document.querySelector('.rs-top').textContent)));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

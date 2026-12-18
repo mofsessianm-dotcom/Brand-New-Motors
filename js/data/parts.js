@@ -99,6 +99,9 @@ export const PARTS = [
   P('bd_carbon', 'panels', 3, 3, 'tamberlyn', 2600, 55, { style: 6, reliability: 2, safety: 2 }),
   P('ch_carbon', 'chassis', 3, 3, 'tamberlyn', 3800, 120, { handling: 14, safety: 10, reliability: -2 }, { load: 1600 }),
 
+  // The single-speed drive unit an electric motor brings with it. Never chosen by hand.
+  P('gb_single', 'gearbox', 2, 4, 'velloran', 0, 22, { comfort: 4 }, { nmMax: 2000, accel: 0.9, fuelUse: 1, fixed: true }),
+
   // Level 4: performance parts.
   P('en_v12_60', 'powertrain', 3, 4, 'kestrine', 9800, 290, { comfort: 6, style: 6, reliability: -4 }, { kw: 380, nm: 600, bulk: 5, thirst: 16.5, fuel: 'petrol' }),
   P('gb_race', 'gearbox', 3, 4, 'kestrine', 2400, 58, { handling: 3, comfort: -4 }, { nmMax: 720, accel: 0.85, fuelUse: 1 }),

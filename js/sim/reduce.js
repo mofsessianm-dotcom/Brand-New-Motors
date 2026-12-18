@@ -18,7 +18,9 @@ import { cleanEngine, toolingFor } from './engine.js';
 import { trackOpen, buildPrototype, runTests, trackWeek, fixFault, scrapPrototype, launchPrototype } from './track.js';
 import { overdraftWeek, takeRescue, buyBackShare, takeGrant } from './money.js';
 import { signContract, cancelContract } from './suppliers.js';
+import { startProject, cancelProject, researchWeek } from './research.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
+import { statsCtx } from './research.js';
 
 export function addNews(state, kind, key, params = {}) {
   const id = state.newsSeq + 1;
@@ -48,6 +50,7 @@ function tickWeek(state) {
 
   s = runWeek(s, addNews);
   s = trackWeek(s, addNews);
+  s = researchWeek(s, addNews);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -165,7 +168,7 @@ export const modelsMax = () => B.garage.modelsMax;
 
 function launchModel(state, designIn, priceIn, extra = null) {
   const design = cleanDesign(designIn);
-  const stats = carStats(design, state.level);
+  const stats = carStats(design, statsCtx(state));
   if (!stats.buildable || modelsOnSale(state) >= modelsMax()) return state;
   const price = cleanPrice(priceIn, stats.numbers.cost);
   if (price === null) return state;
@@ -223,6 +226,15 @@ export function reduce(state, action) {
       break;
     // ---------- Going broke ----------
     // ---------- Suppliers ----------
+    // ---------- Research ----------
+    case 'startResearch':
+      s = startProject(state, action.branch, addNews);
+      if (s === state) return state;
+      break;
+    case 'cancelResearch':
+      s = cancelProject(state, addNews);
+      if (s === state) return state;
+      break;
     case 'signContract':
       s = signContract(state, action.supplier, Number(action.weeks), addNews);
       if (s === state) return state;
@@ -291,7 +303,7 @@ export function reduce(state, action) {
       break;
     // ---------- The Test Track ----------
     case 'buildPrototype':
-      s = buildPrototype(state, action.design, cleanPrice(action.price, carStats(cleanDesign(action.design), state.level).numbers.cost), addNews);
+      s = buildPrototype(state, action.design, cleanPrice(action.price, carStats(cleanDesign(action.design), statsCtx(state)).numbers.cost), addNews);
       if (s === state) return state;
       break;
     case 'runTests':
@@ -304,7 +316,7 @@ export function reduce(state, action) {
       break;
     case 'setPrototypePrice': {
       if (!state.prototype) return state;
-      const price = cleanPrice(action.price, carStats(state.prototype.design, state.level).numbers.cost);
+      const price = cleanPrice(action.price, carStats(state.prototype.design, statsCtx(state)).numbers.cost);
       if (price === null || price === state.prototype.price) return state;
       s = { ...state, prototype: { ...state.prototype, price } };
       break;
@@ -323,7 +335,7 @@ export function reduce(state, action) {
       break;
     case 'setPrice':
       s = patchModel(state, action.id, (m) => {
-        const price = cleanPrice(action.price, carStats(m.design, state.level).numbers.cost);
+        const price = cleanPrice(action.price, carStats(m.design, statsCtx(state)).numbers.cost);
         return price === null || price === m.price ? m : { ...m, price };
       });
       if (s === state) return state;
@@ -379,7 +391,8 @@ export function reduce(state, action) {
       // Tooling up a new engine, or a cheaper variant of one the brand already makes.
       if (state.level < B.engine.unlockLevel || state.engines.length >= B.engine.enginesMax) return state;
       const e = cleanEngine({ ...action.engine, id: null, tech: state.tech });
-      if ((e.kind === 'hybrid' && state.level < B.engine.hybridLevel) || (e.kind === 'electric' && state.level < B.engine.electricLevel)) return state;
+      // Hybrid and electric units need the Electric research (and the brand level it asks for).
+      if ((e.kind === 'hybrid' && !statsCtx(state).bonus.hybrid) || (e.kind === 'electric' && !statsCtx(state).bonus.electric)) return state;
       const tool = toolingFor(e, state.engines);
       if (state.cash < tool.cost) return state;
       const named = checkText(e.name, { max: NAME_MAX });

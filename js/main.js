@@ -28,6 +28,7 @@ import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
 import { createTrack } from './ui/track.js';
 import { createSuppliers } from './ui/suppliers.js';
+import { createResearch } from './ui/research.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
 import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue } from './ui/moments.js';
@@ -188,6 +189,7 @@ export async function loadGame(report, startedAt) {
     if (store.get().level < B.engine.unlockLevel) { toast(t('workshop.lockedNote', { level: B.engine.unlockLevel }), 'warn'); return; }
     screens.show('engines');
   } }));
+  screens.register('research', () => createResearch({ store }));
   screens.register('factory', () => {
     factory = createFactory({ store, getSettings: () => settings, onOpenModel: (id) => openPricing({ modelId: id }) });
     const leave = factory.leave;
@@ -289,7 +291,7 @@ export async function loadGame(report, startedAt) {
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
-      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract'].includes(action.type)) worthSaving = worthSaving || action.type;
+      'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch'].includes(action.type)) worthSaving = worthSaving || action.type;
     if (s.report && (!prev.report || action.type === 'replace')) setTimeout(showReport, 60);
     if (s.pendingReview !== null && (prev.pendingReview === null || action.type === 'replace')) setTimeout(showLaunch, 80);
     // Going broke: the overdraft is explained once when it opens, and the rescue deals when it runs out.

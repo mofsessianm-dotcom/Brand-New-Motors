@@ -10,6 +10,7 @@ import { buzzFactor } from './track.js';
 import { investorCut } from './money.js';
 import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers } from './factory.js';
 import { suppliersWeek } from './suppliers.js';
+import { statsCtx } from './research.js';
 
 const G = B.garage;
 const F = B.factory;
@@ -67,7 +68,7 @@ export function runWeek(stateIn, addNews) {
   const models = s.models.map((m) => ({ ...m, queue: [...m.queue] }));
   for (const m of models) {
     if (!m.onSale) continue;
-    const st = carStats(m.design, s.level);
+    const st = carStats(m.design, statsCtx(s));
     if (!st.buildable) continue;
     const before = { ...s, meters: { ...s.meters, awareness, reputation } };
     const buzz = buzzFactor(m, s.week); // a fresh review brings buyers in, or keeps them away, for a while
@@ -108,7 +109,7 @@ export function runWeek(stateIn, addNews) {
   let builtOnLine = 0; let ownEngineBuilt = false;
   const facWeek = { sold: 0, lost: 0 };
   if (hasFactory) {
-    const made = produce(fac, models, s.level, s.week, { seed: s.seed, suppliers: s.suppliers });
+    const made = produce(fac, models, statsCtx(s), s.week, { seed: s.seed, suppliers: s.suppliers });
     builtOnLine = made.built; ownEngineBuilt = made.ownEngine;
     week.built += made.built;
     for (const stop of made.stopped) news.push(['bad', 'line_stopped', stop]);
@@ -116,7 +117,7 @@ export function runWeek(stateIn, addNews) {
     for (const m of models) {
       if (!fac.finished[m.id]) continue;
       const waiting = fac.backlog[m.id] || [];
-      const st = carStats(m.design, s.level);
+      const st = carStats(m.design, statsCtx(s));
       while (fac.finished[m.id] && (waiting.length || m.queue.length)) {
         const group = waiting.length ? waiting.shift()[0] : m.queue.shift();
         addWarranty(fac, takeFinished(fac, m.id), st.numbers.cost);
@@ -143,9 +144,9 @@ export function runWeek(stateIn, addNews) {
   while (slots > 0) {
     const m = models.filter((x) => x.queue.length && !onLine.has(x.id)).sort((a, b) => a.lastBuiltWeek - b.lastBuiltWeek)[0];
     if (!m) break;
-    const st = carStats(m.design, s.level);
+    const st = carStats(m.design, statsCtx(s));
     // Parts are bought at the brand's own prices, after any supplier discounts.
-    const slotPrices = slotCosts(m.design, s.level, s.suppliers);
+    const slotPrices = slotCosts(m.design, statsCtx(s), s.suppliers);
     const cost = slotPrices.reduce((a, b) => a + b, 0);
     // The buyer pays on order, so their money helps buy the parts. A car that sells for more than
     // it costs is always built, even from an overdraft.
@@ -194,7 +195,7 @@ export function runWeek(stateIn, addNews) {
     const due = running + warranty;
     const paid = due;
     cash -= paid;
-    const parts = autoReorder(fac, models, s.level, cash, s.suppliers, supSpend) + (s.weekSpend.parts || 0);
+    const parts = autoReorder(fac, models, statsCtx(s), cash, s.suppliers, supSpend) + (s.weekSpend.parts || 0);
     cash -= parts - (s.weekSpend.parts || 0);
     const paidWarranty = Math.max(0, paid - running);
     week.fixed += paid - paidWarranty; week.parts += parts;

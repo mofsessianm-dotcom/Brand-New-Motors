@@ -44,6 +44,8 @@ import { brandValue, brandValueParts, overdraftWeeksLeft, investorOffer, investo
 import { lineCost, slotCosts } from '../js/sim/factory.js';
 import { starsOf, discountOf, partUnlocked, suppliersWeek, contractOf, onTimeOf, cancelCost, deliveryOnTime } from '../js/sim/suppliers.js';
 import { partById } from '../js/data/parts.js';
+import { projectInfo, focusDiscount, statsCtx, researchBonus } from '../js/sim/research.js';
+import { BRANCHES, RESEARCH } from '../js/data/research.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -384,7 +386,7 @@ test('ratings stay between 0 and 100 and the numbers stay sensible', () => {
     const n = s.numbers;
     assert.ok(n.topSpeed > 60 && n.topSpeed < 400, `${d.body} top speed ${n.topSpeed}`);
     assert.ok(n.accel100 >= 2 && n.accel100 < 60 && n.accel60 < n.accel100, `${d.body} 0-100 ${n.accel100}`);
-    assert.ok(n.fuelUse > 2 && n.fuelUse < 30, `${d.body} fuel ${n.fuelUse}`);
+    assert.ok(n.fuelUse > 1 && n.fuelUse < 40, `${d.body} fuel ${n.fuelUse}`);
     assert.ok(n.weight > 500 && n.weight < 3500 && n.cost > 2000, `${d.body} weight ${n.weight} cost ${n.cost}`);
   }
 });
@@ -1260,6 +1262,85 @@ test('suppliers: late deliveries are decided by the seed, and stars build up as 
   const { suppliers, ...rest } = old;
   void suppliers;
   assert.deepEqual(readGame(wrap(8, rest)).suppliers, {});
+});
+
+// ---------- Research ----------
+test('research: tiers open by level, cost money and weeks, and focus areas make them cheaper', () => {
+  let s = reduce(createNewGame(21), { type: 'debugAddCash', amount: 500000 });
+  assert.equal(reduce(s, { type: 'startResearch', branch: 'safety' }), s, 'closed at Level 1');
+  s = reduce(s, { type: 'debugSetLevel', level: 2 });
+  const info = projectInfo(s, 'safety');
+  assert.ok(info.ok && info.cost === B.research.cost[0] && info.weeks === B.research.weeks[0]);
+  const before = s.cash;
+  s = reduce(s, { type: 'startResearch', branch: 'safety' });
+  assert.equal(s.cash, before - info.cost);
+  assert.equal(projectInfo(s, 'design').reason, 'busy', 'one project at a time');
+  for (let i = 0; i < info.weeks - 1; i += 1) s = reduce(s, { type: 'tick' });
+  assert.equal(s.research.done.safety, 0, 'not done early');
+  s = reduce(s, { type: 'tick' });
+  assert.equal(s.research.done.safety, 1);
+  assert.equal(s.research.project, null);
+  assert.ok(s.news.some((n) => n.key === 'research_done'));
+  // Tier 3 waits for Level 3.
+  s = reduce(s, { type: 'startResearch', branch: 'safety' });
+  for (let i = 0; i < B.research.weeks[1]; i += 1) s = reduce(s, { type: 'tick' });
+  assert.equal(s.research.done.safety, 2);
+  assert.equal(projectInfo(s, 'safety').reason, 'level');
+  // A Safety focus takes 20% off Safety research.
+  const focused = { ...s, brand: { ...s.brand, focus: ['safety', 'eco'] } };
+  assert.equal(focusDiscount(focused, 'safety'), 0.2);
+  assert.equal(projectInfo(focused, 'electric').cost, B.research.cost[0] * 0.8);
+  const rel = { ...s, brand: { ...s.brand, focus: ['reliability', 'style'] } };
+  assert.equal(focusDiscount(rel, 'manufacturing'), 0.1);
+  assert.deepEqual(validateState(s), []);
+  const stopped = reduce(reduce(s, { type: 'startResearch', branch: 'design' }), { type: 'cancelResearch' });
+  assert.equal(stopped.research.project, null);
+});
+
+test('research: bonuses reach every car, the tech level rises, and Manufacturing cuts faults', () => {
+  const d = newDesign('hatchback');
+  const s = reduce(createNewGame(22), { type: 'debugSetLevel', level: 5 });
+  const base = carStats(d, statsCtx(s));
+  const done = { ...s, research: { ...s.research, done: { ...s.research.done, safety: 3, design: 2, chassis: 1, manufacturing: 2, engines: 2 } } };
+  const better = carStats(d, statsCtx(done));
+  assert.equal(better.ratings.safety, Math.min(100, base.ratings.safety + 12));
+  assert.equal(better.ratings.style, Math.min(100, base.ratings.style + 6));
+  assert.ok(better.numbers.weight < base.numbers.weight, 'Chassis research makes cars lighter');
+  assert.deepEqual(carStats(d, 5).ratings, base.ratings, 'a plain level means no research');
+  assert.equal(researchBonus(done.research).faultCut, 0.24);
+  const line = { stations: [0, 1, 2, 3, 4].map(() => ({ level: 1, workers: 1, robots: false })), training: 0 };
+  assert.ok(Math.abs(defectRate(line, 0.24) - defectRate(line) * 0.76) < 0.002);
+  // Finishing an Engines tier raises the tech level.
+  let e = reduce(reduce(createNewGame(23), { type: 'debugSetLevel', level: 2 }), { type: 'debugAddCash', amount: 50000 });
+  const tech = e.tech;
+  e = reduce(e, { type: 'startResearch', branch: 'engines' });
+  for (let i = 0; i < B.research.weeks[0]; i += 1) e = reduce(e, { type: 'tick' });
+  assert.equal(e.tech, tech + 1);
+});
+
+test('research: hybrids and electric units need the Electric branch and the brand level, and fit cars', () => {
+  const unit = (kind) => cleanEngine({ ...newEngine(), kind, id: 1, familyId: 1, name: 'Unit', motor: 0.3, battery: 0.5, pack: 0.4 });
+  const car = (kind) => cleanDesign({ ...newDesign('sedan'), parts: { ...newDesign('sedan').parts, powertrain: 'own', brakes: 'br_abs', chassis: 'ch_safety', suspension: 'su_multi' }, ownEngine: unit(kind) });
+  let s = reduce(reduce(createNewGame(24), { type: 'debugSetLevel', level: 3 }), { type: 'debugAddCash', amount: 900000 });
+  assert.ok(carStats(car('hybrid'), statsCtx(s)).warnings.some((w) => w.id === 'locked_unit'));
+  assert.equal(reduce(s, { type: 'saveEngine', engine: unit('hybrid') }).engines.length, 0, 'no hybrid without research');
+  s = { ...s, research: { ...s.research, done: { ...s.research.done, electric: 2 } } };
+  assert.ok(carStats(car('hybrid'), statsCtx(s)).buildable, 'a hybrid fits at Level 3 with Electric tier 2');
+  assert.equal(reduce(s, { type: 'saveEngine', engine: unit('hybrid') }).engines.length, 1);
+  s = { ...s, research: { ...s.research, done: { ...s.research.done, electric: 3 } } };
+  assert.ok(!carStats(car('electric'), statsCtx(s)).buildable, 'electric waits for Level 4');
+  const four = { ...s, level: 4 };
+  const ev = carStats(car('electric'), statsCtx(four));
+  assert.ok(ev.buildable && ev.numbers.range > 100 && ev.ratings.efficiency >= 90, `range ${ev.numbers.range}`);
+  assert.equal(car('electric').parts.gearbox, 'gb_single', 'the gearbox slot is the motor\'s drive unit');
+  assert.notEqual(cleanDesign({ ...car('electric'), parts: { ...car('electric').parts, powertrain: 'en_i4_14' }, ownEngine: undefined }).parts.gearbox, 'gb_single');
+  const cheaper = carStats(car('electric'), statsCtx({ ...four, research: { ...four.research, done: { ...four.research.done, electric: 4 } } }));
+  assert.ok(cheaper.numbers.cost < ev.numbers.cost, 'Electric tier 4 makes cells cheaper');
+  for (const b of BRANCHES) { assert.equal(RESEARCH[b].length, 5); assert.ok(STRINGS.research.branches[b] && STRINGS.research.blurbs[b]); }
+  const old = playLevel1('sensible', 4).state;
+  const { research, ...rest } = old;
+  void research;
+  assert.equal(readGame(wrap(9, rest)).research.done.engines, 0);
 });
 
 // ---------- Going broke ----------

@@ -35,6 +35,7 @@ export function newsText(item) {
   if (params.slot && STRINGS.slots[params.slot]) params.slotName = STRINGS.slots[params.slot].toLowerCase();
   if (params.test && STRINGS.track.tests[params.test]) params.testName = STRINGS.track.tests[params.test].name;
   if (item.key === 'review_out') params.magazine = STRINGS.review.magazine;
+  if (params.branch && STRINGS.research.branches[params.branch]) params.branchName = STRINGS.research.branches[params.branch];
   if (params.supplier && STRINGS.suppliers[params.supplier]) params.supplierName = STRINGS.suppliers[params.supplier];
   if (params.part && STRINGS.parts[params.part]) params.partName = STRINGS.parts[params.part].toLowerCase();
   return t(`news.${item.key}`, params);

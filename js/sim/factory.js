@@ -5,6 +5,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { SLOTS } from '../data/parts.js';
 import { carStats, partOf } from './car.js';
 import { discountOf, onTimeOf, deliveryOnTime } from './suppliers.js';
+import { bonusOf, statsCtx } from './research.js';
 
 const F = B.factory;
 export const STATIONS = ['body', 'paint', 'powertrain', 'assembly', 'inspection'];
@@ -61,15 +62,17 @@ export const lineCapacity = (line) => bottleneck(line).capacity;
 
 // ---------- Quality ----------
 // The share of cars that leave the line with a fault nobody caught.
-export function defectRate(line) {
+// `cut` is the share Manufacturing research removes.
+export function defectRate(line, cut = 0) {
   let faults = 0;
   for (let i = 0; i < BUILD_STATIONS; i += 1) {
     faults += line.stations[i].robots ? F.faultRobot : F.faultWorker * (1 - F.trainingCut[line.training]);
   }
   const inspection = line.stations[BUILD_STATIONS];
   const caught = Math.min(0.98, F.inspectionCatch[inspection.level - 1] + (inspection.robots ? F.inspectionRobotBonus : 0));
-  return round3(faults * (1 - caught));
+  return round3(faults * (1 - caught) * (1 - cut));
 }
+const cutOf = (ctx) => (bonusOf(ctx) ? bonusOf(ctx).faultCut : 0);
 
 // ---------- Parts ----------
 // What one car's worth of each slot costs. The body panels line also carries the shell, the paint
@@ -87,7 +90,7 @@ export function slotCosts(design, level, sup) {
 // Who makes each slot's part (null for one the brand makes itself).
 export const slotSuppliers = (design) => SLOTS.map((slot) => partOf(design, slot).supplier || null);
 // What one car really costs the brand to build, after supplier discounts.
-export const unitCost = (state, design) => slotCosts(design, state.level, state.suppliers).reduce((a, b) => a + b, 0);
+export const unitCost = (state, design) => slotCosts(design, statsCtx(state), state.suppliers).reduce((a, b) => a + b, 0);
 const slotKey = (design, slot) => (slot === 'powertrain' && design.parts[slot] === 'own' && design.ownEngine ? `own${design.ownEngine.id}` : design.parts[slot]);
 
 export const lineById = (state, id) => state.factory.lines.find((l) => l.id === id) || null;
@@ -108,10 +111,10 @@ export const factoryWeeklyCost = (state) => state.factory.lines.reduce((n, l) =>
 export function lineStatus(state, line) {
   const model = state.models.find((m) => m.id === line.modelId) || null;
   const caps = lineCapacities(line);
-  const costs = model ? slotCosts(model.design, state.level, state.suppliers) : zeros();
+  const costs = model ? slotCosts(model.design, statsCtx(state), state.suppliers) : zeros();
   return {
     model, caps, bottleneck: bottleneck(line), costs,
-    defect: defectRate(line) + (model ? model.hiddenFaults || 0 : 0),
+    defect: defectRate(line, cutOf(statsCtx(state))) + (model ? model.hiddenFaults || 0 : 0),
     weeklyCost: lineWeeklyCost(line),
     // Weeks of building each part will last at the current target, counting what is on its way.
     weeksLeft: line.stock.map((n, i) => (line.target > 0 ? (n + line.incoming[i]) / line.target : Infinity)),
@@ -158,14 +161,14 @@ export function buyLine(state, addNews) {
 // What pointing a line at a model would cost: { ok, cost, weeks, first, refund }
 export function retoolInfo(state, line, modelId) {
   const model = state.models.find((m) => m.id === modelId);
-  if (!line || !model || line.modelId === modelId || !carStats(model.design, state.level).buildable) return { ok: false, reason: 'invalid' };
+  if (!line || !model || line.modelId === modelId || !carStats(model.design, statsCtx(state)).buildable) return { ok: false, reason: 'invalid' };
   const first = line.modelId === null;
   const cost = first ? 0 : F.toolingCost;
   const old = state.models.find((m) => m.id === line.modelId);
   let refund = 0;
   const keep = SLOTS.map(() => false);
   if (old) {
-    const before = slotCosts(old.design, state.level, state.suppliers); const after = slotCosts(model.design, state.level, state.suppliers);
+    const before = slotCosts(old.design, statsCtx(state), state.suppliers); const after = slotCosts(model.design, statsCtx(state), state.suppliers);
     SLOTS.forEach((slot, i) => {
       keep[i] = slotKey(old.design, slot) === slotKey(model.design, slot) && before[i] === after[i];
       if (!keep[i]) refund += (line.stock[i] + line.incoming[i]) * before[i] * F.partsReturnShare;
@@ -214,7 +217,8 @@ export function stationOptions(state, line, index) {
   const st = line && line.stations[index];
   if (!st) return null;
   const afford = (cost) => state.cash >= cost;
-  const upgradeCost = st.level < F.levelMax ? F.upgradeCost[st.level - 1] : null;
+  const cut = bonusOf(statsCtx(state)) ? bonusOf(statsCtx(state)).upgradeCut : 0; // Manufacturing research
+  const upgradeCost = st.level < F.levelMax ? Math.round((F.upgradeCost[st.level - 1] * (1 - cut)) / 50) * 50 : null;
   return {
     upgrade: { cost: upgradeCost, ok: upgradeCost !== null && afford(upgradeCost), max: upgradeCost === null },
     hire: { cost: F.hireCost, ok: !st.robots && st.workers < F.workersMax && afford(F.hireCost), max: st.robots || st.workers >= F.workersMax },
@@ -261,7 +265,7 @@ export function partsOrderInfo(state, line, slot, count) {
   const n = Math.round(count);
   const index = slot === null || slot === undefined ? -1 : SLOTS.indexOf(slot);
   if (!model || !Number.isFinite(n) || n < 1 || n > F.targetMax * 4 || (slot != null && index < 0)) return { ok: false, reason: 'invalid' };
-  const costs = slotCosts(model.design, state.level, state.suppliers);
+  const costs = slotCosts(model.design, statsCtx(state), state.suppliers);
   const cost = index < 0 ? n * costs.reduce((a, b) => a + b, 0) : n * costs[index];
   if (state.cash - cost < -partsCredit(state.factory, line, costs)) return { ok: false, reason: 'cash', cost };
   // What goes to each supplier, for their stars and any contract.
@@ -291,7 +295,7 @@ export function clearModel(state, modelId, addNews) {
   if (!model || (!stock && !state.factory.backlog[modelId])) return state;
   const finished = { ...state.factory.finished }; const backlog = { ...state.factory.backlog };
   delete finished[modelId]; delete backlog[modelId];
-  const cash = Math.round(stock * carStats(model.design, state.level).numbers.cost * F.clearanceShare);
+  const cash = Math.round(stock * carStats(model.design, statsCtx(state)).numbers.cost * F.clearanceShare);
   const s = { ...state, cash: state.cash + cash, factory: { ...state.factory, finished, backlog } };
   return stock ? addNews(s, 'info', 'clearance', { model: model.name, count: stock, cash }) : s;
 }
@@ -334,7 +338,7 @@ export function produce(fac, models, level, week, delivery = null) {
       if (count > 0) {
         line.stock = line.stock.map((v) => v - count);
         const fin = fac.finished[model.id] || [0, 0];
-        fac.finished[model.id] = [fin[0] + count, round3(fin[1] + count * Math.min(1, defectRate(line) + (model.hiddenFaults || 0)))];
+        fac.finished[model.id] = [fin[0] + count, round3(fin[1] + count * Math.min(1, defectRate(line, cutOf(level)) + (model.hiddenFaults || 0)))];
         model.lastBuiltWeek = week;
         room -= count; built += count; last.built = count;
         if (stats.ownEngine) ownEngine = true;

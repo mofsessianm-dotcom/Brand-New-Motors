@@ -15,7 +15,7 @@ export const SUPPLIERS = [
   { id: 'tessaly', level: 2, slots: ['interior', 'safety'], onTime: 0.97, price: 'fair', quality: 'premium' },
   { id: 'sparrowline', level: 2, slots: ['tech'], onTime: 0.93, price: 'low', quality: 'basic' },
   { id: 'tamberlyn', level: 3, slots: ['chassis', 'panels'], onTime: 0.94, price: 'high', quality: 'premium' },
-  { id: 'velloran', level: 3, slots: ['powertrain'], onTime: 0.96, price: 'high', quality: 'premium', cells: true },
+  { id: 'velloran', level: 3, slots: ['powertrain', 'gearbox'], onTime: 0.96, price: 'high', quality: 'premium', cells: true },
   { id: 'kestrine', level: 4, slots: ['powertrain', 'gearbox', 'brakes'], onTime: 0.95, price: 'high', quality: 'premium' },
 ];
 export const supplierById = (id) => SUPPLIERS.find((s) => s.id === id) || null;

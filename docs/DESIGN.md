@@ -225,6 +225,22 @@ Research opens at Level 2. Seven branches with five tiers each: Engines, Electri
 
 The Electric branch opens with the others. Its first tier is energy-saving technology that improves the Efficiency of any engine. Its second tier, available from Level 3, unlocks hybrids. Its third tier, available from Level 4, unlocks full electric.
 
+As built (session 8): the lab works on one project at a time, paid for when it starts. Tiers 1 and 2 open at Level 2, tier 3 at Level 3, tier 4 at Level 4 and tier 5 at Level 5. They cost 10,000, 25,000, 60,000, 140,000 and 300,000 and take 6, 10, 16, 24 and 32 weeks. A focus area takes its discount off the matching branch, as in the Brand table. A project can be stopped, but the money spent is gone.
+
+What each branch does:
+
+- Engines: every tier raises the tech level by one, so in-house engines can make more power per litre.
+- Electric: tier 1 adds 4 Efficiency to every car; tier 2 unlocks hybrid units (from Level 3); tier 3 unlocks full electric units (from Level 4); tier 4 makes battery cells 20% cheaper; tier 5 adds 15% range and 3 more Efficiency.
+- Chassis and materials: tier 1 makes every shell 4% lighter; tier 2 adds 3 Handling and 3 Comfort; tier 3 unlocks in-house bodies and chassis (from Level 3); tier 4 another 4% lighter; tier 5 adds 4 Safety and 4 Utility.
+- Safety: 4 Safety on every car per tier.
+- Comfort and tech: 3 Comfort per tier, plus a little Style at tiers 3 and 5.
+- Manufacturing: every tier removes 12% of the faults the lines make; tiers 2 and 4 make station upgrades 10% cheaper each.
+- Design: 3 Style on every car per tier.
+
+Research bonuses apply to every car the brand makes, old models included, the moment a tier finishes. They are added after the parts and shape, so a rating's "why" list still explains the design itself.
+
+Hybrid and electric units designed in the Engine Workshop can now be fitted to cars once researched. An electric car's gearbox slot holds the motor's single-speed drive unit and cannot be changed; its fuel-use figure is replaced by a range in kilometres (or miles), worked out from the battery, the car's weight and shape, and range research. Battery cells come from Velloran, so a Velloran contract and stars make hybrid and electric units cheaper.
+
 Four teams (Engineering, Design, Factory, Marketing), each with a size and a skill level. Three star-hire slots with perks open at Level 3.
 
 ## MONEY

@@ -60,3 +60,8 @@ export function formatPower(kw, units) {
 export function formatTorque(nm, units) {
   return units === 'imperial' ? t('designer.lbft', { value: Math.round(nm * 0.7376) }) : t('designer.nm', { value: Math.round(nm) });
 }
+
+// An electric car's range, in km or miles.
+export function formatRange(km, units) {
+  return units === 'imperial' ? t('units.miles', { value: Math.round(km * 0.621371) }) : t('units.km', { value: Math.round(km) });
+}

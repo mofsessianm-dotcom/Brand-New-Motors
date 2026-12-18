@@ -85,6 +85,8 @@ const VIEWS = {
   parts: () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.dispatch({ type: 'signContract', supplier: 'quillmore', weeks: 48 }); BNM.goto('hub'); BNM.goto('parts'); },
   'parts-sign': () => { BNM.setLevel(2); BNM.goto('hub'); BNM.goto('parts'); document.querySelector('.sup-sign-marrowcote').click(); },
   'part-picker-exclusive': () => { BNM.setLevel(2); BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[4].click(); },
+  research: () => { BNM.setLevel(2); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.goto('research'); },
+  'research-busy': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(60000); BNM.state().research.project || BNM.dispatch({ type: 'startResearch', branch: 'electric' }); BNM.skipWeeks(2); BNM.goto('hub'); BNM.goto('research'); setTimeout(() => BNM.closeDialogs(), 120); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

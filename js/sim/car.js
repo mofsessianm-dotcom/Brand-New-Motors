@@ -8,6 +8,7 @@ import { NAME_MAX } from '../data/names.js';
 import { next, nextInt, pick } from './rng.js';
 import { checkText } from './text-filter.js';
 import { cleanEngine, enginePart } from './engine.js';
+import { levelOf, bonusOf } from './research.js';
 
 // The part in a slot. An in-house engine is stored inside the design and turned into a part here.
 export function partOf(design, slot) {
@@ -48,7 +49,11 @@ export function cleanDesign(input) {
     parts[slot] = p && p.slot === slot ? p.id : refPart(slot).id;
   }
   let ownEngine = null;
-  if (d.parts && d.parts.powertrain === 'own' && d.ownEngine && cleanEngine(d.ownEngine).kind === 'engine') { parts.powertrain = 'own'; ownEngine = cleanEngine(d.ownEngine); }
+  if (d.parts && d.parts.powertrain === 'own' && d.ownEngine) { parts.powertrain = 'own'; ownEngine = cleanEngine(d.ownEngine); }
+  // An electric motor drives through its own single-speed unit, which fills the gearbox slot.
+  const electric = ownEngine && ownEngine.kind === 'electric';
+  if (electric) parts.gearbox = 'gb_single';
+  else if (parts.gearbox === 'gb_single') parts.gearbox = refPart('gearbox').id;
   const style = { ...DEFAULT_STYLE };
   const s = d.style || {};
   if (PAINT_TYPES.some((t) => t.id === s.paintType)) style.paintType = s.paintType;
@@ -71,7 +76,7 @@ export function validateDesign(d) {
 
 // ---------- The physics, in one place ----------
 // `over` swaps in neutral values, so the game can ask "what if this one thing were ordinary?"
-function evaluate(design, over = {}) {
+function evaluateRaw(design, over = {}) {
   const realBody = bodyById(design.body);
   const body = over.form ? { ...realBody, width: NEUTRAL.width, baseWeight: NEUTRAL.baseWeight, cargo: NEUTRAL.cargo, seats: NEUTRAL.seats, cd: NEUTRAL.cd, style: realBody.style === 'convertible' ? 'hatch' : realBody.style } : realBody;
   const v = { ...shapeValues(design), ...(over.values || {}) };
@@ -85,7 +90,7 @@ function evaluate(design, over = {}) {
   // Size and weight
   const pre = realBody.shape;
   const sizeFactor = 0.5 + 0.5 * ((v.length * v.height) / (pre.length.preset * pre.height.preset));
-  const shell = body.baseWeight * sizeFactor;
+  const shell = body.baseWeight * sizeFactor * (1 - (over.bonus ? over.bonus.weight : 0));
   const weight = shell + p.panels.weight * sizeFactor + SLOTS.filter((s) => s !== 'panels').reduce((n, s) => n + p[s].weight, 0);
 
   // Shape
@@ -142,11 +147,16 @@ function evaluate(design, over = {}) {
     style: C.styleBase + fx.style + stylePoints + (sleek - NEUTRAL.sleek) * C.styleSleek + (v.wheel - NEUTRAL.wheel) * C.styleWheel - (v.height - NEUTRAL.height) * C.styleHeight,
   };
 
-  const cost = realBody.shellCost * sizeFactor + SLOTS.reduce((n, s) => n + p[s].cost, 0)
+  // Research: points on every rating, and cheaper battery cells.
+  if (over.bonus) for (const r of RATINGS) raw[r] += over.bonus.ratings[r] || 0;
+  const cellCut = over.bonus && p.powertrain.cells ? over.bonus.cellCut * 0.6 : 0;
+  const cost = realBody.shellCost * sizeFactor + SLOTS.reduce((n, s) => n + p[s].cost * (s === 'powertrain' ? 1 - cellCut : 1), 0)
     + (PAINT_TYPES.find((t) => t.id === st.paintType) || PAINT_TYPES[0]).cost
     + STYLING_KEYS.reduce((n, key) => n + styleOf(key).cost, 0);
 
-  return { raw, weight, topSpeed, accel100, fuelUse, cd, area, kw, nm, powerToWeight, brakeNeed, load, cost, sleek, v, p, body: realBody, seats };
+  // An electric car's range: its battery, its weight and any range research.
+  const range = p.powertrain.range ? p.powertrain.range * Math.pow(C.fuelWeightRef / weight, 0.6) * Math.pow(C.fuelDragRef / cda, 0.25) * (1 + (over.bonus ? over.bonus.range : 0)) : null;
+  return { raw, weight, topSpeed, accel100, fuelUse, range, cd, area, kw, nm, powerToWeight, brakeNeed, load, cost, sleek, v, p, body: realBody, seats };
 }
 
 // What a neutral, ordinary value is for each thing the player can change about the shape.
@@ -170,7 +180,11 @@ const SHAPE_FACTORS = [
  * numbers: top speed (km/h), 0-100 km/h and 0-60 mph (s), fuel use (L/100 km), weight (kg), power (kW), cost.
  * warnings: [{ id, severe }] - severe ones mean the car cannot be built as it stands.
  */
-export function carStats(designIn, level = BALANCE.maxLevel) {
+export function carStats(designIn, ctx = BALANCE.maxLevel) {
+  // ctx is the brand's level, or a stats context from research.js carrying its research bonus too.
+  const level = levelOf(ctx);
+  const bonus = bonusOf(ctx);
+  const evaluate = (d, over = {}) => evaluateRaw(d, bonus ? { ...over, bonus } : over);
   const design = cleanDesign(designIn);
   const e = evaluate(design);
   const ratings = Object.fromEntries(RATINGS.map((r) => [r, Math.round(clamp(e.raw[r], 0, 100))]));
@@ -207,6 +221,9 @@ export function carStats(designIn, level = BALANCE.maxLevel) {
   if (e.p.brakes.stop < e.brakeNeed) warnings.push({ id: 'brakes_weak', severe: e.p.brakes.stop < e.brakeNeed * 0.75 });
   if (e.powerToWeight > 130 && e.p.tyres.grip < 1) warnings.push({ id: 'tyres_weak', severe: false });
   if (body.level > level || SLOTS.some((s) => e.p[s].level > level)) warnings.push({ id: 'locked', severe: true });
+  // Hybrid and electric units need the Electric research first.
+  const kind = e.p.powertrain.kind;
+  if ((kind === 'hybrid' && !(bonus && bonus.hybrid)) || (kind === 'electric' && !(bonus && bonus.electric))) warnings.push({ id: 'locked_unit', severe: true });
 
   return {
     ratings,
@@ -220,7 +237,9 @@ export function carStats(designIn, level = BALANCE.maxLevel) {
       power: e.kw,
       torque: e.nm,
       cost: Math.round(e.cost / 10) * 10,
+      range: e.range ? Math.round(e.range) : null,
     },
+    unit: kind || 'engine',
     ownEngine: !!e.p.powertrain.own,
     warnings,
     buildable: !warnings.some((w) => w.severe),
@@ -229,7 +248,7 @@ export function carStats(designIn, level = BALANCE.maxLevel) {
 }
 
 export function availableBodies(level) { return BODIES.filter((b) => b.level <= level); }
-export function availableParts(slot, level) { return partsForSlot(slot).filter((p) => p.level <= level); }
+export function availableParts(slot, level) { return partsForSlot(slot).filter((p) => p.level <= levelOf(level) && !p.fixed && !p.exclusive); }
 
 // A random design that can be built at this level. Returns [design, rng].
 export function randomDesign(rngIn, level = BALANCE.maxLevel) {

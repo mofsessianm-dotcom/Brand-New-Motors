@@ -63,6 +63,7 @@ const ICONS = {
   test_endurance: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.8 2M9.5 3h5M12 3v2.5"/>',
   test_rough: '<path d="M2.5 17c1.6 0 1.6-3 3.2-3s1.6 3 3.2 3 1.6-3 3.2-3 1.6 3 3.2 3 1.6-3 3.2-3 1.4 3 3 3"/><path d="M8 5.5l-1.2 3.2M12.6 4.5l-1.2 3.2M17.2 5.5L16 8.7"/>',
   test_crash: '<path d="M19 4v16"/><path d="M19 7l-3 2M19 12l-3 2M19 17l-3 2"/><path d="M3 15.5v-2.2l2.2-.4 1.8-2.6h4.4l2.4 2.9V15.5"/><circle cx="6.3" cy="16" r="1.7"/><circle cx="11.7" cy="16" r="1.7"/>',
+  engine_workshop: '<path d="M7 8h8l2 2h2v6h-2l-2 2H8l-2-2H4v-6h3z"/><path d="M9 8V5.5h4V8M10 12h3"/>',
   money: '<path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
 };
 

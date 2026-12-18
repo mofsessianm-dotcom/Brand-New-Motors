@@ -2,6 +2,7 @@
 // The player works on a draft. Every change redraws the car and recalculates the ratings at once.
 import { BALANCE as B } from '../data/balance.js';
 import { partUnlocked } from '../sim/suppliers.js';
+import { statsCtx } from '../sim/research.js';
 import { STRINGS, t } from '../data/strings.js';
 import { BODIES, bodyById, shapeValues, presetShape } from '../data/bodies.js';
 import { SLOTS, partById, partsForSlot, RATINGS } from '../data/parts.js';
@@ -13,7 +14,7 @@ import { engineStats } from '../sim/engine.js';
 import { describeEngine } from './workshop.js';
 import { checkText } from '../sim/text-filter.js';
 import { suggestName } from '../sim/names.js';
-import { formatMoney, formatSpeed, formatFuelUse, formatWeight, formatLength, formatSmallLength, formatPower, formatTorque } from '../core/format.js';
+import { formatMoney, formatSpeed, formatFuelUse, formatWeight, formatLength, formatSmallLength, formatPower, formatTorque, formatRange } from '../core/format.js';
 import { play } from '../core/audio.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
@@ -29,11 +30,12 @@ const DRAFT_SAVE_MS = 1500;
 
 export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop }) {
   const level = () => store.get().level;
+  const ctx = () => statsCtx(store.get()); // the level plus what the brand has researched
   const firstBody = () => BODIES.find((b) => b.level <= level()).id;
   const startNew = (bodyId) => ({ ...newDesign(bodyId), name: freeDesignName(store.get().designs, '') });
   let draft = store.get().draft ? copy(store.get().draft) : startNew(firstBody());
   if (!draft.name) draft.name = freeDesignName(store.get().designs, '');
-  let stats = carStats(draft, level());
+  let stats = carStats(draft, ctx());
   let rng = newSeed();
   let tab = 'body';
   let bodyGroup = 'size';
@@ -62,7 +64,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
   let controlsHost = h('div.dz-controls');
 
   function refresh() {
-    stats = carStats(draft, level());
+    stats = carStats(draft, ctx());
     stage.innerHTML = draw(draft, { title: draft.name });
     nameText.textContent = draft.name;
     dirtyChip.hidden = !isDirty();
@@ -77,7 +79,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
     clear(numbersBox).append(
       statTile({ label: D.numbers.topSpeed, value: formatSpeed(n.topSpeed, units()) }),
       statTile({ label: imperial ? D.numbers.accel60 : D.numbers.accel100, value: t('designer.seconds', { value: (imperial ? n.accel60 : n.accel100).toFixed(1) }) }),
-      statTile({ label: D.numbers.fuelUse, value: formatFuelUse(n.fuelUse, units()) }),
+      n.range ? statTile({ label: D.numbers.range, value: formatRange(n.range, units()) }) : statTile({ label: D.numbers.fuelUse, value: formatFuelUse(n.fuelUse, units()) }),
       statTile({ label: D.numbers.weight, value: formatWeight(n.weight, units()) }),
       statTile({ label: D.numbers.power, value: formatPower(n.power, units()) }));
   }
@@ -143,8 +145,9 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
     const list = h('div.part-list');
     let d = null;
     if (slot === 'powertrain') {
-      // The brand's own engines come first, then the suppliers'.
-      const own = store.get().engines.filter((e) => e.kind === 'engine');
+      // The brand's own engines come first (hybrid and electric units too, once researched), then the suppliers'.
+      const bonus = ctx().bonus || {};
+      const own = store.get().engines.filter((e) => e.kind === 'engine' || (e.kind === 'hybrid' && bonus.hybrid) || (e.kind === 'electric' && bonus.electric));
       if (level() >= B.engine.unlockLevel) list.append(h('p.list-head.part-section', { text: STRINGS.workshop.yourEngines }));
       for (const e of own) {
         const st = engineStats(e);
@@ -224,9 +227,11 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
     const list = h('div.scroll.dz-form.slot-list');
     for (const slot of SLOTS) {
       const p = partOf(draft, slot);
-      list.append(h('button.slot-row', { type: 'button', on: { click: () => { play('ui_tap'); pickPart(slot); } } },
+      // An electric car's gearbox is its motor's own single-speed unit: shown, but not changed here.
+      const fixed = p.fixed;
+      list.append(h(`button.slot-row${fixed ? '.is-fixed' : ''}`, { type: 'button', on: { click: () => { if (fixed) { play('ui_denied'); toast(D.singleSpeed, 'info'); return; } play('ui_tap'); pickPart(slot); } } },
         h('span.slot-main', null, h('span.slot-name', { text: p.own ? `${STRINGS.slots[slot]} · ${STRINGS.workshop.inHouse}` : STRINGS.slots[slot] }), h('strong.slot-part', { text: p.own ? p.name : STRINGS.parts[p.id] })),
-        h('span.slot-cost', { text: formatMoney(p.cost) }), icon('next')));
+        h('span.slot-cost', { text: fixed ? '' : formatMoney(p.cost) }), icon(fixed ? 'lock' : 'next')));
     }
     return list;
   }
@@ -328,7 +333,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
         button({ label: D.newDesign, iconName: 'plus', variant: 'primary', onClick: () => { d.close(); draft = startNew(firstBody()); refresh(); renderControls(); pickBody(); } })));
       if (!s.designs.length) body.append(h('p.hint', { text: D.noDesigns }));
       for (const design of s.designs) {
-        const st = carStats(design, level());
+        const st = carStats(design, ctx());
         body.append(h(`div.design-row${design.id === draft.id ? '.is-active' : ''}`, null,
           h('span.design-art', { html: draw(design, { fit: true, ground: false }) }),
           h('span.design-main', null, h('strong.design-name', { text: design.name }), h('span.design-sub', { text: `${STRINGS.bodies[design.body]} · ${formatMoney(st.numbers.cost)}` })),
@@ -350,7 +355,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
   // Two designs side by side: pictures, ratings, numbers, cost.
   function compare(other) {
     const a = { design: draft, stats, label: draft.name };
-    const b = { design: other, stats: carStats(other, level()), label: other.name };
+    const b = { design: other, stats: carStats(other, ctx()), label: other.name };
     const better = (x, y, lowerIsBetter) => (x === y ? '' : (x > y) !== !!lowerIsBetter ? 'is-better' : 'is-worse');
     const row = (label, va, vb, ta, tb, lowerIsBetter) => h('div.cmp-row', null,
       h(`span.cmp-val.${better(va, vb, lowerIsBetter) || 'is-same'}`, { text: ta }), h('span.cmp-label', { text: label }), h(`span.cmp-val.${better(vb, va, lowerIsBetter) || 'is-same'}`, { text: tb }));

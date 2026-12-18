@@ -217,6 +217,15 @@ export const BALANCE = {
     contractLateCut: 3,              // under contract, late deliveries are this many times rarer
   },
 
+  // Research (Level 2): one project at a time, paid up front.
+  research: {
+    unlockLevel: 2,
+    tierLevel: [2, 2, 3, 4, 5],       // brand level each tier needs
+    cost: [10000, 25000, 60000, 140000, 300000],
+    weeks: [6, 10, 16, 24, 32],
+    hybridLevel: 3, electricLevel: 4, inhouseLevel: 3, // the unlocks also need these brand levels
+  },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

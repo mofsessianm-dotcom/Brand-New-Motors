@@ -15,6 +15,7 @@ import { button, tabs, slider, segmented, field, ratingBar, statTile, toast, dia
 import { getLayout, onLayout } from './layout.js';
 import { renderEngine } from './engine-art.js';
 import { problemText } from './studio.js';
+import { statsCtx } from '../sim/research.js';
 
 const W = STRINGS.workshop;
 const E = B.engine;
@@ -113,17 +114,17 @@ export function createWorkshop({ store, getSettings, newSeed }) {
 
   // ---------- Controls ----------
   const pct = (ends) => (v) => (v < 34 ? ends[0] : v > 66 ? ends[1] : `${v}%`);
+  // Hybrid and electric units open with Electric research tiers 2 and 3 (and Levels 3 and 4).
+  const unitOpen = (id) => !!(statsCtx(state()).bonus || {})[id];
   function designTab() {
     const box = h('div.scroll.dz-form');
     const lvl = state().level;
     box.append(segmented({ ariaLabel: W.title, value: draft.kind, options: KINDS.map((id) => ({ id, label: W.kinds[id] })), onChange: (id) => {
-      const need = id === 'hybrid' ? E.hybridLevel : id === 'electric' ? E.electricLevel : 0;
-      if (lvl < need) { play('ui_denied'); toast(W.kindLocked[id], 'warn'); renderControls(); return; }
+      if (id !== 'engine' && !unitOpen(id)) { play('ui_denied'); toast(W.kindLocked[id], 'warn'); renderControls(); return; }
       change((d) => { d.kind = id; }, true);
     } }));
     for (const id of ['hybrid', 'electric']) {
-      const need = id === 'hybrid' ? E.hybridLevel : E.electricLevel;
-      if (lvl < need) box.append(h('p.chip.ws-locked', null, icon('lock'), h('span', { text: W.kindLocked[id] })));
+      if (!unitOpen(id)) box.append(h('p.chip.ws-locked', null, icon('lock'), h('span', { text: W.kindLocked[id] })));
     }
     if (draft.kind === 'electric') {
       const real = (range, v) => Math.round(range[0] + (range[1] - range[0]) * (v / 100));

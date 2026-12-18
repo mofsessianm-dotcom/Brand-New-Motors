@@ -11,6 +11,7 @@ import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { button, slider, statTile, toast } from './kit.js';
 import { renderCar } from './car.js';
+import { statsCtx } from '../sim/research.js';
 
 const P = STRINGS.pricing;
 
@@ -31,7 +32,7 @@ export function createPricing({ store, target, onDone, onPrototype }) {
   const state = () => store.get();
   const model = () => (target.modelId ? state().models.find((m) => m.id === target.modelId) : null);
   const design = model() ? model().design : target.design;
-  const stats = carStats(design, state().level);
+  const stats = carStats(design, statsCtx(state()));
   const cost = stats.numbers.cost;
   const limits = priceLimits(cost);
   const capMonth = () => buildCapacityPerMonth(state(), target.modelId || null);

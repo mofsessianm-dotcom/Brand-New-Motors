@@ -19,6 +19,7 @@ import { button, tabs, statTile, toast, dialog, popover, slider } from './kit.js
 import { getLayout, onLayout } from './layout.js';
 import { renderCar } from './car.js';
 import { openReview, reviewHeadline } from './moments.js';
+import { statsCtx } from '../sim/research.js';
 
 const T = B.track;
 const K = STRINGS.track;
@@ -89,7 +90,7 @@ export function createTrack({ store, getSettings, onDesign }) {
 
   // ---------- Tests ----------
   function riskChip(p) {
-    const info = riskInfo(p.design, state().level);
+    const info = riskInfo(p.design, statsCtx(state()));
     const b = h(`button.tk-risk.tk-risk-${info.band}`, { type: 'button' }, icon('info'), h('span', { text: `${K.risk.label} ${K.risk[info.band]}` }));
     b.addEventListener('click', () => {
       play('ui_open');
@@ -120,7 +121,7 @@ export function createTrack({ store, getSettings, onDesign }) {
       const found = p.faults.filter((f) => faultById(f.id).test === id && f.s !== 0).length;
       let side; let line = K.tests[id].text;
       if (done) {
-        line = resultText(id, p.design, s.level, getSettings().units);
+        line = resultText(id, p.design, statsCtx(s), getSettings().units);
         side = h(`span.tk-tag.${found ? 'is-bad' : 'is-good'}`, null, icon(found ? 'warning' : 'check'), h('span', { text: found === 0 ? K.clear : found === 1 ? K.foundOne : t('track.foundMany', { count: found }) }));
       } else if (at === 0) {
         side = h('span.tk-tag.is-run', null, h('span', { text: `${K.running} · ${t('track.left', { weeks: weeksText(p.left) })}` }));
@@ -216,7 +217,7 @@ export function createTrack({ store, getSettings, onDesign }) {
     if (!p) return emptyPanel();
     const L = K.launch;
     const sum = launchSummary(p);
-    const limits = priceLimits(riskInfo(p.design, state().level).stats.numbers.cost);
+    const limits = priceLimits(riskInfo(p.design, statsCtx(state())).stats.numbers.cost);
     const open = sum.open.length;
     return h('div.scroll.tk-list.tk-launch', null,
       h('div.stat-grid.tk-tiles', null,

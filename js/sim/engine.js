@@ -198,7 +198,12 @@ export function enginePart(engineIn) {
   add('comfort', (s.smoothness - 50) / 5);
   add('reliability', (s.reliability - 62) / 1.6);
   add('style', d.cylinders >= 12 ? 5 : d.cylinders >= 8 ? 3 : 0);
-  return { id: 'own', slot: 'powertrain', tier: 3, level: E.unlockLevel, supplier: null, own: true, name: d.name, cost: s.unitCost, weight: s.weight, fx, kw: s.power, nm: s.torque, bulk: s.bulk, thirst: Math.max(1.5, s.thirst), fuel: d.fuel };
+  if (d.kind === 'electric') {
+    // An electric unit: no fuel, so its thirst stands in for how little energy it uses. Its cells come from Velloran.
+    return { id: 'own', slot: 'powertrain', tier: 3, level: E.unlockLevel, supplier: 'velloran', own: true, kind: 'electric', cells: true, name: d.name, cost: s.unitCost, weight: s.weight, fx: { comfort: 6, reliability: 4 }, kw: s.power, nm: s.torque, bulk: 2, thirst: 1.6, fuel: 'electric', range: s.range };
+  }
+  const hybrid = d.kind === 'hybrid';
+  return { id: 'own', slot: 'powertrain', tier: 3, level: E.unlockLevel, supplier: hybrid ? 'velloran' : null, own: true, kind: d.kind, cells: hybrid, name: d.name, cost: s.unitCost, weight: s.weight, fx, kw: s.power, nm: s.torque, bulk: s.bulk, thirst: Math.max(1.5, s.thirst), fuel: d.fuel };
 }
 
 // Make or buy: the cheapest supplier engine with at least most of this power, and when in-house pays off.
