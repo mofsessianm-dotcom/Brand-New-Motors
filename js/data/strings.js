@@ -531,6 +531,39 @@ export const STRINGS = {
     pemberton: { name: 'Hal Pemberton', role: 'Comfort engineer', perk: '+5 Comfort on every car' },
     reyes: { name: 'Juno Reyes', role: 'Development driver', perk: '+4 Handling on every car' },
   },
+  materials: { steel: 'Steel', aluminium: 'Aluminium', carbon: 'Carbon fibre', plastics: 'Plastics', chips: 'Chips', cells: 'Battery cells' },
+  inhouse: {
+    names: { 1: 'In-house', 2: 'Fine in-house', 3: 'Master-built' },
+    slot: { chassis: 'chassis', panels: 'body panels' },
+    slots: { chassis: 'Chassis', panels: 'Body panels' },
+    tag: 'In-house',
+    title: 'Body shop',
+    text: 'Make your own chassis and body panels. Tooling up costs a lot once; every car after that is cheaper, and buyers respect a car you made yourself.',
+    locked: 'Opens with Chassis and materials research, tier 3 (Level 3).',
+    material: 'Material',
+    quality: 'Quality',
+    qualities: { 1: 'Standard', 2: 'Fine', 3: 'Master' },
+    stats: '{weight} · {cost} a car · {effects}',
+    compare: 'A similar bought part costs about {cost}.',
+    tool: 'Tool up · {cost}',
+    tooled: 'Tooled up',
+    yours: 'Yours: {list}',
+    none: 'Nothing made in-house yet.',
+    done: 'Tooled up. Pick it in the Car Designer.',
+    cannotAfford: 'Tooling up costs {cost}. Not yet.',
+    notTooled: 'This design uses an in-house part you have not tooled up for yet.',
+  },
+  materialsMarket: {
+    title: 'Materials market',
+    text: 'From Level 3 material prices move every week. Bought parts follow them a little; your own in-house parts follow them a lot. Buy ahead when prices are low: stock covers your in-house parts until it runs out. It cannot be sold back.',
+    locked: 'The materials market opens at Level 3. Until then everything is at standard prices.',
+    price: '{pct}% of standard',
+    stock: 'In stock: {amount}',
+    buy: 'Buy {amount} · {cost}',
+    full: 'The warehouse is full.',
+    bought: 'Bought. It will be used by your in-house parts first.',
+    cannotAfford: 'That costs {cost}. Not yet.',
+  },
   overdraft: {
     title: 'Overdrawn',
     text: 'The till is empty and the bills still got paid. The bank has covered the gap, for now.',
@@ -1132,6 +1165,7 @@ export const STRINGS = {
     research_cancelled: 'Research on {branchName} is stopped.',
     ad_launched: 'A new {channelName} ad goes out to {groupName}.',
     ad_ended: 'The {channelName} ad has finished its run.',
+    inhouse_tooled: 'The body shop is tooled up: {partName}.',
     region_entered: 'The first dealership opens in {regionName}. A whole new market.',
     dealer_opened: 'Dealership number {count} opens in {regionName}.',
     dealer_reopened: 'A mothballed dealership reopens in {regionName}.',
@@ -1234,6 +1268,15 @@ export const STRINGS = {
     ],
   },
 };
+
+// In-house bodies and chassis: one name for each material and quality, made from the words above.
+for (const slot of ['chassis', 'panels']) {
+  for (const material of ['steel', 'aluminium', 'carbon']) {
+    for (const q of [1, 2, 3]) {
+      STRINGS.parts[`ih_${slot === 'chassis' ? 'ch' : 'bd'}_${material}_${q}`] = `${STRINGS.inhouse.names[q]} ${STRINGS.materials[material].toLowerCase()} ${STRINGS.inhouse.slot[slot]}`;
+    }
+  }
+}
 
 // t('news.year_begins', { year: 2 })
 export function t(key, params) {

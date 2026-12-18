@@ -6,6 +6,8 @@ import { SLOTS } from '../data/parts.js';
 import { carStats, partOf } from './car.js';
 import { discountOf, onTimeOf, deliveryOnTime } from './suppliers.js';
 import { bonusOf, statsCtx } from './research.js';
+import { partPriceFactor, materialNeed } from './materials.js';
+import { partMaterial } from '../data/materials.js';
 
 const F = B.factory;
 export const STATIONS = ['body', 'paint', 'powertrain', 'assembly', 'inspection'];
@@ -78,19 +80,22 @@ const cutOf = (ctx) => (bonusOf(ctx) ? bonusOf(ctx).faultCut : 0);
 // What one car's worth of each slot costs. The body panels line also carries the shell, the paint
 // and the trim, so the ten add up to the car's build cost. With `sup` (the brand's supplier record),
 // each part is priced after that supplier's discount; without it, at catalogue prices.
-export function slotCosts(design, level, sup) {
+// With `mats` (the materials market), each part's price follows its material.
+export function slotCosts(design, level, sup, mats) {
   const total = carStats(design, level).numbers.cost;
   const parts = SLOTS.map((slot) => partOf(design, slot));
   const costs = parts.map((p) => Math.round(p.cost));
   const panels = SLOTS.indexOf('panels');
   costs[panels] = Math.max(0, total - costs.reduce((n, c, i) => (i === panels ? n : n + c), 0));
-  if (sup) parts.forEach((p, i) => { costs[i] = Math.round(costs[i] - p.cost * discountOf(sup, p.supplier)); });
+  if (sup || mats) parts.forEach((p, i) => { costs[i] = Math.round(costs[i] - p.cost + p.cost * partPriceFactor(mats, p) * (1 - discountOf(sup, p.supplier))); });
   return costs;
 }
+// Material each slot's part uses, for in-house parts only: [{ material, need }] or null.
+export const slotNeeds = (design) => SLOTS.map((slot) => { const p = partOf(design, slot); return p.inhouse ? { material: partMaterial(p), need: materialNeed(p) } : null; });
 // Who makes each slot's part (null for one the brand makes itself).
 export const slotSuppliers = (design) => SLOTS.map((slot) => partOf(design, slot).supplier || null);
 // What one car really costs the brand to build, after supplier discounts.
-export const unitCost = (state, design) => slotCosts(design, statsCtx(state), state.suppliers).reduce((a, b) => a + b, 0);
+export const unitCost = (state, design) => slotCosts(design, statsCtx(state), state.suppliers, state.materials).reduce((a, b) => a + b, 0);
 const slotKey = (design, slot) => (slot === 'powertrain' && design.parts[slot] === 'own' && design.ownEngine ? `own${design.ownEngine.id}` : design.parts[slot]);
 
 export const lineById = (state, id) => state.factory.lines.find((l) => l.id === id) || null;
@@ -111,7 +116,7 @@ export const factoryWeeklyCost = (state) => state.factory.lines.reduce((n, l) =>
 export function lineStatus(state, line) {
   const model = state.models.find((m) => m.id === line.modelId) || null;
   const caps = lineCapacities(line);
-  const costs = model ? slotCosts(model.design, statsCtx(state), state.suppliers) : zeros();
+  const costs = model ? slotCosts(model.design, statsCtx(state), state.suppliers, state.materials) : zeros();
   return {
     model, caps, bottleneck: bottleneck(line), costs,
     defect: defectRate(line, cutOf(statsCtx(state))) + (model ? model.hiddenFaults || 0 : 0),
@@ -168,7 +173,7 @@ export function retoolInfo(state, line, modelId) {
   let refund = 0;
   const keep = SLOTS.map(() => false);
   if (old) {
-    const before = slotCosts(old.design, statsCtx(state), state.suppliers); const after = slotCosts(model.design, statsCtx(state), state.suppliers);
+    const before = slotCosts(old.design, statsCtx(state), state.suppliers, state.materials); const after = slotCosts(model.design, statsCtx(state), state.suppliers, state.materials);
     SLOTS.forEach((slot, i) => {
       keep[i] = slotKey(old.design, slot) === slotKey(model.design, slot) && before[i] === after[i];
       if (!keep[i]) refund += (line.stock[i] + line.incoming[i]) * before[i] * F.partsReturnShare;
@@ -265,7 +270,7 @@ export function partsOrderInfo(state, line, slot, count) {
   const n = Math.round(count);
   const index = slot === null || slot === undefined ? -1 : SLOTS.indexOf(slot);
   if (!model || !Number.isFinite(n) || n < 1 || n > F.targetMax * 4 || (slot != null && index < 0)) return { ok: false, reason: 'invalid' };
-  const costs = slotCosts(model.design, statsCtx(state), state.suppliers);
+  const costs = slotCosts(model.design, statsCtx(state), state.suppliers, state.materials);
   const cost = index < 0 ? n * costs.reduce((a, b) => a + b, 0) : n * costs[index];
   if (state.cash - cost < -partsCredit(state.factory, line, costs)) return { ok: false, reason: 'cash', cost };
   // What goes to each supplier, for their stars and any contract.
@@ -380,13 +385,14 @@ export function warrantyMonth(fac) {
 // Auto-reorder tops each line up to a few weeks of parts, counting what is already on its way.
 // Returns what it spent.
 // `sup` is the brand's supplier record, for discounts; `bySupplier` collects what each supplier is paid.
-export function autoReorder(fac, models, level, cashIn, sup = null, bySupplier = {}) {
+export function autoReorder(fac, models, level, cashIn, sup = null, bySupplier = {}, mats = null) {
   let cash = cashIn; let spent = 0;
   for (const line of fac.lines) {
     const model = models.find((m) => m.id === line.modelId);
     if (!line.auto || !model || !model.onSale || line.target <= 0) continue;
-    const costs = slotCosts(model.design, level, sup);
+    const costs = slotCosts(model.design, level, sup, mats);
     const makers = slotSuppliers(model.design);
+    const needs = slotNeeds(model.design);
     const want = Math.ceil(line.target * F.reorderWeeks);
     const credit = partsCredit(fac, line, costs);
     // Order whole cars' worth first, so one missing part never strands the rest.
@@ -395,7 +401,7 @@ export function autoReorder(fac, models, level, cashIn, sup = null, bySupplier =
       let cost = 0;
       need.forEach((n, i) => { if (n >= round) cost += costs[i]; });
       if (cash - cost < -credit) break;
-      need.forEach((n, i) => { if (n >= round) { line.incoming[i] += 1; if (makers[i]) bySupplier[makers[i]] = (bySupplier[makers[i]] || 0) + costs[i]; } });
+      need.forEach((n, i) => { if (n >= round) { line.incoming[i] += 1; if (makers[i]) bySupplier[makers[i]] = (bySupplier[makers[i]] || 0) + costs[i]; if (needs[i]) bySupplier[`mat:${needs[i].material}`] = (bySupplier[`mat:${needs[i].material}`] || 0) + needs[i].need; } });
       cash -= cost; spent += cost;
     }
   }

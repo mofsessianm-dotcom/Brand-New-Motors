@@ -8,8 +8,9 @@ import { verdicts } from './market.js';
 import { next } from './rng.js';
 import { buzzFactor } from './track.js';
 import { investorCut } from './money.js';
-import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers } from './factory.js';
+import { copyFactory, produce, takeFinished, addWarranty, warrantyMonth, autoReorder, suggestion, totalFinished, factoryWeeklyCost, slotCosts, slotSuppliers, slotNeeds } from './factory.js';
 import { suppliersWeek } from './suppliers.js';
+import { drawStock } from './materials.js';
 import { staffWeeklyCost } from './staff.js';
 import { sellingIn, orderKey, parseOrder, dealerUpkeep, REGION_IDS } from './regions.js';
 import { statsCtx } from './research.js';
@@ -57,7 +58,8 @@ export function runWeek(stateIn, addNews) {
   const fac = hasFactory ? copyFactory(s.factory) : s.factory;
   const onLine = new Set(fac.lines.map((l) => l.modelId));
   const news = [];
-  const supSpend = {}; // what each supplier is paid this week
+  const supSpend = {}; // what each supplier is paid this week (and 'mat:<material>' for in-house parts)
+  let inhouseSold = false;
 
   // Flyers lift Awareness for a few weeks.
   let flyers = s.flyers;
@@ -105,12 +107,14 @@ export function runWeek(stateIn, addNews) {
     for (const g of Object.keys(area)) area[g] = Math.min(100, area[g] + (fromLine ? F.awarenessPerSale : B.awareness.perSale) * (g === group ? 1 : 0.35));
     if (fromLine) {
       // A factory car: each sale counts for less than a hand-built one, but every group hears a share of it.
-      const gain = ((st.ratings.reliability - B.reputation.neutral) / 50 + 0.4) * F.reputationPerSale + (st.ownEngine ? F.prestigePerSale : 0);
+      const gain = ((st.ratings.reliability - B.reputation.neutral) / 50 + 0.4) * F.reputationPerSale + (st.ownEngine ? F.prestigePerSale : 0) + (st.inhouse ? F.prestigePerSale : 0);
       for (const g of Object.keys(reputation)) reputation[g] = Math.max(0, Math.min(100, reputation[g] + gain * (g === group ? 1 : F.reputationSpread)));
     } else {
       reputation[group] = Math.max(0, Math.min(100, reputation[group] + ((st.ratings.reliability - B.reputation.neutral) / 50) * B.reputation.perSale + B.reputation.perSale * 0.4));
       if (st.ownEngine) reputation[group] = Math.min(100, reputation[group] + B.engine.prestigePerSale); // Prestige: made in-house
+      if (st.inhouse) reputation[group] = Math.min(100, reputation[group] + B.inhouse.prestigePerSale);
     }
+    if (st.inhouse) inhouseSold = true;
     const fit = focusFit(s, st.ratings);
     identity = Math.max(0, Math.min(100, identity + (fit > 0 ? B.identity.perFitSale : fit < 0 ? B.identity.perMisfitSale : 0)));
   };
@@ -157,7 +161,7 @@ export function runWeek(stateIn, addNews) {
     if (!m) break;
     const st = carStats(m.design, statsCtx(s));
     // Parts are bought at the brand's own prices, after any supplier discounts.
-    const slotPrices = slotCosts(m.design, statsCtx(s), s.suppliers);
+    const slotPrices = slotCosts(m.design, statsCtx(s), s.suppliers, s.materials);
     const cost = slotPrices.reduce((a, b) => a + b, 0);
     // The buyer pays on order, so their money helps buy the parts. A car that sells for more than
     // it costs is always built, even from an overdraft.
@@ -167,6 +171,7 @@ export function runWeek(stateIn, addNews) {
     week.parts += cost; week.built += 1;
     m.lastBuiltWeek = s.week;
     slotSuppliers(m.design).forEach((id, i) => { if (id) supSpend[id] = (supSpend[id] || 0) + slotPrices[i]; });
+    slotNeeds(m.design).forEach((n) => { if (n) supSpend[`mat:${n.material}`] = (supSpend[`mat:${n.material}`] || 0) + n.need; });
     year.costs += cost;
     sale(m, group, st, false);
     slots -= 1;
@@ -209,7 +214,7 @@ export function runWeek(stateIn, addNews) {
     const due = running + warranty;
     const paid = due;
     cash -= paid;
-    const parts = autoReorder(fac, models, statsCtx(s), cash, s.suppliers, supSpend) + (s.weekSpend.parts || 0);
+    const parts = autoReorder(fac, models, statsCtx(s), cash, s.suppliers, supSpend, s.materials) + (s.weekSpend.parts || 0);
     cash -= parts - (s.weekSpend.parts || 0);
     const paidWarranty = Math.max(0, paid - running);
     week.fixed += paid - paidWarranty; week.parts += parts;
@@ -224,6 +229,15 @@ export function runWeek(stateIn, addNews) {
   // Suppliers: what each was paid this week counts toward its stars, and contracts expect a minimum.
   for (const [id, v] of Object.entries(s.weekSpend.sup || {})) supSpend[id] = (supSpend[id] || 0) + v;
   const supWeek = suppliersWeek(s, supSpend);
+  // Materials bought ahead cover what in-house parts used this week: that much is refunded.
+  let materials = s.materials;
+  if (materials) {
+    const needs = {};
+    for (const [k, v] of Object.entries(supSpend)) if (k.startsWith('mat:')) needs[k.slice(4)] = v;
+    const drawn = drawStock(materials, needs);
+    if (drawn.refund) { cash += drawn.refund; week.parts -= drawn.refund; year.costs -= drawn.refund; }
+    materials = { ...materials, stock: drawn.stock };
+  }
   if (supWeek.shortfall) { cash -= supWeek.shortfall; week.parts += supWeek.shortfall; year.costs += supWeek.shortfall; }
   news.push(...supWeek.news);
 
@@ -242,7 +256,7 @@ export function runWeek(stateIn, addNews) {
     : [...months, { m: monthIndex, income: week.income, costs: cost, built: week.built }].slice(-B.ledgerMonths);
 
   s = {
-    ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers,
+    ...s, rng, cash: Math.round(cash), models, flyers, year, suppliers: supWeek.suppliers, materials,
     regions: { ...s.regions, sold: soldIn },
     stats: {
       ...s.stats, carsSold, carsBuiltOnLine: s.stats.carsBuiltOnLine + builtOnLine,
@@ -250,7 +264,7 @@ export function runWeek(stateIn, addNews) {
       regionsSoldIn: REGION_IDS.filter((id) => soldIn[id] > 0).length,
       modelsOnSale: Math.max(s.stats.modelsOnSale, models.filter((m) => m.onSale).length),
     },
-    flags: ownEngineBuilt && !s.flags.ownEngineFitted ? { ...s.flags, ownEngineFitted: true } : s.flags,
+    flags: { ...s.flags, ownEngineFitted: s.flags.ownEngineFitted || ownEngineBuilt, inHouseBodyOrChassis: s.flags.inHouseBodyOrChassis || inhouseSold },
     factory: fac,
     meters: { identity: Math.round(identity * 100) / 100, awareness, reputation },
     ledger: { weeks, months },

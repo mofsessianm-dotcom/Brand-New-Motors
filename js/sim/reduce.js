@@ -10,7 +10,7 @@ import { LOGO_LIMITS } from '../data/logo-parts.js';
 import { STAT_KEYS } from '../data/goals.js';
 import { checkText } from './text-filter.js';
 import { validateLogo, clampLayer } from './logo.js';
-import { cleanDesign, freeDesignName, carStats } from './car.js';
+import { cleanDesign, freeDesignName, carStats, partOf } from './car.js';
 import { runWeek, garageCapacity } from './week.js';
 import { verdicts, suggestPrice } from './market.js';
 import { emptyYear } from './state.js';
@@ -23,6 +23,8 @@ import { launchAd, marketingWeek } from './marketing.js';
 import { changeTeam, hireStar, letStarGo, researchSpeed } from './staff.js';
 import { openDealer, closeDealer } from './regions.js';
 import { rivalsWeek, yearRankings } from './rivals.js';
+import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
+import { SLOTS as ALL_SLOTS } from '../data/parts.js';
 import { brandValue } from './money.js';
 import { carStats as statsOf } from './car.js';
 import { buyLine, setLineModel, setLineTarget, changeStation, trainLine, orderParts, setAutoReorder, clearModel, lineCapacityOfModel } from './factory.js';
@@ -71,6 +73,7 @@ function tickWeek(state) {
   s = researchWeek(s, addNews, researchSpeed(s));
   s = marketingWeek(s, s.meters, addNews);
   s = rivalsWeek(s, addNews, (region) => undercutting(s, region));
+  s = materialsWeek(s);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -187,8 +190,12 @@ const cleanPrice = (price, cost) => {
 export const modelsOnSale = (state) => state.models.filter((m) => m.onSale).length;
 export const modelsMax = (state) => B.modelsMax[(state ? state.level : 1) - 1];
 
+// A design may only use in-house bodies and chassis the brand has tooled up for.
+export const untooled = (state, design) => ALL_SLOTS.some((slot) => { const p = partOf(design, slot); return p.inhouse && !isTooled(state, p.id); });
+
 function launchModel(state, designIn, priceIn, extra = null) {
   const design = cleanDesign(designIn);
+  if (untooled(state, design)) return state;
   const stats = carStats(design, statsCtx(state));
   if (!stats.buildable || modelsOnSale(state) >= modelsMax(state)) return state;
   const price = cleanPrice(priceIn, stats.numbers.cost);
@@ -271,6 +278,15 @@ export function reduce(state, action) {
       if (s === state) return state;
       break;
     // ---------- Regions ----------
+    // ---------- Materials and in-house parts ----------
+    case 'buyAhead':
+      s = buyAhead(state, action.material);
+      if (s === state) return state;
+      break;
+    case 'toolUp':
+      s = toolUp(state, action.part, !!statsCtx(state).bonus.inhouse, addNews);
+      if (s === state) return state;
+      break;
     case 'openDealer':
       s = openDealer(state, action.region, addNews);
       if (s === state) return state;
@@ -351,6 +367,7 @@ export function reduce(state, action) {
       break;
     // ---------- The Test Track ----------
     case 'buildPrototype':
+      if (untooled(state, cleanDesign(action.design))) return state;
       s = buildPrototype(state, action.design, cleanPrice(action.price, carStats(cleanDesign(action.design), statsCtx(state)).numbers.cost), addNews);
       if (s === state) return state;
       break;
@@ -474,6 +491,13 @@ export function reduce(state, action) {
       if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
       s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };
       break;
+    case 'debugSetResearch': {
+      const tier = Math.max(0, Math.min(5, Math.round(action.tier)));
+      if (!(action.branch in state.research.done) || !Number.isFinite(tier)) return state;
+      const p = state.research.project;
+      s = { ...state, research: { done: { ...state.research.done, [action.branch]: tier }, project: p && p.branch === action.branch ? null : p } };
+      break;
+    }
     case 'debugAddCash':
       if (!Number.isFinite(action.amount)) return state;
       s = { ...state, cash: state.cash + Math.round(action.amount) };

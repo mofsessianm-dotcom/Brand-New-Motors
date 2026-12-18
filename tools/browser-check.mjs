@@ -441,6 +441,21 @@ try {
   check('the year-end Brand Rankings show seven brands with yours marked', await page.evaluate(() => document.querySelectorAll('.rk-row').length === 7 && document.querySelectorAll('.rk-row.is-me').length === 1));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Materials and the body shop ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
+  check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));
+  await page.click('.mat-buy-steel');
+  check('materials are bought ahead by clicking', await page.evaluate(() => BNM.state().materials.stock.steel === 10000));
+  check('the body shop is locked until Chassis research tier 3', await page.evaluate(() => document.querySelector('.shop-card').classList.contains('is-locked') && !document.querySelector('.shop-tool')));
+  await page.evaluate(() => { BNM.setResearch('chassis', 3); BNM.goto('hub'); BNM.goto('parts'); });
+  await page.click('.shop-tool');
+  check('with the research done, a steel chassis is tooled up by clicking, and the designer offers it', await page.evaluate(() => {
+    const ok = BNM.state().materials.tooled.includes('ih_ch_steel_1');
+    BNM.designerTab('parts'); document.querySelectorAll('.slot-row')[0].click();
+    return ok && [...document.querySelectorAll('.part-card')].some((b) => /In-house steel chassis/.test(b.textContent));
+  }));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+
   // ---- Going broke ----
   await page.evaluate(() => { BNM.newGame(93); BNM.pause(true); BNM.brokeReady('overdraft'); });
   await page.waitForTimeout(300);

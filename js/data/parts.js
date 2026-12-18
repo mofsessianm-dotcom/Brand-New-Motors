@@ -1,3 +1,4 @@
+import { INHOUSE_PARTS } from './materials.js';
 // The parts catalogue. `exclusive: true` parts are sold only to brands with three stars at that supplier.
 // Every part: slot, tier (1 basic, 2 good, 3 premium), level it unlocks at, supplier, spot cost,
 // weight in kg, and fx: points it adds to ratings directly. `ref: true` marks the ordinary part
@@ -107,6 +108,9 @@ export const PARTS = [
   P('gb_race', 'gearbox', 3, 4, 'kestrine', 2400, 58, { handling: 3, comfort: -4 }, { nmMax: 720, accel: 0.85, fuelUse: 1 }),
   P('br_race', 'brakes', 3, 4, 'kestrine', 2600, 45, { safety: 8, handling: 8, comfort: -4 }, { stop: 850 }),
 ];
+
+// In-house bodies and chassis (Level 3), generated from js/data/materials.js.
+PARTS.push(...INHOUSE_PARTS);
 
 const BY_ID = new Map(PARTS.map((p) => [p.id, p]));
 export const partById = (id) => BY_ID.get(id) || null;

@@ -9,6 +9,7 @@ import { newMarketing } from '../sim/marketing.js';
 import { newStaff } from '../sim/staff.js';
 import { newRegions } from '../sim/regions.js';
 import { newRivals } from '../sim/rivals.js';
+import { newMaterials } from '../sim/materials.js';
 import { makeLayer } from '../sim/logo.js';
 import { shapeById } from '../data/logo-parts.js';
 
@@ -70,6 +71,8 @@ export const GAME_MIGRATIONS = {
   11: (d) => ({ ...d, staff: newStaff() }),
   // Version 13 adds regions, dealerships and rival brands.
   12: (d) => ({ ...d, regions: { ...newRegions(), sold: { ...newRegions().sold, portside: (d.stats && d.stats.carsSold) || 0 } }, rivals: newRivals(d.seed) }),
+  // Version 14 adds the materials market and in-house bodies and chassis.
+  13: (d) => ({ ...d, materials: newMaterials() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

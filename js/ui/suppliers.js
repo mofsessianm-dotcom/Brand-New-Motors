@@ -8,7 +8,12 @@ import { formatMoney } from '../core/format.js';
 import { play } from '../core/audio.js';
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
-import { button, dialog, toast } from './kit.js';
+import { button, dialog, toast, segmented } from './kit.js';
+import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../data/materials.js';
+import { buyAheadInfo, toolInfo, marketOpen } from '../sim/materials.js';
+import { statsCtx } from '../sim/research.js';
+import { partsForSlot } from '../data/parts.js';
+import { formatWeight, formatNumber } from '../core/format.js';
 
 const S = B.suppliers;
 const K = STRINGS.supplierDesk;
@@ -74,11 +79,74 @@ export function createSuppliers({ store, onWorkshop }) {
     return h(`section.sup-card${locked ? '.is-locked' : ''}`, { data: { supplier: sup.id } }, body);
   }
 
+  // ---------- Materials market ----------
+  function marketCard() {
+    const s = state();
+    const T = STRINGS.materialsMarket;
+    const open = marketOpen(s);
+    const card = h(`section.sup-card.mat-card${open ? '' : '.is-locked'}`, null,
+      h('div.sup-head', null, h('strong.sup-name', { text: T.title })),
+      h('p.sup-text', { text: open ? T.text : T.locked }));
+    if (open) {
+      for (const m of MATERIALS) {
+        const p = s.materials.prices[m];
+        const prev = s.materials.history.length > 4 ? s.materials.history[s.materials.history.length - 5][MATERIALS.indexOf(m) + 1] : p;
+        const info = buyAheadInfo(s, m);
+        card.append(h('div.mat-row', { data: { material: m } },
+          h('span.mat-name', { text: STRINGS.materials[m] }),
+          h(`span.mat-price${p > prev + 0.005 ? '.is-up' : p < prev - 0.005 ? '.is-down' : ''}`, null, icon(p > prev + 0.005 ? 'up' : p < prev - 0.005 ? 'down' : 'minus'), h('span', { text: t('materialsMarket.price', { pct: Math.round(p * 100) }) })),
+          h('span.mat-stock', { text: t('materialsMarket.stock', { amount: formatMoney(s.materials.stock[m]) }) }),
+          button({ label: t('materialsMarket.buy', { amount: formatMoney(B.materials.lot), cost: formatMoney(info.cost) }), locked: !info.ok, sound: null, className: `mat-buy mat-buy-${m}`, onClick: () => {
+            const now = buyAheadInfo(state(), m);
+            if (!now.ok) { play('ui_denied'); toast(now.reason === 'full' ? T.full : t('materialsMarket.cannotAfford', { cost: formatMoney(now.cost) }), 'warn'); return; }
+            play('cash_out'); store.dispatch({ type: 'buyAhead', material: m }); toast(T.bought, 'good');
+          } })));
+      }
+    }
+    return card;
+  }
+
+  // ---------- Body shop: in-house bodies and chassis ----------
+  const shop = { slot: 'chassis', material: 'steel', quality: 1 };
+  function shopCard() {
+    const s = state();
+    const T = STRINGS.inhouse;
+    const open = !!(statsCtx(s).bonus || {}).inhouse;
+    const card = h(`section.sup-card.shop-card${open ? '' : '.is-locked'}`, null,
+      h('div.sup-head', null, h('strong.sup-name', { text: T.title }), open ? null : h('span.chip', null, icon('lock'))),
+      h('p.sup-text', { text: T.text }));
+    const mine = s.materials.tooled.map((id) => STRINGS.parts[id]);
+    card.append(h('p.sup-meta', { text: mine.length ? t('inhouse.yours', { list: mine.join(', ') }) : T.none }));
+    if (!open) { card.append(h('p.sup-meta', { text: T.locked })); return card; }
+    const redraw = () => card.replaceWith(shopCard());
+    card.append(
+      segmented({ ariaLabel: T.slots.chassis, value: shop.slot, options: ['chassis', 'panels'].map((id) => ({ id, label: T.slots[id] })), onChange: (id) => { shop.slot = id; redraw(); } }),
+      h('span.field-label', { text: T.material }),
+      segmented({ ariaLabel: T.material, value: shop.material, options: ['steel', 'aluminium', 'carbon'].map((id) => ({ id, label: STRINGS.materials[id] })), onChange: (id) => { shop.material = id; redraw(); } }),
+      h('span.field-label', { text: T.quality }),
+      segmented({ ariaLabel: T.quality, value: String(shop.quality), options: [1, 2, 3].map((q) => ({ id: String(q), label: T.qualities[q] })), onChange: (id) => { shop.quality = Number(id); redraw(); } }));
+    const id = inhouseId(shop.slot, shop.material, shop.quality);
+    const part = INHOUSE_PARTS.find((p) => p.id === id);
+    const info = toolInfo(s, id, open);
+    const effects = Object.entries(part.fx).filter(([, v]) => v).map(([r, v]) => `${v > 0 ? '+' : '−'}${Math.abs(v)} ${STRINGS.ratings[r]}`).join(', ');
+    const similar = partsForSlot(shop.slot).filter((p) => !p.inhouse && !p.fixed && Math.abs(p.weight - part.weight) < 90).sort((a, b) => Math.abs(a.weight - part.weight) - Math.abs(b.weight - part.weight))[0];
+    card.append(h('p.sup-text', { text: `${STRINGS.parts[id]}: ${t('inhouse.stats', { weight: formatWeight(part.weight, 'metric'), cost: formatMoney(part.cost), effects })}` }));
+    if (similar) card.append(h('p.sup-meta', { text: t('inhouse.compare', { cost: formatMoney(similar.cost) }) }));
+    card.append(info.reason === 'tooled' ? h('p.chip', null, icon('check'), h('span', { text: T.tooled }))
+      : button({ label: t('inhouse.tool', { cost: formatMoney(info.cost) }), variant: 'primary', locked: !info.ok, sound: null, className: 'shop-tool', onClick: () => {
+        const now = toolInfo(state(), id, open);
+        if (!now.ok) { play('ui_denied'); if (now.reason === 'cash') toast(t('inhouse.cannotAfford', { cost: formatMoney(now.cost) }), 'warn'); return; }
+        play('station_upgrade'); store.dispatch({ type: 'toolUp', part: id }); toast(T.done, 'good');
+      } }));
+    return card;
+  }
+
   let drawn = '';
   function render() {
     const s = state();
-    drawn = JSON.stringify([s.suppliers, s.level, s.week]);
+    drawn = JSON.stringify([s.suppliers, s.level, s.week, s.materials.tooled, s.materials.stock, s.research.done.chassis]);
     clear(list);
+    if (s.level >= 3) list.append(marketCard(), shopCard());
     if (s.level < S.unlockLevel) list.append(h('p.sup-intro', { text: K.level1 }));
     else list.append(h('div.sup-intro.row', null, h('span', { text: t('supplierDesk.starNote', { pct: pct(S.starDiscount), stars: S.exclusiveStars }) })));
     for (const sup of SUPPLIERS) list.append(card(sup));
@@ -90,7 +158,7 @@ export function createSuppliers({ store, onWorkshop }) {
   const stop = store.subscribe((s) => {
     if (!el.isConnected) { if (seen) stop(); return; }
     seen = true;
-    if (JSON.stringify([s.suppliers, s.level, s.week]) !== drawn) render();
+    if (JSON.stringify([s.suppliers, s.level, s.week, s.materials.tooled, s.materials.stock, s.research.done.chassis]) !== drawn) render();
   });
   render();
   return { el, leave() { stop(); return true; } };

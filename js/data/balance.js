@@ -283,6 +283,24 @@ export const BALANCE = {
   // Models on sale at once, by brand level.
   modelsMax: [2, 3, 4, 6, 8],
 
+  // Materials market and in-house bodies and chassis (Level 3).
+  materials: {
+    unlockLevel: 3,
+    drift: 0.025, pull: 0.04,        // weekly random move, and how hard prices are pulled back to standard
+    min: 0.7, max: 1.4,
+    follow: 0.45,                    // share of a bought part's price that moves with its material
+    lot: 10000,                      // buying ahead: this much material, at standard prices, per purchase
+    stockMax: 200000,
+    historyWeeks: 24,
+  },
+  inhouse: {
+    level: 3,
+    tooling: { steel: 25000, aluminium: 40000, carbon: 65000 },
+    qualityTooling: 0.3,             // each quality step adds this share to the tooling
+    materialShare: 0.6,              // share of an in-house part's cost that is material
+    prestigePerSale: 0.1,            // Reputation per hand-built sale with an in-house body or chassis
+  },
+
   // Going broke: the overdraft, the rescue deals, the investors and the rewarded grant.
   money: {
     overdraftWeeks: 12,              // how long the bank waits once cash drops below zero

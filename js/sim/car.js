@@ -241,6 +241,7 @@ export function carStats(designIn, ctx = BALANCE.maxLevel) {
     },
     unit: kind || 'engine',
     ownEngine: !!e.p.powertrain.own,
+    inhouse: SLOTS.filter((s) => e.p[s].inhouse).length,
     warnings,
     buildable: !warnings.some((w) => w.severe),
     seats: e.seats,
@@ -248,7 +249,7 @@ export function carStats(designIn, ctx = BALANCE.maxLevel) {
 }
 
 export function availableBodies(level) { return BODIES.filter((b) => b.level <= level); }
-export function availableParts(slot, level) { return partsForSlot(slot).filter((p) => p.level <= levelOf(level) && !p.fixed && !p.exclusive); }
+export function availableParts(slot, level) { return partsForSlot(slot).filter((p) => p.level <= levelOf(level) && !p.fixed && !p.exclusive && !p.inhouse); }
 
 // A random design that can be built at this level. Returns [design, rng].
 export function randomDesign(rngIn, level = BALANCE.maxLevel) {

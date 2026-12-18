@@ -97,6 +97,7 @@ const VIEWS = {
   'market-buyers': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.dispatch({ type: 'openDealer', region: 'highlands' }); BNM.marketTab('buyers'); },
   'market-rivals': () => { BNM.setLevel(3); BNM.marketTab('rivals'); },
   'market-rankings': () => { BNM.dispatch({ type: 'skipGuide' }); BNM.skipWeeks(48 - (BNM.state().week % 48)); BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.marketTab('rankings'); },
+  'parts-l3': () => { BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(200000); BNM.setResearch('chassis', 3); BNM.skipWeeks(6); BNM.closeDialogs(); BNM.goto('hub'); BNM.goto('parts'); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');

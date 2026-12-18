@@ -71,6 +71,13 @@ Materials: steel, aluminium, carbon fibre, plastics and chips, with battery cell
 
 Before Level 3, materials have fixed standard prices, shown as one materials line in a part's unit cost. At Level 3 the materials market opens: prices start to drift weekly from those standard prices, supplier prices loosely follow them, and buying ahead becomes possible. Materials can be bought ahead but never sold back, so this never becomes a trading game.
 
+As built (session 8):
+
+- Six materials: steel, aluminium, carbon fibre, plastics, chips and battery cells. Every bought part has a main material (aluminium and carbon parts by name, glass fibre as plastics, tyres, trim and safety kit as plastics, electrics as chips, hybrid and electric units as cells, everything else steel).
+- From Level 3 each price moves every week by up to 2.5% (3.5% for carbon and cells), pulled back towards its standard price, and kept between 70% and 140% of it. 45% of a bought part's price follows its material. The Parts screen shows each price, whether it rose or fell over the last month, and the stock held.
+- Buying ahead: 10,000 worth of a material (at standard prices) at a time, at today's price, up to 200,000 a material. Stock covers the material inside in-house parts: when they are paid for, the market price of the covered material is refunded until the stock runs out. Stock is never sold back.
+- In-house bodies and chassis open with Chassis and materials research tier 3 at Level 3, in the body shop on the Parts screen: a chassis or a set of body panels, in steel, aluminium or carbon fibre, at three qualities (standard, fine, master; each step adds a point to its strengths and to Reliability). Tooling up costs 25,000 (steel), 40,000 (aluminium) or 65,000 (carbon), plus 30% for each quality step. An in-house part costs well under a comparable bought one, 60% of its cost is material and follows the market, and every sale earns Prestige like an in-house engine. Once tooled, it appears in the Car Designer's part list, marked In-house. The first car sold with an in-house body or chassis meets the Level 3 goal.
+
 ## SUPPLIERS
 
 At Level 1 parts come from the local parts shop and arrive instantly.

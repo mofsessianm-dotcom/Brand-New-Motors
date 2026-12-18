@@ -1266,3 +1266,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .rk-name { min-width: 0; overflow-wrap: anywhere; }
 .rk-value { font-variant-numeric: tabular-nums; color: var(--muted); }
 .loop-card[data-rival] .chip { white-space: normal; border-radius: 0.8rem; max-width: 100%; }
+
+/* ---------- Materials market and body shop ---------- */
+.mat-card, .shop-card { grid-column: 1 / -1; }
+.mat-row { display: grid; grid-template-columns: minmax(6rem, 1fr) auto minmax(7rem, auto) auto; align-items: center; gap: 0.3rem 0.6rem; padding: 0.3rem 0; border-top: 0.07rem solid #2b3550; }
+.mat-name { font-weight: 700; min-width: 0; }
+.mat-price { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; }
+.mat-price .icon { width: 1rem; height: 1rem; color: var(--muted); }
+.mat-price.is-up { color: var(--bad); }
+.mat-price.is-up .icon { color: var(--bad); }
+.mat-price.is-down { color: var(--good); }
+.mat-price.is-down .icon { color: var(--good); }
+.mat-stock { color: var(--muted); }
+[data-shape="tall"] .mat-row { grid-template-columns: minmax(0, 1fr) auto; }
+[data-shape="tall"] .mat-row .btn { grid-column: 1 / -1; }
+.shop-card .segmented { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.shop-card .btn { align-self: flex-start; }

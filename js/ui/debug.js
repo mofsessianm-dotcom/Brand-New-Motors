@@ -27,6 +27,7 @@ export function installDebug(game) {
       for (let i = 0; i < n; i += 1) store.dispatch({ type: 'tick' });
       return store.get().week;
     },
+    setResearch(branch, tier) { store.dispatch({ type: 'debugSetResearch', branch, tier: Number(tier) }); return store.get().research.done[branch]; },
     setStat(key, value) { store.dispatch({ type: 'debugSetStat', key, value: Number(value) }); return store.get().stats[key]; },
     studio: () => (getStudio() ? getStudio().debug : null),
     designer: () => (getDesigner() ? getDesigner().debug : null),

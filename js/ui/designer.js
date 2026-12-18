@@ -2,6 +2,7 @@
 // The player works on a draft. Every change redraws the car and recalculates the ratings at once.
 import { BALANCE as B } from '../data/balance.js';
 import { partUnlocked } from '../sim/suppliers.js';
+import { isTooled } from '../sim/materials.js';
 import { statsCtx } from '../sim/research.js';
 import { STRINGS, t } from '../data/strings.js';
 import { BODIES, bodyById, shapeValues, presetShape } from '../data/bodies.js';
@@ -167,6 +168,8 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
     for (const p of partsForSlot(slot)) {
       // Exclusive parts are listed only once the brand can see them coming: at Level 2 and above.
       if (p.exclusive && level() < p.level) continue;
+      // In-house bodies and chassis appear once the body shop has tooled up for them.
+      if (p.inhouse && !isTooled(store.get(), p.id)) continue;
       const shut = !partUnlocked(store.get().suppliers, p);
       const locked = p.level > level() || shut;
       const current = draft.parts[slot] === p.id;
@@ -174,7 +177,7 @@ export function createDesigner({ store, getSettings, newSeed, onSell, onWorkshop
       const b = h(`button.part-card${current ? '.is-active' : ''}${locked ? '.is-locked' : ''}`, { type: 'button' },
         h('span.part-head', null, h('strong.part-name', { text: STRINGS.parts[p.id] }),
           h('span.part-tier', { text: shut ? D.exclusiveTag : locked ? t('designer.locked', { level: p.level }) : current ? D.current : STRINGS.tiers[p.tier] })),
-        h('span.part-line', { text: `${line} · ${STRINGS.suppliers[p.supplier]}` }),
+        h('span.part-line', { text: `${line} · ${p.inhouse ? STRINGS.inhouse.tag : STRINGS.suppliers[p.supplier]}` }),
         p.kw ? h('span.part-line', { text: t('designer.engineLine', { power: formatPower(p.kw, units()), torque: formatTorque(p.nm, units()) }) }) : null,
         h('span.fx-row', null, effectChips(p)));
       b.addEventListener('click', () => {

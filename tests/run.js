@@ -53,6 +53,8 @@ import { REGIONS_DATA } from '../js/data/regions.js';
 import { RIVALS } from '../js/data/rivals.js';
 import { dealerInfo, sellingIn, coverage, dealerUpkeep, regionOpen, parseOrder, validOrder } from '../js/sim/regions.js';
 import { competition, rivalFit, rivalValue, yearRankings } from '../js/sim/rivals.js';
+import { MATERIALS, INHOUSE_PARTS, inhouseId } from '../js/data/materials.js';
+import { partPriceFactor, drawStock, toolingCost } from '../js/sim/materials.js';
 import { prototypeCost, riskInfo, hiddenShare, testsLeft, fixCost, carScore, writeReview, reviewBreakdown, scoreBand, buzzFactor, testResult, testWeeks, HIDDEN, FOUND, FIXED } from '../js/sim/track.js';
 import { wrap, unwrap, readGame, readSettings, writeGame, writeSettings, DEFAULT_SETTINGS } from '../js/core/save-format.js';
 
@@ -370,7 +372,7 @@ test('the parts catalogue covers every slot at three tiers', () => {
   for (const p of PARTS) {
     assert.equal(typeof STRINGS.parts[p.id], 'string', p.id);
     assert.ok(p.cost >= 0 && p.weight >= 0 && p.level >= 1 && p.level <= 5, p.id);
-    assert.ok(SUPPLIERS.some((s) => s.id === p.supplier), `${p.id} supplier`);
+    assert.ok(p.inhouse ? p.supplier === null : SUPPLIERS.some((s) => s.id === p.supplier), `${p.id} supplier`);
     for (const r of Object.keys(p.fx)) assert.ok(RATINGS.includes(r), `${p.id} fx ${r}`);
   }
   for (const s of SUPPLIERS) assert.equal(checkText(STRINGS.suppliers[s.id], { max: 40 }).ok, true, s.id);
@@ -1194,7 +1196,7 @@ test('track: a save from before the Test Track still loads, and a prototype surv
 // ---------- Suppliers ----------
 test('suppliers: twelve, every part made by an open supplier, and every slot has a specialist', () => {
   assert.equal(SUPPLIERS.length, 12);
-  for (const p of PARTS) {
+  for (const p of PARTS.filter((x) => !x.inhouse)) {
     const sup = SUPPLIERS.find((x) => x.id === p.supplier);
     assert.ok(sup && sup.level <= p.level && sup.slots.includes(p.slot), `${p.id} from ${p.supplier}`);
   }
@@ -1558,6 +1560,68 @@ test('rankings: published every year end, and the goals tick only at their level
   void regions; void rivals;
   const loaded = readGame(wrap(12, rest));
   assert.ok(loaded && loaded.regions.sold.portside === loaded.stats.carsSold && loaded.rivals.ranks.length === 0);
+});
+
+// ---------- Materials market and in-house parts ----------
+test('materials: prices hold before Level 3, then drift within bounds, and bought parts follow', () => {
+  let s = run(61, 30);
+  assert.ok(MATERIALS.every((m) => s.materials.prices[m] === 1), 'standard prices before Level 3');
+  s = reduce(s, { type: 'debugSetLevel', level: 3 });
+  for (let i = 0; i < 200; i += 1) s = reduce(s, { type: 'tick' });
+  const moved = MATERIALS.filter((m) => s.materials.prices[m] !== 1);
+  assert.ok(moved.length >= 4, 'prices move');
+  assert.ok(MATERIALS.every((m) => s.materials.prices[m] >= B.materials.min && s.materials.prices[m] <= B.materials.max));
+  assert.equal(s.materials.history.length, B.materials.historyWeeks);
+  const part = partById('bd_alu');
+  assert.ok(Math.abs(partPriceFactor({ prices: { ...s.materials.prices, aluminium: 1.2 } }, part) - (1 + B.materials.follow * 0.2)) < 1e-9);
+  assert.equal(partPriceFactor(null, part), 1);
+  assert.deepEqual(validateState(s), []);
+});
+
+test('materials: buying ahead costs today\'s price, covers in-house parts, and is never sold back', () => {
+  let s = reduce(reduce(createNewGame(62), { type: 'debugSetLevel', level: 3 }), { type: 'debugAddCash', amount: 300000 });
+  assert.equal(reduce(reduce(createNewGame(62), { type: 'debugAddCash', amount: 99999 }), { type: 'buyAhead', material: 'steel' }).materials.stock.steel, 0, 'closed before Level 3');
+  s = { ...s, materials: { ...s.materials, prices: { ...s.materials.prices, steel: 0.8 } } };
+  const cash = s.cash;
+  s = reduce(s, { type: 'buyAhead', material: 'steel' });
+  assert.equal(s.materials.stock.steel, B.materials.lot);
+  assert.equal(s.cash, cash - B.materials.lot * 0.8);
+  const drawn = drawStock({ ...s.materials, prices: { ...s.materials.prices, steel: 1.2 } }, { steel: 4000 });
+  assert.equal(drawn.stock.steel, B.materials.lot - 4000);
+  assert.equal(drawn.refund, Math.round(4000 * 1.2));
+  assert.equal(drawStock(s.materials, { carbon: 500 }).refund, 0, 'no carbon in stock');
+});
+
+test('in-house: the body shop opens with research, tooling costs money, and the first car sold ticks the goal', () => {
+  let s = reduce(reduce(createNewGame(63), { type: 'debugSetLevel', level: 3 }), { type: 'debugAddCash', amount: 500000 });
+  const id = inhouseId('chassis', 'aluminium', 2);
+  assert.equal(reduce(s, { type: 'toolUp', part: id }), s, 'Chassis research tier 3 first');
+  s = { ...s, research: { ...s.research, done: { ...s.research.done, chassis: 3 } } };
+  const part = INHOUSE_PARTS.find((p) => p.id === id);
+  const cash = s.cash;
+  s = reduce(s, { type: 'toolUp', part: id });
+  assert.equal(s.cash, cash - toolingCost(part));
+  assert.ok(s.materials.tooled.includes(id));
+  // In-house parts are cheaper than comparable bought ones, and earn Prestige.
+  const bought = partById('ch_light');
+  assert.ok(part.cost < bought.cost && part.supplier === null);
+  const design = cleanDesign({ ...goodCar(), parts: { ...goodCar().parts, chassis: id } });
+  assert.equal(carStats(design, statsCtx(s)).inhouse, 1);
+  // Untooled in-house parts cannot go on sale.
+  const other = cleanDesign({ ...goodCar(), parts: { ...goodCar().parts, panels: inhouseId('panels', 'carbon', 3) } });
+  assert.equal(reduce(s, { type: 'launchModel', design: other, price: 12000 }).models.length, 0);
+  s = reduce(s, { type: 'launchModel', design, price: 9000 });
+  assert.equal(s.models.length, 1);
+  s = { ...s, meters: { ...s.meters, awareness: { portside: Object.fromEntries(Object.keys(s.meters.awareness.portside).map((g) => [g, 50])) } } };
+  for (let i = 0; i < 30 && !s.flags.inHouseBodyOrChassis; i += 1) { s = reduce(s, { type: 'tick' }); if (s.report) s = reduce(s, { type: 'closeReport' }); }
+  assert.ok(s.flags.inHouseBodyOrChassis, 'selling a car with an in-house chassis meets the goal');
+  assert.ok('in_house_part' in s.goalsDone);
+  assert.deepEqual(validateState(s), []);
+  assert.equal(INHOUSE_PARTS.length, 18);
+  for (const p of INHOUSE_PARTS) assert.ok(typeof STRINGS.parts[p.id] === 'string' && STRINGS.parts[p.id].startsWith(STRINGS.inhouse.names[p.quality]) && STRINGS.parts[p.id].includes(STRINGS.materials[p.material].toLowerCase()), `${p.id}: ${STRINGS.parts[p.id]}`);
+  const { materials, ...rest } = playLevel1('sensible', 8).state;
+  void materials;
+  assert.deepEqual(readGame(wrap(13, rest)).materials.tooled, []);
 });
 
 // ---------- Going broke ----------
