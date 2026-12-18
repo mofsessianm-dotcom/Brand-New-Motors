@@ -170,6 +170,7 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 - `brand-new-motors-0.2.0` (archive `cmxpmn1191efcop0ht2lzmshe`): adds the Car Designer, the Level 1 loop and the Engine Workshop. Build check passed.
 - `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+- `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
 
 ### GitHub
 
@@ -184,5 +185,5 @@ Last updated: end of session 6 (the Test Track and review system, Prompt 6 of th
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.4.0 and fix anything broken first (the working document's fix-it prompts).
+1. Ask the owner what they found play-testing 0.4.1 and fix anything broken first (the working document's fix-it prompts).
 2. Prompt 8 of the owner's working document, then Prompts 9 to 14 in order. The owner's working document is not in the repository: ask for the prompt text.

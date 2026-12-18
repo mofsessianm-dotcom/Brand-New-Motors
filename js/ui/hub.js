@@ -163,7 +163,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel }) {
       const { value, target } = goalProgress(s, goal);
       const count = goal.flag ? '' : goal.cash
         ? `${formatMoney(Math.min(value, target))} / ${formatMoney(target)}`
-        : `${formatNumber(Math.min(value, target))} / ${formatNumber(target)}`;
+        : `${Number.isInteger(value) ? formatNumber(Math.min(value, target)) : Math.min(value, target).toFixed(1)} / ${formatNumber(target)}`; // a review of 6.8 must not read as 7
       goalsList.append(h(`div.goal${done ? '.is-done' : ''}`, null,
         h('span.goal-mark', null, done ? icon('check') : null),
         h('span.goal-main', null,
