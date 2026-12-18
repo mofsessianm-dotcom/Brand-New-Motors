@@ -250,6 +250,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - `brand-new-motors-0.7.0` (archive `cmxstoq9v01x7mr0h5gbr49xo`): the visual overhaul. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.7.1` (archive `cmxsts2330288mr0hd02n0raf`): the same, with the page background before loading changed from navy to graphite. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.8.0` (archive `cmxtfued3156sjl0hp5if7svt`): home screen, intro, next-step advisor, Road to Legend, monthly targets, slower weeks, the event fix and the second graphics pass. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
+- claude.ai test build (owner only, slug `4db6bc92-1d8b-4c52-a980-e45547bc20a1`, 0.8.0): built with `TEST=1 node tools/pack-artifact.mjs`. `tools/artifact/preview-bridge.js` stands in for the Bridge in that copy only: saves go to the viewer's private area of the artifact's database (declared `db` and `user`), writes are refused after a failed read, ads are off, and the test tools (bug button) are on. Update it by publishing the rebuilt `dist/artifact` files to the same slug.
 - claude.ai artifact preview (owner only, slug `82e8e489-2c35-406d-8ff6-c86306347512`): built with `node tools/pack-artifact.mjs`, now from 0.8.0, without the Bridge or the font files (fonts come from Google Fonts there); progress is not saved between visits.
 
 ### GitHub
