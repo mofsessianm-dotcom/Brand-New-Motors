@@ -201,12 +201,14 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - The second and third lines are checked by tests and the layout audit, but not clicked through in the browser check.
 - `factory_outside` and the five `station_` scene art slots are not used by the scene yet.
 
-### Last measured results (end of session 7)
+### Last measured results (end of session 8)
 
-- `npm test`: 61 tests, 61 pass, 0 fail. Seven are new going-broke tests (the overdraft opens, caps speed, closes and runs out, and is explained only once a year; bills are paid in full; the investor deal, its cut and buying shares back; selling equipment; back to the garage and the re-lease discount; brand value and the grant; an old save loading). The old test "a careless start never goes below zero" now checks that a car nobody buys ends in an overdraft and a rescue.
-- `node tools/browser-check.mjs`: 125 of 125 checks pass, 14 of them new (overdraft, speed cap, rescue opening and stopping time, a refused deal, investor, buy-back, back to the garage, re-lease discount, the Money screen updating live, and the grant hidden, refused on an early close, paid once, with no interstitial after it). First playable frame 153 ms, initial download 1,067,313 bytes in 79 requests.
-- `node tools/screenshots.mjs`: ten views (the overdraft explanation, the rescue deals, the Money screen new, overdrawn and with an investor, the year-end report with the grant offer, the report without it, the factory setup, the Test Track and the hub) at 15 sizes: 150 screenshots, 0 problems in normal text and 0 in large text. Fixed on the way: the Money screen's chart was pushed off small screens (its top part now scrolls), and on a phone held sideways with large text the top bar's badge overlapped the level, so it is hidden there.
-- `node tests/bot.js`: unchanged from session 6. Level 2 at week 60 on average (40 to 77); careless bot averages week 142. Factory bot reaches Level 3 at week 379 on average (281 to 430); lowest cash in any run 497, so none of them ever uses the overdraft.
+- `npm test`: 87 tests, 87 pass, 0 fail (about 15 seconds). 26 are new this session, covering every new system, and one plays a whole game from a new save to the Legend ending (seed 2: Level 5 in week 672, no rescue). A finished game's save is about 30 KB.
+- `node tools/browser-check.mjs`: 160 of 160 checks pass, 35 of them new (suppliers, research, staff, the Ad Maker, regions, rivals, materials, events, the loan, Level 4 and Level 5 screens). First playable frame 187 ms, initial download 1,279,136 bytes in 98 requests. Factory animation: average frame 16.8 ms, worst 50 ms over 240 frames. Save 24,293 bytes.
+- `node tools/screenshots.mjs`: all 83 player-facing views at 15 sizes, in normal and large text: 2,490 screenshots, 0 problems. Run them in groups of about 20 neighbouring views (the order in `tools/screenshots.mjs`, split at report/workshop-design, pricing-proto/overdraft and team-stars/market-regions), because running all 83 in one game piles up state the test hooks do not expect.
+- `node tests/bot.js`: Level 2 at week 50 on average (35 to 63); careless bot averages week 126. Factory bot reaches Level 3 at week 408 on average (316 to 497); lowest cash in any run -6,216 (one brief overdraft).
+- `node tests/bot-late.js 1,2,3,4,5,6`: Level 4 at weeks 626 to 769, Level 5 at weeks 672 to 960. Every seed meets every goal; the bots end with 4.5 to 11 million in cash.
+- The archive `brand-new-motors-0.6.0.zip` is 405,520 bytes (98 files, 1,249 KB unpacked).
 
 ### Playgama uploads
 
@@ -215,7 +217,8 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - `brand-new-motors-0.3.0` (archive `cmxsdv3he0kr2pf0h5dj8ms9c`): adds the factory. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
-- `brand-new-motors-0.5.0` (archive `cmxsj4tzp0osirj0h40497u1i`): adds the overdraft, rescue deals, investors, brand value and the investor grant. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
+- `brand-new-motors-0.5.0` (archive `cmxsj4tzp0osirj0h40497u1i`): adds the overdraft, rescue deals, investors, brand value and the investor grant. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+- `brand-new-motors-0.6.0` (archive `cmxsrixtl1v9zpf0hd2tcxwuo`): every remaining phase (session 8), playable to the Legend ending. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
 
 ### GitHub
 
@@ -226,9 +229,11 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - No audio or art files have been supplied. All art is the first code-drawn version and the game is silent.
 - No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
 - Fonts are the device's own until `display.woff2` and `body.woff2` are supplied.
-- Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies. The magazine's name, Portside Driver, was added in session 6 and has not been searched either.
+- Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies. The magazine's name, Portside Driver, was added in session 6 and has not been searched either. The same goes for session 8's names (12 suppliers, 6 rival brands, 3 regions, 8 star hires, the Motoring Standards Board, the Metro Bay Auto Show): none contains a real car maker's name, but none was searched against all real companies.
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.5.0 and fix anything broken first (the working document's fix-it prompts).
-2. Ask the owner for the text of the next prompt in their working document (it is not in the repository). The prompt numbering no longer matches the build order: Prompt 8's text was never seen, and session 7 built the overdraft and rescue deals from the design document instead. If no prompt text is available, the next unbuilt phase in the table above is suppliers with contracts and delivery, then research.
+1. Ask the owner what they found play-testing 0.6.0 and fix anything broken first.
+2. Ask the owner to answer question S13 (how long the whole game should be), then retune or add growth at Levels 3 and 4 to match.
+3. Rebalance money: a running factory still earns far more than research, staff, dealerships and marketing cost (the bots end with millions).
+4. Sound and art: wire any files the owner has supplied, and draw first versions of the character portraits, which no screen uses yet.
