@@ -14,6 +14,7 @@ import { effectiveSpeed } from '../sim/reduce.js';
 import { isHeld } from '../core/pause.js';
 import { artFile, getSvg, recolour } from '../core/assets.js';
 import { mixHex } from '../data/palette.js';
+import { factoryWall } from './backdrops.js';
 import { renderCar } from './car.js';
 import { renderLogo } from './logo.js';
 import { h } from './dom.js';
@@ -65,7 +66,7 @@ function robotArt([one]) {
  * @param describe     returns the status line for the current line
  */
 export function createFactoryScene({ store, getLine, getSettings, describe }) {
-  const wall = h('div.fx-wall');
+  const wall = h('div.fx-wall.has-hall', { html: factoryWall() });
   const floor = h('div.fx-floor');
   const door = h('div.fx-door');
   const beltMove = h('div.fx-belt-move');

@@ -135,7 +135,7 @@ export function renderLogo(logo, { mode = 'full', colours = ['#f76b15', '#f4f6fa
     defs += `<clipPath id="${uid}f"><path d="${d}"/></clipPath>`
       + `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${finish === 'metal' ? 0.28 : 0.42}"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>`;
     const inner = 'transform="translate(50 50) scale(.93) translate(-50 -50)"';
-    gloss = `<g transform="${transformOf(shapeLayer)}"><g clip-path="url(#${uid}f)"><rect x="-5" y="-5" width="110" height="110" fill="url(#${uid}g)"/>`
+    gloss = `<g transform="${transformOf(shapeLayer)}" pointer-events="none"><g clip-path="url(#${uid}f)"><rect x="-5" y="-5" width="110" height="110" fill="url(#${uid}g)"/>`
       + (finish !== 'metal' ? '<path d="M8 40C26 16 74 16 92 40C74 30 26 30 8 40Z" fill="#fff" fill-opacity=".22"/>' : '')
       + '</g>'
       + (finish === 'metal' ? `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${n(1.3 / shapeLayer.s)}" stroke-linejoin="round" ${inner}/>` : '')

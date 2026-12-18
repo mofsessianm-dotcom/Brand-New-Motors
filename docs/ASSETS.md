@@ -270,12 +270,12 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `garage_poster.svg` | 1 | 160×224 | A framed poster frame; the game draws the brand's badge on it. Uses `#ff00ff`. Added in session 8 |
 | `parts_shop_counter.svg` | 1 | 640×384 | Counter of the local parts shop |
 | `studio_backdrop.svg` | 1 | 512×512, tiles sideways | Brand Studio: clean design-room wall with a drawing board |
-| `factory_wall.svg` | 2 | 512×512, tiles sideways | Steel-frame factory hall with high windows |
+| `factory_wall.svg` | 2 | 512×512, tiles sideways | Steel-frame factory hall with high windows. A first version is drawn in code (session 8): roof trusses, tall daylight windows, columns and hanging lamps |
 | `factory_floor.svg` | 2 | 512×256, tiles sideways | Marked walkway and conveyor track |
 | `factory_outside.svg` | 3 | 960×512 | Factory building with a blank sign area. Uses marker colours |
 | `station_body.svg`, `station_paint.svg`, `station_powertrain.svg`, `station_assembly.svg`, `station_inspection.svg` | 2 | 384×384 each | One machine per station. Five levels are shown by the game adding parts, so keep the base simple |
 | `dyno_cell.svg` | 2 | 640×384 | Test cell with stand and extraction pipe. The engine is drawn by the game |
-| `track_backdrop.svg` | 2 | 960×420, shown as one picture | Test track seen side-on: sky and low hills in the top two thirds, kerb and tarmac in the bottom third. The game crops the sides and top to fit, so keep the road at the bottom. The prototype is drawn on top by the game |
+| `track_backdrop.svg` | 2 | 960×420, shown as one picture | Test track seen side-on: sky and low hills in the top two thirds, kerb and tarmac in the bottom third. The game crops the sides and top to fit, so keep the road at the bottom. The prototype is drawn on top by the game. A first version is drawn in code (session 8): mountains, hills and trees, a grandstand with its crowd, floodlights and the pits |
 | `crash_barrier.svg` | 2 | 256×384 | Crash-test block with hazard stripes. Shown at the right of the track during the crash test |
 | `dealer_front.svg` | 3 | 640×384 | Glass-fronted showroom with blank sign. Uses marker colours |
 | `map_portside.svg`, `map_highlands.svg`, `map_metro_bay.svg`, `map_sunreach.svg` | 1, 3, 4, 4 | 512×512 each | Stylised region tile: harbour town, mountain roads, glass towers on a bay, wide sunny sprawl |

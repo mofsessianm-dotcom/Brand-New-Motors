@@ -227,7 +227,8 @@ function wheel(cx, cy, r, designId, uid) {
   const bar = (w0, w1, r0 = 0.12, r1 = 0.96) => `M${n(-R * w0)} ${n(-R * r0)}L${n(-R * w1)} ${n(-R * r1)}L${n(R * w1)} ${n(-R * r1)}L${n(R * w0)} ${n(-R * r0)}Z`;
   // Behind open spokes: the dark well, the brake disc and its caliper.
   const caliper = SPORTY_WHEELS.includes(designId) ? '#b8302a' : '#3a3c41';
-  const well = `<circle r="${n(R)}" fill="#0b0c0e"/><circle r="${n(R * 0.8)}" fill="url(#${uid}dc)"/><circle r="${n(R * 0.34)}" fill="#34363b"/>`
+  const drilled = SPORTY_WHEELS.includes(designId) ? Array.from({ length: 14 }, (_, i) => `<circle r="${n(R * 0.035)}" cy="${n(-R * 0.6)}" fill="#1a1b1e" transform="rotate(${n(i * (360 / 14))})"/>`).join('') : '';
+  const well = `<circle r="${n(R)}" fill="#0b0c0e"/><circle r="${n(R * 0.8)}" fill="url(#${uid}dc)"/>${drilled}<circle r="${n(R * 0.34)}" fill="#34363b"/>`
     + `<rect x="${n(-R * 0.2)}" y="${n(-R * 0.9)}" width="${n(R * 0.4)}" height="${n(R * 0.3)}" rx="${n(R * 0.09)}" fill="${caliper}" transform="rotate(-38)"/>`;
   const ring = (rr, colour, w) => `<circle r="${n(R * rr)}" fill="none" stroke="${colour}" stroke-width="${n(R * w)}"/>`;
   const hub = (rr = 0.2, fill = alloy) => `<circle r="${n(R * rr)}" fill="${fill}" ${edge}/>`;
@@ -269,7 +270,8 @@ function wheel(cx, cy, r, designId, uid) {
       face = well + spokes(5, bar(0.24, 0.14)) + ring(0.94, alloy, 0.1) + hub(0.22);
   }
   const rr = r * S;
-  const tyre = `<circle r="${n(rr)}" fill="url(#${uid}ty)"/><circle r="${n(rr * 0.97)}" fill="none" stroke="#2a2b2f" stroke-width="${n(0.008 * S)}"/>`;
+  const tyre = `<circle r="${n(rr)}" fill="url(#${uid}ty)"/><circle r="${n(rr * 0.97)}" fill="none" stroke="#2a2b2f" stroke-width="${n(0.008 * S)}"/>`
+    + `<circle r="${n(rr * 0.86)}" fill="none" stroke="#3c3e43" stroke-opacity=".7" stroke-width="${n(0.006 * S)}" stroke-dasharray="${n(rr * 0.12)} ${n(rr * 0.2)}"/>`;
   // Light from the upper left on the metal, a lip where the rim meets the tyre, and a sheen on the tyre wall.
   const light = `<circle r="${n(R * 0.96)}" fill="url(#${uid}lt)"/><circle r="${n(R * 0.985)}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="${n(R * 0.035)}"/>`;
   const shine = `<path d="M${n(-rr * 0.66)} ${n(-rr * 0.6)}A${n(rr * 0.9)} ${n(rr * 0.9)} 0 0 1 ${n(rr * 0.24)} ${n(-rr * 0.86)}" fill="none" stroke="#ffffff" stroke-opacity=".1" stroke-width="${n(0.025 * S)}" stroke-linecap="round"/>`;
@@ -289,10 +291,11 @@ function headlight(g, id, uid) {
   const x = g.xNose + 0.03; const y = g.yNose - 0.035;
   const lens = `fill="url(#${uid}hl)"`;
   const o = stroke(0.022);
+  const projector = (px, py, pr) => circle(px, py, pr, 'fill="#8f9ca8"') + circle(px, py, pr * 0.45, 'fill="#ffffff"');
   switch (id) {
-    case 'square': return rect(x - 0.3, y - 0.13, 0.28, 0.12, 0.02, `${lens} ${o}`);
+    case 'square': return rect(x - 0.3, y - 0.13, 0.28, 0.12, 0.02, `${lens} ${o}`) + projector(x - 0.1, y - 0.07, 0.035);
+    case 'swept': return `<path d="M${X(x - 0.02)} ${Y(y - 0.13)}Q${X(x - 0.2)} ${Y(y - 0.15)} ${X(x - 0.46)} ${Y(y - 0.03)}Q${X(x - 0.2)} ${Y(y)} ${X(x - 0.02)} ${Y(y - 0.03)}Z" ${lens} ${o}/>` + projector(x - 0.12, y - 0.08, 0.03);
     case 'slim': return rect(x - 0.42, y - 0.07, 0.4, 0.05, 0.025, `${lens} ${o}`);
-    case 'swept': return `<path d="M${X(x - 0.02)} ${Y(y - 0.13)}Q${X(x - 0.2)} ${Y(y - 0.15)} ${X(x - 0.46)} ${Y(y - 0.03)}Q${X(x - 0.2)} ${Y(y)} ${X(x - 0.02)} ${Y(y - 0.03)}Z" ${lens} ${o}/>`;
     case 'twin': return circle(x - 0.1, y - 0.09, 0.055, `${lens} ${o}`) + circle(x - 0.24, y - 0.09, 0.055, `${lens} ${o}`);
     case 'wedge': return `<path d="M${X(x - 0.02)} ${Y(y - 0.15)}L${X(x - 0.4)} ${Y(y - 0.04)}L${X(x - 0.03)} ${Y(y - 0.03)}Z" ${lens} ${o}/>`;
     case 'round':
@@ -512,6 +515,13 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
     glass += `<g clip-path="url(#${uid}w)">${pillarXs(g).map((px) => line([[px, sillY - 0.05], [px - 0.025, top + 0.05]], stroke(0.068, '#0b0c0e'))).join('')}</g>`;
   }
 
+  // A lit edge along the roofline, a fuel or charging flap, and chrome window surrounds with the chrome grille.
+  defs += `<clipPath id="${uid}u"><rect x="${X(-0.2)}" y="${Y(H + 0.2)}" width="${n((L + 0.4) * S)}" height="${n((H + 0.2 - yBelt - 0.06) * S)}"/></clipPath>`;
+  const roofLight = `<g clip-path="url(#${uid}b)"><g clip-path="url(#${uid}u)"><path d="${bodyPath}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="${n(0.014 * S)}" transform="translate(0 ${n(0.016 * S)})"/></g></g>`;
+  const flapX = Math.min(xr + archR + 0.2, (pillarXs(g)[0] || xr + 1) - 0.2);
+  const flap = style === 'convertible' ? '' : circle(flapX, yBelt - 0.13, 0.05, `fill="none" stroke="#000" stroke-opacity=".4" stroke-width="${n(0.009 * S)}"`) + circle(flapX - 0.004, yBelt - 0.126, 0.05, `fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="${n(0.006 * S)}"`);
+  if (glass && st.grille === 'chrome') glass += wins.map((w) => `<path d="${rounded(w)}" fill="none" stroke="url(#${uid}cr)" stroke-width="${n(0.014 * S)}"/>`).join('');
+
   // Open car: windscreen, seats and a roll hoop.
   let open = '';
   if (style === 'convertible') {
@@ -563,7 +573,7 @@ export function renderCar(design, { colours = ['#f76b15', '#f4f6fa'], logo = nul
   const bodyGroup = `${exhaust}<path d="${bodyPath}" fill="${fill}"/>`
     + `<g clip-path="url(#${uid}b)">${inside.join('')}${headlight(g, st.headlights, uid)}${taillight(g, st.taillights, uid)}</g>`
     + `<path d="${bodyPath}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${n(0.014 * S)}" stroke-linejoin="round"/>`
-    + open + glass + detail + mirror + badge
+    + roofLight + flap + open + glass + detail + mirror + badge
     + (stylingAllowed('spoiler', st.spoiler, body) ? spoiler(g, st.spoiler, upper) : '')
     + (stylingAllowed('rack', st.rack, body) ? rack(g, st.rack) : '');
 

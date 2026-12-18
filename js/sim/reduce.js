@@ -132,10 +132,10 @@ export function checkBrand(input) {
   const slogan = checkText(input.slogan, { max: SLOGAN_MAX, allowEmpty: true });
   if (!name.ok || !slogan.ok) return null;
   if (!input.logo || !Array.isArray(input.logo.layers)) return null;
-  const logo = { layers: input.logo.layers.map((l) => (l.kind === 'text' ? { ...clampLayer(l), text: String(l.text || '').trim() } : clampLayer(l))) };
+  const logo = { ...(input.logo.finish ? { finish: input.logo.finish } : {}), layers: input.logo.layers.map((l) => (l.kind === 'text' ? { ...clampLayer(l), text: String(l.text || '').trim() } : clampLayer(l))) };
   if (validateLogo(logo).length) return null;
-  const text = logo.layers.find((l) => l.kind === 'text');
-  if (text && !checkText(text.text, { max: LOGO_LIMITS.textMax }).ok) return null;
+  // Every text layer passes the word filter (there can be two since session 8).
+  for (const tl of logo.layers.filter((l) => l.kind === 'text')) if (!checkText(tl.text, { max: LOGO_LIMITS.textMax }).ok) return null;
   const colours = input.colours;
   if (!Array.isArray(colours) || colours.length !== 2 || colours[0] === colours[1]
     || !colours.every((id) => PALETTE.some((c) => c.id === id))) return null;

@@ -3,6 +3,7 @@
 //
 // Art slots (assets/art/scenes/): track_backdrop replaces the drawn sky, hills and tarmac, and
 // crash_barrier the drawn crash block. Everything else here is the first code-drawn version.
+import { trackBackdrop } from './backdrops.js';
 import { BALANCE as B } from '../data/balance.js';
 import { STRINGS, t } from '../data/strings.js';
 import { TESTS, faultById } from '../data/faults.js';
@@ -53,7 +54,7 @@ export function createTrack({ store, getSettings, onDesign }) {
   const board = h('div.tk-board');
   const road = h('div.tk-road', null, h('div.tk-road-move'));
   const props = h('div.tk-props', null, h('span.tk-cone'), h('span.tk-cone'), h('span.tk-cone'), h('span.tk-bump'), h('span.tk-bump'), h('span.tk-bump'), h('span.tk-barrier'), h('span.tk-skid'));
-  const sceneEl = h('div.tk-scene', null, h('div.tk-sky'), h('div.tk-hills'), road, props, carHost, board);
+  const sceneEl = h('div.tk-scene', null, h('div.tk-sky'), h('div.tk-hills', { html: trackBackdrop() }), road, props, carHost, board);
   const status = h('p.fx-status.tk-status');
   const backdrop = artFile('scenes', 'track_backdrop');
   if (backdrop) { sceneEl.style.backgroundImage = `url("${backdrop.path}")`; sceneEl.classList.add('has-art'); }

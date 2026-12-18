@@ -188,6 +188,12 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - Fix found on the way: an event whose choices all cost money could not be answered in debt. The cheapest choice is now always allowed (`optionOk(state, option, ev)`), with a test.
 - Graphics pass 2: hub doors show pictures (`js/ui/door-art.js`); the garage gained a ceiling beam and columns, night windows with the city outside, a pegboard tool wall, a tool chest in the brand colour, an oil drum and extinguisher, a framed badge poster, floor markings, stains, a drain, a vignette and drifting dust (new slots in `docs/ASSETS.md`); the Designer stands the car on a turntable under softboxes (`renderCar(..., { podium: true })`); cars show seats and a steering wheel through the glass, a door crease and a side marker.
 
+### Session 8: badge creator and third graphics pass (0.9.0)
+
+- Badge creator (owner: "allow more options"): `js/data/logo-parts.js` gained 8 shapes, 14 emblems, 10 accents, `LOGO_PATTERNS`, `LOGO_FINISHES`, `OUTLINE_WIDTHS`, `TEXT_FONTS`, colours `b1deep`, `b2deep`, `gold`, `silver`, and limits of 8 layers, 2 emblems, 2 texts and 4 accents. Layer fields `o`, `oc` (outline), `p`, `pc` (pattern), `f` (lettering) and `logo.finish` are optional, so every older logo stays valid; no save version change. `renderLogo` draws them in full colour (the chrome car badge and one-colour mode ignore them); the finish overlay ignores the pointer so layers can still be dragged. `checkBrand` keeps the finish and filters every text line. The editor (`logoTab` in `js/ui/studio.js`) has Look and Place tabs.
+- Backgrounds: `js/ui/backdrops.js` draws the Test Track landscape and the factory hall (code versions of `track_backdrop` and `factory_wall`); screens have backdrops behind their panels (blueprint grid on the Designer and Engine Workshop, a dotted grid on Research, a skyline on Market, Marketing and Money, light streaks everywhere).
+- Cars: a lit roofline edge, tyre sidewall detail, drilled discs on sporty wheels, projector headlights (square and swept), a fuel or charging flap, and chrome window surrounds with the chrome grille.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test. Character portraits were planned for this pass and not built.

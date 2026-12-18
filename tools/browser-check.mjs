@@ -173,7 +173,7 @@ try {
   // Whichever layer was under the pointer should have moved right and up.
   const moved = layersAfter.filter((l, i) => l.x > layersBefore[i].x && l.y < layersBefore[i].y).length;
   check('dragging a layer moves it', moved === 1, `${where(layersBefore)} -> ${where(layersAfter)}`);
-  await page.locator('.layer-add').first().click();
+  await page.locator('.layer-add', { hasText: 'Add text' }).click();
   await page.waitForSelector('.stage text', { state: 'attached', timeout: 2000 }).catch(() => {});
   check('text can be added to a logo', await page.evaluate(() => BNM.studio().draft().logo.layers.some((l) => l.kind === 'text') && !!document.querySelector('.stage text')));
   await page.locator('.studio-controls .text-input').fill('FERRARI');
