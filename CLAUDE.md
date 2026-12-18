@@ -229,7 +229,10 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - `brand-new-motors-0.4.0` (archive `cmxsh22730usfpf0hoqygarbn`): adds the Test Track and reviews. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.4.1` (archive `cmxsh51fo0uzbpf0hadm13ycx`): the same, with review scores shown to one decimal on the goal list. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
 - `brand-new-motors-0.5.0` (archive `cmxsj4tzp0osirj0h40497u1i`): adds the overdraft, rescue deals, investors, brand value and the investor grant. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
-- `brand-new-motors-0.6.0` (archive `cmxsrixtl1v9zpf0hd2tcxwuo`): every remaining phase (session 8), playable to the Legend ending. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
+- `brand-new-motors-0.6.0` (archive `cmxsrixtl1v9zpf0hd2tcxwuo`): every remaining phase (session 8), playable to the Legend ending. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+- `brand-new-motors-0.7.0` (archive `cmxstoq9v01x7mr0h5gbr49xo`): the visual overhaul. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+- `brand-new-motors-0.7.1` (archive `cmxsts2330288mr0hd02n0raf`): the same, with the page background before loading changed from navy to graphite. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test.
+- claude.ai artifact preview (owner only, slug `82e8e489-2c35-406d-8ff6-c86306347512`): built with `node tools/pack-artifact.mjs` from 0.7.1, without the Bridge or the font files (fonts come from Google Fonts there); progress is not saved between visits.
 
 ### GitHub
 
@@ -244,7 +247,7 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.6.0 and fix anything broken first.
+1. Ask the owner what they found play-testing 0.7.1 (or the artifact preview) and fix anything broken first, including anything about the new look.
 2. Ask the owner to answer question S13 (how long the whole game should be), then retune or add growth at Levels 3 and 4 to match.
 3. Rebalance money: a running factory still earns far more than research, staff, dealerships and marketing cost (the bots end with millions).
 4. Sound and art: wire any files the owner has supplied, and draw first versions of the character portraits, which no screen uses yet.
