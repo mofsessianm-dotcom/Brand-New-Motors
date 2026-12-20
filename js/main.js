@@ -27,6 +27,7 @@ import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js
 import { createGuide } from './ui/guide.js';
 import { createHome, hasProgress, heroDesign } from './ui/home.js';
 import { openIntro } from './ui/intro.js';
+import { openHelp, hasHelp } from './ui/help.js';
 import { nextStep } from './sim/advice.js';
 import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
@@ -118,6 +119,15 @@ export async function loadGame(report, startedAt) {
     if (commit) save.saveSettings();
   }
 
+  // A screen's help opens by itself the first time it is visited, once the guided first build is over
+  // (the intro covers the garage). Automated test browsers skip it unless a check asks for it.
+  function helpOnFirstVisit(id) {
+    if (id === 'hub' || !hasHelp(id) || settings.autoHelp === false || (settings.helpSeen || []).includes(id)) return;
+    if (store.get().guide !== 'done' || (navigator.webdriver && !window.BNM_AUTO_HELP)) return;
+    changeSetting('helpSeen', [...(settings.helpSeen || []), id], true);
+    setTimeout(() => { if (screens.current() === id) openHelp(id); }, 250);
+  }
+
   // A new brand. Players get the intro; the test tools skip it.
   function startNewGame(seed, { intro = true } = {}) {
     closeAllDialogs();
@@ -174,6 +184,7 @@ export async function loadGame(report, startedAt) {
     onSettings: showSettings,
     onMute: () => { changeSetting('muted', !settings.muted, true); if (!settings.muted) audio.play('ui_toggle'); },
     onDebug: debugOn ? () => debugTools.openPanel() : null,
+    onHelp: () => openHelp(hasHelp(screens.current()) ? screens.current() : 'hub'),
   });
   let studio = null;
   let designer = null;
@@ -196,7 +207,7 @@ export async function loadGame(report, startedAt) {
   });
   const screens = createScreens({
     host, hub,
-    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; if (guide) guide.render(); },
+    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; if (guide) guide.render(); helpOnFirstVisit(id); },
   });
   screens.register('kit', () => buildKitGallery(() => settings));
   screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
@@ -269,7 +280,7 @@ export async function loadGame(report, startedAt) {
 
   debugTools = installDebug({
     store, screens, getSettings: () => settings, changeSetting, loadSave, newGame: (seed) => startNewGame(seed, { intro: false }), openSettings: showSettings, bootInfo,
-    skipHome: () => { if (home.isOpen()) { home.hide(); showPending(400); } }, showHome: () => home.show(), showIntro: () => showIntro(),
+    skipHome: () => { if (home.isOpen()) { home.hide(); showPending(400); } }, showHome: () => home.show(), showIntro: () => showIntro(), openHelp: (id) => openHelp(id),
     getStudio: () => studio,
     getDesigner: () => designer,
     getPricing: () => pricing,

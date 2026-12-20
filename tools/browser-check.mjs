@@ -74,6 +74,16 @@ try {
   await page.click('.guide-go');
   check('the advisor button opens the right screen', await page.evaluate(() => document.getElementById('app').dataset.screen === 'design'));
   check('the goals show the Road to Legend and the monthly targets', await page.evaluate(() => { BNM.goto('hub'); return !!document.querySelector('.road .road-stop.is-now') && document.querySelectorAll('.road-stop').length === 5 && !!document.querySelector('.targets'); }));
+  await page.click('.tb-help');
+  check('the ? button explains the screen in steps', await page.evaluate(() => !!document.querySelector('.help-dialog') && document.querySelectorAll('.help-step').length >= 3 && !!document.querySelector('.help-tip')));
+  await page.click('.help-ok');
+  await page.evaluate(() => { window.BNM_AUTO_HELP = true; BNM.goto('market'); });
+  await page.waitForTimeout(450);
+  check('a screen explains itself the first time it opens', await page.evaluate(() => /How the Market screen works/.test(document.querySelector('.dialog-title')?.textContent || '')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); BNM.goto('market'); });
+  await page.waitForTimeout(450);
+  check('and only the first time', await page.evaluate(() => BNM.metrics().dialogsOpen === 0 && BNM.settings().helpSeen.includes('market')));
+  await page.evaluate(() => { window.BNM_AUTO_HELP = false; BNM.goto('hub'); });
 
   // Ticking at each speed
   const weeksIn = async (ms) => { const a = await page.evaluate(() => BNM.state().week); await page.waitForTimeout(ms); return (await page.evaluate(() => BNM.state().week)) - a; };

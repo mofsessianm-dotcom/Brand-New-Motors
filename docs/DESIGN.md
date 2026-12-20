@@ -369,6 +369,7 @@ Changed in session 8 at the owner's request (the first version had no start scre
 - Then the guided first build, as before, with a random brand name and badge on the sign: pick a body, an engine and a paint colour, set a price, sell the first car. The guide teaches by doing, one step at a time, with a highlighted target and never a wall of text. Putting the first car on sale starts the clock, the first sale happens within two minutes and gets a celebration, and a returning player never sees the guide again.
 - After the guide, the same bar on the hub becomes the advisor: one next step at a time with a button that goes there (open Design, press play, open the Money screen...), worked out from the state and the first unmet level goal (`js/sim/advice.js`). A closed tip stays away until the next step changes.
 - The hub's Goals tab opens with the Road to Legend (five stops, the current one lit, and what the next level opens), then this month's targets, then the level goals.
+- Every screen explains itself (added in session 8 at the owner's request, so children know what to do in every panel): a ? button in the top bar opens that screen's help, in short sentences and everyday words: what the screen is for, three or four numbered steps, a line for each of its tabs, and one tip. The first time a screen opens after the guided first build, its help opens by itself once; Settings has a switch to turn that off. Which screens have been explained is kept with the settings, so it carries over to a new brand.
 
 ## FUN AND RETENTION
 

@@ -22,6 +22,7 @@ export const SETTINGS_VERSION = 1;
 
 export const DEFAULT_SETTINGS = {
   sound: 80, music: 60, muted: false, units: 'metric', reducedMotion: false, textSize: 'normal',
+  autoHelp: true, helpSeen: [],   // screen help opens once by itself on each screen (session 8)
 };
 
 // Each entry upgrades data from that version to the next one. Add one whenever a shape changes.
@@ -129,6 +130,8 @@ export function readSettings(raw) {
   s.units = data.units === 'imperial' ? 'imperial' : 'metric';
   s.reducedMotion = data.reducedMotion === true;
   s.textSize = data.textSize === 'large' ? 'large' : 'normal';
+  s.autoHelp = data.autoHelp !== false;
+  s.helpSeen = Array.isArray(data.helpSeen) ? data.helpSeen.filter((x) => typeof x === 'string' && /^[a-z]{2,12}$/.test(x)).slice(0, 24) : [];
   return s;
 }
 

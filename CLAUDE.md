@@ -194,6 +194,11 @@ Last updated: end of session 8. Session 6 built the Test Track and reviews (Prom
 - Backgrounds: `js/ui/backdrops.js` draws the Test Track landscape and the factory hall (code versions of `track_backdrop` and `factory_wall`); screens have backdrops behind their panels (blueprint grid on the Designer and Engine Workshop, a dotted grid on Research, a skyline on Market, Marketing and Money, light streaks everywhere).
 - Cars: a lit roofline edge, tyre sidewall detail, drilled discs on sporty wheels, projector headlights (square and swept), a fuel or charging flap, and chrome window surrounds with the chrome grille.
 
+### Session 8: help on every screen (0.9.1)
+
+- The owner asked for better instructions so children know what to do in every panel. `STRINGS.help` has one entry per screen (garage, Brand Studio, Designer, price screen, Parts, Engine Workshop, factory, Test Track, Money, Marketing, Market, Research): `what`, three or four `steps`, `tabs` and a `tip`; a test keeps every line short. `js/ui/help.js` shows it; the top bar's ? button (`tb-help`, new `help` icon) opens it for the current screen.
+- First visits: `helpOnFirstVisit` in `js/main.js` opens a screen's help once, after the guide is done, unless Settings' switch is off. `settings.autoHelp` and `settings.helpSeen` live in the settings save (no version change; older settings turn help on). Automated browsers (`navigator.webdriver`) skip it unless `window.BNM_AUTO_HELP` is set, which the browser check does to test it. `BNM.openHelp(id)` is a test hook.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test. Character portraits were planned for this pass and not built.

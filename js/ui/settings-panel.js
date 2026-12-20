@@ -20,6 +20,7 @@ export function openSettings({ getSettings, changeSetting, getBrandName, onNewGa
       options: [{ id: 'normal', label: STRINGS.settings.normal }, { id: 'large', label: STRINGS.settings.large }],
       onChange: (v) => changeSetting('textSize', v, true) })),
     toggle({ label: STRINGS.settings.reducedMotion, value: s.reducedMotion, onChange: (v) => changeSetting('reducedMotion', v, true) }),
+    toggle({ label: STRINGS.helpUi.autoSetting, value: s.autoHelp !== false, onChange: (v) => changeSetting('autoHelp', v, true) }),
     onHowTo ? button({ label: STRINGS.home.howTo, iconName: 'info', className: 'settings-howto', onClick: () => { d.close(); onHowTo(); } }) : null,
     button({ label: STRINGS.settings.newGame, variant: 'secondary', className: 'btn-danger', onClick: () => confirmNewGame() }));
 

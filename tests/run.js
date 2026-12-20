@@ -2121,3 +2121,16 @@ test('every event always has a choice the player can take, even deep in debt', (
     if (optionCost(dearest) > optionCost(cheapest)) assert.ok(!optionOk({ cash: -50000 }, dearest, ev), `${ev.id}: the dearer choice still needs the money`);
   }
 });
+
+test('every screen has help a young player can follow, and the settings remember which they have seen', () => {
+  for (const sc of [...SCREENS.map((x) => x.id), 'price', 'engines']) {
+    const hp = STRINGS.help[sc];
+    assert.ok(hp && hp.name && hp.what && hp.tip, `help for ${sc}`);
+    assert.ok(hp.steps.length >= 3 && hp.steps.length <= 4, `${sc}: three or four steps`);
+    for (const line of [hp.what, hp.tip, ...hp.steps]) assert.ok(line.length <= 170, `${sc}: short sentences (${line.length})`);
+  }
+  assert.equal(readSettings(writeSettings(DEFAULT_SETTINGS)).autoHelp, true);
+  assert.deepEqual(readSettings(writeSettings({ ...DEFAULT_SETTINGS, autoHelp: false, helpSeen: ['market', 'factory'] })).helpSeen, ['market', 'factory']);
+  assert.deepEqual(readSettings(writeSettings({ ...DEFAULT_SETTINGS, helpSeen: ['market', '<script>', 7] })).helpSeen, ['market'], 'odd entries are dropped');
+  assert.equal(readSettings(JSON.stringify({ v: 1, data: { sound: 50 } })).autoHelp, true, 'older settings turn help on');
+});

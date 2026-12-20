@@ -124,6 +124,7 @@ export function installDebug(game) {
     skipHome: () => game.skipHome(),
     showHome: () => game.showHome(),
     showIntro: () => game.showIntro(),
+    openHelp: (id) => game.openHelp(id || 'hub'),
     screens: () => screens.ids(),
     setSetting(key, value) { changeSetting(key, value, true); return api.settings(); },
     exportSave: () => save.exportText(),

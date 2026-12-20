@@ -10,7 +10,7 @@ import { renderLogo } from './logo.js';
 import { button } from './kit.js';
 import { getLayout } from './layout.js';
 
-export function createTopbar({ store, getSettings, onHome, onSettings, onMute, onDebug, showKeys }) {
+export function createTopbar({ store, getSettings, onHome, onSettings, onMute, onDebug, onHelp, showKeys }) {
   const key = (text) => (showKeys ? text : '');
 
   const home = button({ iconName: 'garage', variant: 'round', title: STRINGS.nav.home, onClick: onHome, className: 'tb-home' });
@@ -32,13 +32,14 @@ export function createTopbar({ store, getSettings, onHome, onSettings, onMute, o
 
   const mute = button({ iconName: 'sound_on', variant: 'round', sound: null, onClick: onMute, className: 'tb-mute' });
   const settings = button({ iconName: 'settings', variant: 'round', title: STRINGS.nav.settings, onClick: onSettings });
+  const help = onHelp ? button({ iconName: 'help', variant: 'round', title: STRINGS.helpUi.button, onClick: onHelp, className: 'tb-help' }) : null;
   const debug = onDebug ? button({ iconName: 'bug', variant: 'round', title: 'Test tools', onClick: onDebug }) : null;
 
   const el = h('header.topbar', null,
     h('div.tb-row.tb-row1', null,
       h('div.tb-brand', null, home, badge, name),
       cash,
-      h('div.tb-tools', null, mute, settings, debug)),
+      h('div.tb-tools', null, help, mute, settings, debug)),
     h('div.tb-row.tb-row2', null, level, date, speed));
 
   let lastBadge = '';
