@@ -1,7 +1,7 @@
 // Level 4: the motorsport championship, the yearly auto show, awards night, the Motoring Standards
 // Board's rules, and recalls. Pure.
 import { BALANCE as B } from '../data/balance.js';
-import { RIVALS } from '../data/rivals.js';
+import { RIVALS, AWARD_RIVALS } from '../data/rivals.js';
 import { BUYERS, BUYER_GROUPS } from '../data/buyers.js';
 import { RATINGS } from '../data/parts.js';
 import { carStats } from './car.js';
@@ -18,7 +18,7 @@ const round2 = (v) => Math.round(v * 100) / 100;
 
 export const newLevel4 = () => ({
   team: null,            // { model, budget } while entered for the season
-  season: null,          // { year, races: [{ week, pos }], points: { player, <rival ids> } }
+  season: null,          // { year, races: [{ week, pos, n, order }], points: { player, <rival ids> } }; order: every team, first to last
   titles: 0,
   seasons: 0,            // seasons the team has finished: experience makes it faster
   show: null,            // { model, stand } booked for this year's auto show
@@ -27,6 +27,7 @@ export const newLevel4 = () => ({
   rules: [],             // [{ rating, min, from }]
   nextRule: null,        // week the next rule is announced
   recalled: [],          // model ids recalled
+  night: null,           // the latest awards night: { year, results: [{ id, winner: 'player' | rival id, model }], seen }
 });
 
 export function validateLevel4(x) {
@@ -34,6 +35,8 @@ export function validateLevel4(x) {
   if (x.team !== null && !(x.team && Number.isInteger(x.team.model) && [0, 1, 2].includes(x.team.budget))) return false;
   if (x.season !== null && !(x.season && Number.isInteger(x.season.year) && Array.isArray(x.season.races) && x.season.points)) return false;
   if (x.show !== null && !(x.show && (Number.isInteger(x.show.model) || Number.isInteger(x.show.design)) && ['small', 'large'].includes(x.show.stand))) return false;
+  if (x.night != null && !(Number.isInteger(x.night.year) && Array.isArray(x.night.results) && typeof x.night.seen === 'boolean'
+    && x.night.results.every((r) => typeof r.id === 'string' && typeof r.winner === 'string'))) return false;
   return x.rules.every((r) => RATINGS.includes(r.rating) && Number.isInteger(r.min) && Number.isInteger(r.from)) && (x.nextRule === null || Number.isInteger(x.nextRule));
 }
 
@@ -106,7 +109,8 @@ export function motorsportWeek(state, addNews) {
   const points = { ...l4.season.points };
   order.forEach((id, n) => { points[id] = (points[id] || 0) + MS.points[n]; });
   const pos = dnf ? 0 : order.indexOf('player') + 1;
-  let s = { ...state, rng, level4: { ...l4, season: { ...l4.season, races: [...l4.season.races, { week: state.week, pos, n: i }], points } } };
+  // The whole finishing order is kept for the season, so the race can be watched afterwards.
+  let s = { ...state, rng, level4: { ...l4, season: { ...l4.season, races: [...l4.season.races, { week: state.week, pos, n: i, order, model: l4.team.model }], points } } };
   if (pos === 1 || pos === 2 || pos === 3) s = { ...s, meters: raise(s.meters, ['thrill', 'executives', 'first_timers'], MS.raceAwareness * (4 - pos), 0) };
   return addNews(s, pos === 1 ? 'good' : pos ? 'info' : 'bad', dnf ? 'race_dnf' : 'race_result', { race: i + 1, pos });
 }
@@ -171,6 +175,15 @@ export function showWeek(state, addNews) {
 }
 
 // ---------- Awards night ----------
+export const AWARD_IDS = ['car_of_year', 'greenest', 'safest', 'best_value'];
+
+// The ceremony has been watched (or skipped).
+export function closeAwards(state) {
+  const n = state.level4.night;
+  if (!n || n.seen) return state;
+  return { ...state, level4: { ...state.level4, night: { ...n, seen: true } } };
+}
+
 // At a year end: the brand's best cars against the rivals' best. Returns the new state.
 export function awardsNight(state, year, addNews) {
   if (state.level < AW.level) return state;
@@ -188,7 +201,9 @@ export function awardsNight(state, year, addNews) {
   if (safe.r.safety >= AW.safest.safety + AW.safest.rise * age) won.push({ id: 'safest', model: safe.m.id });
   const value = thisYear.filter((m) => m.review.value === 'bargain').sort((a, b) => b.review.score - a.review.score)[0];
   if (value && value.review.score >= AW.value.review + AW.value.rise * age) won.push({ id: 'best_value', model: value.id });
-  let s = { ...state, level4: { ...state.level4, awards: [...state.level4.awards, ...won.map((w) => ({ year, ...w }))].slice(-60) } };
+  // The whole night, category by category, for the ceremony: the player's car, or a rival's when it did not win.
+  const results = AWARD_IDS.map((id) => { const w = won.find((x) => x.id === id); return w ? { id, winner: 'player', model: w.model } : { id, winner: AWARD_RIVALS[id], model: null }; });
+  let s = { ...state, level4: { ...state.level4, awards: [...state.level4.awards, ...won.map((w) => ({ year, ...w }))].slice(-60), night: { year, results, seen: false } } };
   for (const w of won) {
     s = { ...s, meters: raise(s.meters, BUYER_GROUPS, AW.awareness, AW.reputation) };
     s = addNews(s, 'good', 'award_won', { award: w.id, model: (state.models.find((m) => m.id === w.model) || {}).name || '' });

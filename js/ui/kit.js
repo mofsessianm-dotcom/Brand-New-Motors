@@ -151,16 +151,20 @@ export function statTile({ label, value, iconName }) {
 }
 
 // ---- Toasts ----
-export function toast(text, kind = 'info') {
+// action (optional): { label, onClick } adds a button, and the toast stays a little longer.
+export function toast(text, kind = 'info', action = null) {
   if (!toastRoot) return;
-  const el = h(`div.toast.toast-${kind}`, { role: 'status' }, icon(kind === 'good' ? 'check' : kind === 'warn' ? 'warning' : 'info'), h('span', { text }));
+  const el = h(`div.toast.toast-${kind}${action ? '.has-action' : ''}`, { role: 'status' }, icon(kind === 'good' ? 'check' : kind === 'warn' ? 'warning' : 'info'), h('span', { text }));
+  if (action) el.append(button({ label: action.label, variant: 'primary', className: 'toast-action', onClick: () => { el.remove(); action.onClick(); } }));
   toastRoot.append(el);
   while (toastRoot.children.length > 3) toastRoot.firstChild.remove();
-  setTimeout(() => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 250); }, B.toastMs);
+  setTimeout(() => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 250); }, action ? B.toastMs * 2 : B.toastMs);
 }
 
 // ---- Dialogs: always closable, and time stops while one is open ----
-export function dialog({ title, body, actions = [], onClose, className, wide }) {
+// solid: a plain dark backdrop instead of the blurred one, for dialogs with moving pictures (blurring
+// what is behind them again every frame is slow on many devices).
+export function dialog({ title, body, actions = [], onClose, className, wide, solid }) {
   const id = `dialog${dialogSeq += 1}`;
   closePopover();
   let closed = false;
@@ -178,7 +182,7 @@ export function dialog({ title, body, actions = [], onClose, className, wide }) 
     h('header.dialog-head', null, h('h2.dialog-title', { text: title }), closeBtn),
     h('div.dialog-body', null, body),
     actions.length ? h('footer.dialog-actions', null, actions) : null);
-  const shade = h('div.shade', null, box);
+  const shade = h(`div.shade${solid ? '.is-solid' : ''}`, null, box);
   const api = { close, el: box };
   overlayRoot.append(shade);
   openDialogs.add(api);

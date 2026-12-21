@@ -11,6 +11,7 @@ import { toast } from './kit.js';
 import { EVENTS as EVENT_LIST } from '../data/events.js';
 import { optionOk } from '../sim/events.js';
 import { portrait } from './portraits.js';
+import { stageArt, trophyArt, confetti } from './ceremony.js';
 import { recallCost } from '../sim/level4.js';
 import { legendStory } from '../sim/legend.js';
 import { renderLogo } from './logo.js';
@@ -240,19 +241,31 @@ export function openLegend(state, { onMuseum, onClose } = {}) {
     d.close();
   } });
   const museumBtn = button({ label: T.museum, className: 'legend-museum', onClick: () => { d.close(); if (onMuseum) onMuseum(); } });
+  // The ceremony takes place on the stage: the host opens it, the cars roll on, the trophies come out,
+  // and the last page brings the confetti down on the brand's badge.
+  const colours = brandHexes(state);
   function render() {
     clear(body);
     const P = T.pages[page];
     const car = carOf[page] || null;
-    body.append(
+    const lastPage = page === T.pages.length - 1;
+    const centre = h('div.stage-centre');
+    if (car && !lastPage) centre.append(h('div.stage-car.is-rolling', { html: renderCar(car.design, { colours, logo: state.brand.logo, fit: true, ground: true }) }));
+    else if (page === 3) centre.append(h('div.stage-trophy', { html: trophyArt() }));
+    else centre.append(h('div.stage-logo', { html: renderLogo(state.brand.logo, { colours }) }));
+    const stage = h('div.ceremony-stage.legend-stage', { data: { clipped: '' } }, h('div.stage-back', { html: stageArt(colours) }), centre,
+      h('div.stage-fx', null, lastPage ? confetti(colours, 36) : null), page === 0 ? h('span.stage-host', { html: portrait('host', 'happy') }) : null);
+    body.append(...[
       h('p.list-head', { text: `${page + 1} / ${T.pages.length}` }),
-      page === T.pages.length - 1 ? h('span.moment-star.legend-star', null, icon('star')) : car ? h('div.moment-car', { html: renderCar(car.design, { colours: brandHexes(state), logo: state.brand.logo, fit: true }) }) : h('div.legend-logo', { html: renderLogo(state.brand.logo, { colours: brandHexes(state) }) }),
+      stage,
+      page === 0 ? h('p.ceremony-line', { text: T.host }) : null,
       h('h3.review-headline', { text: P.head }),
-      h('p.dialog-text', { text: t(`legend.pages.${page}.text`, vars) }));
+      h('p.dialog-text', { text: t(`legend.pages.${page}.text`, vars) })].filter(Boolean));
+    if (lastPage) play('confetti_pop');
     nextBtn.querySelector('.btn-label').textContent = page < T.pages.length - 1 ? T.next : T.keepPlaying;
     museumBtn.hidden = page < T.pages.length - 1;
   }
-  const d = dialog({ title: T.title, wide: true, className: 'moment legend', onClose, body, actions: [museumBtn, nextBtn] });
+  const d = dialog({ title: T.title, wide: true, solid: true, className: 'moment legend', onClose, body, actions: [museumBtn, nextBtn] });
   render();
   play('celebrate_big'); play('crowd_applause');
   return d;

@@ -38,6 +38,8 @@ import { createResearch } from './ui/research.js';
 import { icon } from './ui/icons.js';
 import { button } from './ui/kit.js';
 import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue, openEvent, openLegend, openMuseum } from './ui/moments.js';
+import { openRace } from './ui/race.js';
+import { openAwards } from './ui/ceremony.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -248,7 +250,7 @@ export async function loadGame(report, startedAt) {
   let money = null;
   screens.register('money', () => { money = createMoney({ store, onRescue: () => showRescue() }); return money; });
   let marketing = null;
-  screens.register('marketing', () => { marketing = createMarketing({ store }); return marketing; });
+  screens.register('marketing', () => { marketing = createMarketing({ store, onWatchRace: (i) => openRace(store.get(), i) }); return marketing; });
   let market = null;
   // The Market screen can be opened straight at a tab (the hub's order card opens the Orders tab).
   let marketTab = null;
@@ -303,6 +305,9 @@ export async function loadGame(report, startedAt) {
     showLegend: () => showLegend(),
     showMuseum: () => showMuseum(),
     showFirstSale: () => { const s = store.get(); openFirstSale(s.models[0] || null, brandHexes(s), s.brand.logo); },
+    watchRace: (i) => openRace(store.get(), i),
+    showAwards: () => showAwards(null),
+    driveOut: () => hub.driveOut(store.get().models[0]),
     showOverdraft: () => showOverdraft(),
     openPricing,
   });
@@ -342,12 +347,27 @@ export async function loadGame(report, startedAt) {
         audio.play('event_alert');
       }
     }
+    // A championship race has just been run: offer to watch it, without stopping the game.
+    const racesNow = s.level4.season ? s.level4.season.races.length : 0;
+    const racesBefore = prev.level4.season && s.level4.season && prev.level4.season.year === s.level4.season.year ? prev.level4.season.races.length : 0;
+    if (action.type === 'tick' && racesNow > racesBefore) {
+      const index = racesNow - 1;
+      const r = s.level4.season.races[index];
+      const text = r.pos === 1 ? t('race.toastWin', { race: r.n + 1 }) : r.pos ? t('race.toastPlaced', { race: r.n + 1, posName: STRINGS.ordinals[r.pos] }) : t('race.toastDnf', { race: r.n + 1 });
+      toast(text, r.pos === 1 ? 'good' : r.pos ? 'info' : 'warn', { label: STRINGS.race.watch, onClick: () => openRace(store.get(), index) });
+    }
     if (action.type !== 'replace' && prev.stats.carsSold === 0 && s.stats.carsSold > 0) {
       audio.play('celebrate_small'); audio.play('confetti_pop');
       worthSaving = 'first_sale';
       setTimeout(() => openFirstSale(s.models.find((m) => m.sold > 0), brandHexes(s), s.brand.logo), 50);
     } else if (action.type === 'tick' && s.stats.carsSold > prev.stats.carsSold) {
       audio.play('cash_in');
+      // On the hub, the car that sold most this week drives out of the garage.
+      if (screens.current() === 'hub') {
+        const gain = (m) => m.sold - ((prev.models.find((x) => x.id === m.id) || { sold: 0 }).sold);
+        const sold = s.models.filter((m) => gain(m) > 0).sort((a, b) => gain(b) - gain(a))[0];
+        if (sold) hub.driveOut(sold);
+      }
       const week = s.ledger.weeks[s.ledger.weeks.length - 1];
       if (week && week.income > 0) topbar.popCash(`+${formatMoney(week.income)}`);
     }
@@ -381,13 +401,25 @@ export async function loadGame(report, startedAt) {
     else if (store.get().pendingReview !== null) setTimeout(showLaunch, delay);
     else if (store.get().money.rescueDue) setTimeout(showRescue, delay);
     else if (store.get().events.open) setTimeout(showEvent, delay);
+    else if (store.get().level4.night && !store.get().level4.night.seen) setTimeout(() => showAwards(null), delay);
   }
 
   // The year-end report pauses the game. An ad break follows it, except in the first game year.
   let reportOpen = false;
+  // Awards night (from Level 4) comes first: the ceremony, then the year-end report.
+  let awardsOpen = false;
+  function showAwards(then) {
+    const n = store.get().level4.night;
+    if (!n || n.seen || awardsOpen) return false;
+    awardsOpen = true;
+    audio.play('awards_fanfare');
+    openAwards(store.get(), { onClose: () => { awardsOpen = false; store.dispatch({ type: 'closeAwards' }); if (then) setTimeout(then, 60); } });
+    return true;
+  }
   function showReport() {
     const r = store.get().report;
-    if (!r || reportOpen) return;
+    if (!r || reportOpen || awardsOpen) return;
+    if (showAwards(showReport)) return;
     reportOpen = true;
     let grantTaken = !!r.grant;
     openYearReport(store.get(), () => {

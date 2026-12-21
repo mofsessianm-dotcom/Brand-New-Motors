@@ -1,4 +1,4 @@
-// Character portraits: first code-drawn versions of the `mechanic` and `reviewer` art slots, each in
+// Character portraits: first code-drawn versions of the `mechanic`, `reviewer` and `host` art slots, each in
 // three moods (neutral, happy, worried). A supplied file in assets/art/characters/<who>_<mood>.svg
 // (or .webp/.png) is shown instead. Head and shoulders in a round frame, drawn in a 100 x 100 box,
 // shaded like the cars: light from the upper left. Pure: returns markup.
@@ -83,9 +83,27 @@ function drawReviewer(mood) {
     </g></svg>`;
 }
 
+// The awards-night host: dark stage suit, gold bow tie, swept hair and a microphone.
+function drawHost(mood) {
+  serial += 1;
+  const u = `ph${serial}`;
+  const skin = '#a8714b'; const hair = '#1f1a17';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" class="portrait">${bust(u, { bg: '#4a2f55', cloth: '#22252d', skin })}
+      <path d="M31.5 41C30 25 39 17 51 17C63 17 70.5 24 68.5 41C66 32 61 27 53 26.5C46 30 38 31 31.5 41Z" fill="${hair}"/>
+      <path d="M46 21C53 18.5 62 20 66 26C60 23 53 22.5 46 21Z" fill="#fff" fill-opacity=".22"/>
+      ${face(mood, { skin, brow: hair })}
+      <path d="M42 72L50 84L58 72L56 102H44Z" fill="#f4f1ea"/>
+      <path d="M43.5 76L50 79.5L56.5 76L56.5 82L50 79.5L43.5 82Z" fill="#e2b13c"/><circle cx="50" cy="79.5" r="1.6" fill="#b8862a"/>
+      <path d="M24 84L42 72L48 102H22Z" fill="#2c3039"/><path d="M76 84L58 72L52 102H78Z" fill="#1a1c22"/>
+      <path d="M30 82L41 75" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/>
+      <path d="M66 92L74 66" stroke="#1d1f24" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="74.8" cy="62.8" rx="4" ry="5" fill="#8a909b" transform="rotate(18 74.8 62.8)"/>
+      <path d="M72 60.5L77.5 62M71.6 63L77 64.6" stroke="#5a606b" stroke-width=".7" transform="rotate(18 74.8 62.8)"/>
+    </g></svg>`;
+}
+
 /**
  * A character's portrait.
- * @param who      'mechanic' or 'reviewer'
+ * @param who      'mechanic', 'reviewer' or 'host'
  * @param mood     'neutral', 'happy' or 'worried'
  * @param colours  the brand colours, for the mechanic's cap and overalls (and a supplied file's markers)
  * @param logo     the brand logo, for the mechanic's cap badge
@@ -97,5 +115,7 @@ export function portrait(who, mood = 'neutral', { colours = ['#f76b15', '#f4f6fa
   if (svg) return recolour(svg, colours[0], colours[1]);
   const file = artFile('characters', name);
   if (file) return `<img src="${file.path}" alt="" draggable="false" class="portrait">`;
-  return who === 'reviewer' ? drawReviewer(m) : drawMechanic(m, colours, logo);
+  if (who === 'reviewer') return drawReviewer(m);
+  if (who === 'host') return drawHost(m);
+  return drawMechanic(m, colours, logo);
 }

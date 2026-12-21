@@ -500,6 +500,52 @@ try {
   check('a building waiting for a higher brand level says so', await page.evaluate(() => { BNM.setLevel(2); BNM.goto('hub'); BNM.moneyTab('buildings'); return /Opens at brand level 3/.test(document.querySelector('.bld-card[data-building="wind_tunnel"]').textContent); }));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Watching races, awards night, the Legend stage, the drive-out ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(112); BNM.pause(true); });
+  const raced = await page.evaluate(() => BNM.raceReady(2));
+  check('a championship race offers to be watched, from a toast with a Watch button', raced >= 1 && await page.evaluate(() => [...document.querySelectorAll('.toast .toast-action')].some((b) => /Watch/.test(b.textContent))));
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); });
+  await page.evaluate(() => [...document.querySelectorAll('.toast .toast-action')].pop().click());
+  check('watching opens the race: start lights, seven cars, the lap counter', await page.evaluate(() => !!document.querySelector('.race-dialog') && document.querySelectorAll('.race-car').length === 7 && /Lap/.test(document.querySelector('.race-lap').textContent)));
+  await page.waitForTimeout(3500);
+  const raceFt = await page.evaluate(() => new Promise((res) => { const ft = []; let last = performance.now(); const loop = (now) => { ft.push(now - last); last = now; if (ft.length < 120) requestAnimationFrame(loop); else res(ft.slice(5)); }; requestAnimationFrame(loop); }));
+  const raceAvg = raceFt.reduce((a, b) => a + b, 0) / raceFt.length;
+  check('the race animates smoothly', raceAvg < 20, `average frame ${raceAvg.toFixed(1)} ms, worst ${Math.max(...raceFt).toFixed(1)} ms`);
+  await page.click('.race-skip');
+  await page.waitForTimeout(300);
+  check('skipping shows the finish and the results, with points, in the order the race was run', await page.evaluate(() => {
+    const r = BNM.state().level4.season.races.slice(-1)[0];
+    const rows = [...document.querySelectorAll('.race-table li')];
+    return rows.length === 7 && !document.querySelector('.race-results').hidden && rows.findIndex((li) => li.classList.contains('is-me')) === r.order.indexOf('player') && /points?/.test(rows[0].textContent);
+  }));
+  await page.click('.race-done');
+  check('the Marketing screen lists the season\'s races to watch again', await page.evaluate(() => { BNM.goto('marketing'); return document.querySelectorAll('.race-watch').length >= 1; }));
+  await page.evaluate(() => document.querySelector('.race-watch').click());
+  check('a race can be watched again from there', await page.evaluate(() => !!document.querySelector('.race-dialog')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+  await page.evaluate(() => { BNM.awardsReady(2, true); });
+  await page.waitForTimeout(300);
+  check('at the year end awards night comes before the year-end report, with the host on stage', await page.evaluate(() => !!document.querySelector('.awards-dialog .stage-host') && !document.querySelector('.dialog-title')?.textContent.includes('in review')));
+  await page.click('.aw-next');
+  await page.click('.aw-next');
+  check('opening an envelope rolls the winner onto the stage', await page.evaluate(() => !!document.querySelector('.stage-car') && /from/.test(document.querySelector('.ceremony-winner').textContent)));
+  await page.click('.aw-skip');
+  check('the results list all four awards, with the player\'s wins marked', await page.evaluate(() => document.querySelectorAll('.aw-list li').length === 4 && document.querySelectorAll('.aw-list li.is-me').length === 2));
+  await page.click('.aw-next');
+  await page.waitForTimeout(300);
+  check('closing awards night marks it seen, and the year-end report follows', await page.evaluate(() => BNM.state().level4.night.seen === true && /in review/.test(document.querySelector('.dialog-title')?.textContent || '')));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.dispatch({ type: 'closeReport' }); BNM.goto('hub'); });
+  await page.waitForTimeout(200);
+  check('a sold car drives out of the garage on the hub', await page.evaluate(() => { BNM.closeDialogs(); return BNM.driveOut() && !!document.querySelector('.hub-scene .hub-driveout'); }));
+  await page.waitForTimeout(3200);
+  check('and is gone once it has left', await page.evaluate(() => !document.querySelector('.hub-driveout')));
+  await page.evaluate(() => { BNM.factoryReady(4); BNM.setLevel(5); });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.showLegend(); });
+  check('the Legend ceremony takes place on the stage, opened by the host', await page.evaluate(() => !!document.querySelector('.legend .ceremony-stage .stage-host') && !/null/.test(document.querySelector('.legend').textContent)));
+  await page.evaluate(() => BNM.closeDialogs());
+
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
   check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));

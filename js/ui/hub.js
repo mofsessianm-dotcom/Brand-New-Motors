@@ -121,6 +121,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
   }
 
   let sceneKey = '';
+  let lastBuilt = null;
   function drawScene() {
     const r = scene.getBoundingClientRect();
     if (r.width < 10 || r.height < 10) return;
@@ -130,6 +131,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     if (key === sceneKey) return;
     sceneKey = key;
     const built = garageScene(Math.round(r.width), Math.round(r.height), s);
+    lastBuilt = built;
     sceneArt.innerHTML = built.svg;
     // The edit button sits beside the sign, or under its right end when there is no room beside it.
     const size = editBtn.offsetWidth || 44;
@@ -291,5 +293,33 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     drawScene();
   }
 
-  return { el, render, redraw() { sceneKey = ''; drawScene(); }, showTab: (id) => side.selectTab(id) };
+  // A car that has just been sold drives off the lift and out through the roller door.
+  let drivingUntil = 0;
+  function driveOut(model) {
+    const r = scene.getBoundingClientRect();
+    const app = document.getElementById('app');
+    if (!model || !lastBuilt || !scene.isConnected || r.width < 10 || performance.now() < drivingUntil || (app && app.dataset.motion === 'reduced')) return false;
+    const s = store.get();
+    // On the floor in front of the lift, a little bigger because it is nearer.
+    const w = Math.min(lastBuilt.lift.w * 1.1, r.width * 0.55);
+    const car = h('div.hub-driveout', { data: { moving: '' }, html: renderCar(model.design, { colours: brandHexes(s), logo: s.brand.logo, fit: true, ground: true }) });
+    car.style.width = `${w}px`;
+    car.style.left = `${lastBuilt.lift.x + lastBuilt.lift.w / 2 - w / 2}px`;
+    car.style.bottom = `${Math.max(4, (r.height - lastBuilt.lift.top) * 0.28)}px`;
+    scene.append(car);
+    const ms = 2600;
+    drivingUntil = performance.now() + ms + 400;
+    play('car_done');
+    // The Web Animations clock runs on real time, so the drive takes the same time at any refresh rate.
+    const anim = car.animate([
+      { transform: 'translateX(-12%) scale(0.96)', opacity: 0 },
+      { transform: 'translateX(0) scale(1)', opacity: 1, offset: 0.18 },
+      { transform: 'translateX(4%) scale(1)', opacity: 1, offset: 0.32 },
+      { transform: `translateX(${r.width}px) scale(1)`, opacity: 1 },
+    ], { duration: ms, easing: 'cubic-bezier(0.5, 0, 0.75, 0.4)', fill: 'forwards' });
+    anim.onfinish = () => car.remove();
+    return true;
+  }
+
+  return { el, render, driveOut, redraw() { sceneKey = ''; drawScene(); }, showTab: (id) => side.selectTab(id) };
 }

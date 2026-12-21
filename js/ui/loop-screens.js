@@ -19,6 +19,7 @@ import { loanInfo, loanTerms } from '../sim/events.js';
 import { teamInfo, teamPace, teamExperience, rivalPace, showInfo, rulePenalties } from '../sim/level4.js';
 import { weekCosts } from '../sim/week.js';
 import { buildingsPane } from './buildings.js';
+import { watchableRaces } from './race.js';
 import { ordersPane } from './orders.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
@@ -152,7 +153,7 @@ export function createMoney({ store, onRescue, initialTab = null }) {
   }
 }
 
-export function createMarketing({ store }) {
+export function createMarketing({ store, onWatchRace }) {
   const K = STRINGS.marketingScreen;
   const box = h('div.scroll.loop-list.mk-list');
   const el = h('div.screen.loop-screen', null, head('marketing', 'marketing'), box);
@@ -308,6 +309,14 @@ export function createMarketing({ store }) {
           if (!info.ok) { play('ui_denied'); if (info.reason === 'cash') toast(t('level4.cannotAfford', { cost: formatMoney(info.cost) }), 'warn'); return; }
           play('race_start'); store.dispatch({ type: 'enterTeam', model: pick.car, budget: pick.budget });
         } }));
+    }
+    // This season's races, each one can be watched again.
+    const races = open ? watchableRaces(s) : [];
+    if (races.length && onWatchRace) {
+      const RS = STRINGS.race;
+      ms.append(h('span.field-label', { text: RS.replays }), h('div.race-replays', null, races.slice(-8).map((r) => button({
+        label: t('race.replayRow', { race: r.n + 1, result: r.pos === 1 ? RS.replayWin : r.pos ? t('race.replayPlaced', { posName: STRINGS.ordinals[r.pos] }) : RS.replayOut }),
+        iconName: 'play', className: `race-watch race-watch-${r.index}`, onClick: () => onWatchRace(r.index) }))));
     }
     if (open && s.level4.titles) ms.append(h('p.hint', { text: t('level4.titles', { count: s.level4.titles }) }));
     // The auto show

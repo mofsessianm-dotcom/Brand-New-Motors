@@ -35,6 +35,10 @@ import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, e
 import { SHAPE_PATHS, EMBLEM_ART, accentArt, patternArt } from '../js/ui/logo-art.js';
 import { portrait, MOODS } from '../js/ui/portraits.js';
 import { buildingArt } from '../js/ui/building-art.js';
+import { raceMotion, runningOrder } from '../js/ui/race-motion.js';
+import { stageArt, trophyArt } from '../js/ui/ceremony.js';
+import { closeAwards, AWARD_IDS } from '../js/sim/level4.js';
+import { AWARD_RIVALS, RIVAL_RACE_CARS } from '../js/data/rivals.js';
 import { CUSTOMERS } from '../js/data/orders.js';
 import { BUILDING_IDS } from '../js/data/buildings.js';
 import { newOrders, validateOrders, orderFit, orderPlan, makeOffer, modelPace } from '../js/sim/orders.js';
@@ -2331,4 +2335,79 @@ test('save version 19: an older save gets empty special orders and no buildings'
   assert.deepEqual(back.orders, newOrders());
   assert.deepEqual(back.buildings, newBuildings());
   assert.equal(GAME_VERSION, 19);
+});
+
+
+// ---------- Watching races, awards night ----------
+test('a race keeps its whole finishing order and the car that raced, so it can be watched', () => {
+  const r = playToLegend(2, 1600);
+  const s = r.state;
+  const races = s.level4.season ? s.level4.season.races : [];
+  // The finished game may be between seasons: replay the last weeks of Level 4 to find races.
+  let found = races;
+  if (!found.length) {
+    let t2 = reduce(s, { type: 'debugAddCash', amount: 1000000 });
+    if (!t2.level4.team) t2 = reduce(t2, { type: 'enterTeam', model: t2.models.find((m) => m.onSale).id, budget: 2 });
+    for (let i = 0; i < 60 && !(t2.level4.season && t2.level4.season.races.length); i += 1) t2 = reduce(t2, { type: 'tick' });
+    found = t2.level4.season.races;
+  }
+  assert.ok(found.length >= 1);
+  for (const race of found) {
+    assert.equal(race.order.length, RIVALS.length + 1);
+    assert.deepEqual([...race.order].sort(), ['player', ...RIVALS.map((x) => x.id)].sort());
+    if (race.pos) assert.equal(race.order.indexOf('player') + 1, race.pos);
+    else assert.equal(race.order[race.order.length - 1], 'player', 'a car that broke down is last');
+    assert.ok(Number.isInteger(race.model));
+  }
+});
+
+test('the race on screen finishes in exactly the order the race was run', () => {
+  const order = ['ventano', 'player', 'ashcombe', 'tarrow', 'oldfield', 'verdale', 'brennick'];
+  for (const seed of [3, 27, 95, 401]) {
+    const m = raceMotion(order, null, seed);
+    const crossed = m.cars.slice().sort((a, b) => a.crossAt - b.crossAt).map((c) => c.id);
+    assert.deepEqual(crossed, order, `seed ${seed}`);
+    assert.deepEqual(runningOrder(m, m.endAt), order, 'and stands in that order at the end');
+    // Every car starts on the grid behind the line, and none crosses it before the winner.
+    for (const c of m.cars) { assert.ok(c.at(0) <= 0.01); assert.ok(c.at(m.T - 0.2) < m.L); }
+    assert.notDeepEqual(runningOrder(m, m.T * 0.4), order, 'places change along the way');
+  }
+  const out = raceMotion(['ventano', 'ashcombe', 'tarrow', 'oldfield', 'verdale', 'brennick', 'player'], 'player', 11);
+  const p = out.cars.find((c) => c.id === 'player');
+  assert.equal(p.crossAt, Infinity, 'a car that broke down never finishes');
+  assert.ok(p.out(out.endAt) > 0.99 && p.at(out.endAt) < out.L);
+  assert.equal(runningOrder(out, out.endAt).slice(-1)[0], 'player');
+  assert.deepEqual(raceMotion(order, null, 3).cars.map((c) => c.at(5)), raceMotion(order, null, 3).cars.map((c) => c.at(5)), 'the same race always plays the same');
+  for (const id of RIVALS.map((x) => x.id)) assert.ok(RIVAL_RACE_CARS[id], `${id} has a race car`);
+});
+
+test('awards night records every category, with a rival winning what the player did not, and is seen once', () => {
+  let s = playLevel2(71, 140).state;
+  s = reduce(s, { type: 'debugSetLevel', level: 4 });
+  // Run to the year end.
+  while (s.week % B.weeksPerYear !== B.weeksPerYear - 1) s = reduce(s, { type: 'tick' });
+  s = reduce(s, { type: 'tick' });
+  const n = s.level4.night;
+  assert.ok(n && n.seen === false, 'awards night waits to be seen');
+  assert.deepEqual(n.results.map((r) => r.id), AWARD_IDS);
+  for (const r of n.results) {
+    if (r.winner === 'player') assert.ok(s.level4.awards.some((a) => a.id === r.id && a.year === n.year && a.model === r.model));
+    else assert.equal(r.winner, AWARD_RIVALS[r.id]);
+  }
+  assert.deepEqual(validateState(s), []);
+  const seen = reduce(s, { type: 'closeAwards' });
+  assert.equal(seen.level4.night.seen, true);
+  assert.equal(reduce(seen, { type: 'closeAwards' }), seen, 'only once');
+  const fresh = createNewGame(5);
+  assert.equal(closeAwards(fresh), fresh, 'nothing to close without an awards night');
+});
+
+test('the awards host, the stage and the trophy are drawn cleanly', () => {
+  for (const mood of MOODS) {
+    const svg = portrait('host', mood);
+    assert.ok(svg.startsWith('<svg') && !/NaN|undefined|null/.test(svg), mood);
+  }
+  for (const svg of [stageArt(['#c8372d', '#f4f6fa']), trophyArt()]) assert.ok(svg.includes('<svg') && !/NaN|undefined|null/.test(svg));
+  for (const key of ['title', 'welcome', 'category', 'winnerYou', 'winnerRival', 'summaryNone']) assert.ok(STRINGS.awardsNight[key], key);
+  for (const id of AWARD_IDS) assert.ok(STRINGS.awardsNight.hints[id], id);
 });

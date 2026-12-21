@@ -89,6 +89,39 @@ export function installDebug(game) {
     showLegend: () => game.showLegend(),
     showMuseum: () => game.showMuseum(),
     showFirstSale: () => game.showFirstSale(),
+    // A Level 4 brand racing in the championship, a few races into the season. Returns the races run.
+    raceReady(races = 2) {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().level < 4) api.setLevel(4);
+      api.addCash(400000);
+      if (!store.get().level4.team) api.dispatch({ type: 'enterTeam', model: store.get().models[0].id, budget: 2 });
+      // On to the week after the wanted race (races are in weeks 3, 9, 15... of the year).
+      const inYear = store.get().week % 48;
+      const want = 3 + (races - 1) * 6 + 1;
+      api.skipWeeks(inYear < want ? want - inYear : 48 - inYear + want);
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      return store.get().level4.season ? store.get().level4.season.races.length : 0;
+    },
+    watchRace: (i) => { const r = game.watchRace(i); return !!r; },
+    showAwards: () => game.showAwards(),
+    driveOut: () => game.driveOut(),
+    // Awards night: a Level 4 brand at a year end with an award-winning car (wins: how many categories to win, 0 to 4).
+    awardsReady(wins = 2, withReport = false) {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().level < 4) api.setLevel(4);
+      const s = store.get();
+      const ids = ['car_of_year', 'greenest', 'safest', 'best_value'];
+      const rivals = { car_of_year: 'ashcombe', greenest: 'verdale', safest: 'oldfield', best_value: 'brennick' };
+      const year = Math.floor(s.week / 48) + 1;
+      const night = { year, seen: false, results: ids.map((id, i) => (i < wins ? { id, winner: 'player', model: s.models[0].id } : { id, winner: rivals[id], model: null })) };
+      const report = withReport ? { year, sold: 120, income: 1200000, costs: 900000, profit: 300000, best: null } : s.report;
+      store.replace({ ...s, report, level4: { ...s.level4, night } });
+      closeAllDialogs();
+      return night;
+    },
     // Opens a random event now (test tools only).
     openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },

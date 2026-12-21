@@ -186,7 +186,7 @@ Playgama does not accept visuals that are entirely AI-generated without human re
 
 **Group C: occasional.** Seen for seconds at a time.
 
-11. `factory_outside`, `crash_barrier`, `show_stage`, `race_backdrop`, `museum_hall`, the 24 `building_` pictures.
+11. `factory_outside`, `crash_barrier`, `show_stage`, `race_backdrop`, `ceremony_stage`, `museum_hall`, the 24 `building_` pictures.
 12. `inspector`, `host`, `dummy`, the star hires and the buyer portraits.
 
 The cars and the player's logo are on screen more than anything in this list. They have no slots because they are drawn in code from the player's choices, so the owner's review of how they are drawn matters as much as Group A.
@@ -282,6 +282,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `show_stage.svg` | 4 | 960×512 | Auto show and awards stage with spotlights and a turntable |
 | `race_backdrop.svg` | 4 | 512×384, tiles sideways | Pit wall and grandstand |
 | `museum_hall.svg` | 5 | 512×512, tiles sideways | Gallery wall with plinths |
+| `ceremony_stage.svg` | 4 | 800×400 | The stage for awards night and the Legend ceremony: curtains, spotlights and a floor, room in the middle for a car or the badge. Brand colour wash in `#ff00ff`. No words |
 | `building_<id>_<level>.svg` | 2 | 500×300 | The six company buildings on the Money screen's Buildings tab, each at levels 0 (an empty plot) to 3: `design_studio`, `proving_ground`, `showroom`, `wind_tunnel`, `academy`, `headquarters` (24 files, for example `building_showroom_2.svg`). Dusk, seen from the street, growing with each level. Signs and trim in `#ff00ff` and `#00ffff`. No words |
 
 The factory scene uses `factory_wall` and `factory_floor` today; its stations, workers, robot arms and conveyor are code-drawn, and the five `station_` scene files and `factory_outside` are not used yet. The sign at the end of the line shows the brand logo drawn by the game.
@@ -305,7 +306,7 @@ Folder: `assets/art/characters/`. Head-and-shoulders portraits, design size 512�
 | `hire_01` to `hire_09` | 3 | Star hires | Nine varied specialists (engineers, designers, a factory boss, a marketer). Neutral only |
 | `buyer_families` to `buyer_work_crews` | 2 | One face per buyer group, same eight names as the icons | Neutral and happy only |
 
-The game draws first versions of `mechanic` and `reviewer` in code, in all three moods (`js/ui/portraits.js`), and shows them in the guide bar and advisor, every screen's help, the first-sale celebration, the overdraft warning and the magazine review. A supplied `mechanic_happy.svg` (and the rest of the set) replaces the drawing with no code change; in an SVG, `#ff00ff` is swapped for the brand's main colour and `#00ffff` for its second colour, so the overalls can wear the brand. The other characters are not drawn or used yet.
+The game draws first versions of `mechanic`, `reviewer` and `host` in code, in all three moods (`js/ui/portraits.js`). The mechanic appears in the guide bar and advisor, every screen's help, the first-sale celebration and the overdraft warning; the road tester beside every magazine review; the host on awards night and at the Legend ceremony. A supplied `mechanic_happy.svg` (and the rest of each set) replaces the drawing with no code change; in an SVG, `#ff00ff` is swapped for the brand's main colour and `#00ffff` for its second colour, so the overalls can wear the brand. The other characters are not drawn or used yet. The `race_backdrop` slot is now used: the race replay's scenery (code-drawn hills, floodlights and a grandstand until a file is supplied).
 
 ## 3. Needed for the Playgama page, not the game
 

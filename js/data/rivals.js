@@ -14,3 +14,15 @@ export const RIVALS = [
   { id: 'ashcombe', home: 'metro_bay', fit: { executives: 58, families: 42, thrill: 42 }, growth: 0.9, value: 132000, share: 1.0 },
 ];
 export const rivalById = (id) => RIVALS.find((r) => r.id === id) || null;
+
+// How each rival's race car looks in a race replay: a body, a paint colour from the paint list, and race styling.
+export const RIVAL_RACE_CARS = {
+  brennick: { body: 'supercar', paint: 'sky', spoiler: 'lip', decal: 'roundel', wheels: 'five' },
+  oldfield: { body: 'supercar', paint: 'white', spoiler: 'duck', decal: 'check', wheels: 'dish' },
+  tarrow: { body: 'supercar', paint: 'sand', spoiler: 'wing', decal: 'star', wheels: 'twin' },
+  verdale: { body: 'supercar', paint: 'lime', spoiler: 'lip', decal: 'roundel', wheels: 'aero' },
+  ventano: { body: 'supercar', paint: 'red', spoiler: 'wing', decal: 'flames', wheels: 'star' },
+  ashcombe: { body: 'supercar', paint: 'black', spoiler: 'duck', decal: 'check', wheels: 'mesh' },
+};
+// Who takes an award on awards night when the player's car does not.
+export const AWARD_RIVALS = { car_of_year: 'ashcombe', greenest: 'verdale', safest: 'oldfield', best_value: 'brennick' };

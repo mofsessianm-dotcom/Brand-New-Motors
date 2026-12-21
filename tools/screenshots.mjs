@@ -118,6 +118,11 @@ const VIEWS = {
   'marketing-team': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.addCash(200000); BNM.dispatch({ type: 'enterTeam', model: BNM.state().models[0].id, budget: 1 }); BNM.skipWeeks(12); BNM.goto('hub'); BNM.goto('marketing'); setTimeout(() => { BNM.closeDialogs(); const l = document.querySelector('.mk-list'); l.scrollTop = l.scrollHeight; }, 150); },
   'market-rules': () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.skipWeeks(30); BNM.marketTab('regions'); setTimeout(() => BNM.closeDialogs(), 150); },
   recall: () => { BNM.factoryReady(2); BNM.setLevel(4); BNM.openEvent('recall'); },
+  'race-start': () => { BNM.raceReady(2); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.watchRace(BNM.state().level4.season.races.length - 1); }, 150); },
+  'race-finish': () => { BNM.raceReady(2); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.watchRace(BNM.state().level4.season.races.length - 1); setTimeout(() => document.querySelector('.race-skip').click(), 100); }, 150); },
+  'marketing-races': () => { BNM.raceReady(2); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.goto('marketing'); setTimeout(() => document.querySelector('[data-card="motorsport"]').scrollIntoView(), 50); }, 150); },
+  'awards-reveal': () => { BNM.awardsReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-next').click(); }, 150); },
+  'awards-results': () => { BNM.awardsReady(1); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-skip').click(); }, 150); },
   legend: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); }, 150); },
   'legend-end': () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); for (let i = 0; i < 4; i += 1) document.querySelector('.legend-next').click(); }, 150); },
   museum: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showMuseum(); }, 150); },
@@ -149,6 +154,9 @@ function audit() {
   for (const e of all) {
     if (!visible(e)) continue;
     if (topMost && !topMost.contains(e) && !e.contains(topMost)) continue; // covered by a dialog
+    // Moving pictures (the race track, the ceremony stage) are clipped by their frame on purpose, and a car
+    // driving out of the garage leaves the scene: the frame itself is still checked.
+    if (e.closest('[data-clipped] *') || e.closest('[data-moving]')) continue;
     const r = e.getBoundingClientRect();
     const sp = scrollParent(e);
     const inScroll = sp && sp !== e;

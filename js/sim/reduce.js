@@ -25,7 +25,7 @@ import { openDealer, closeDealer } from './regions.js';
 import { rivalsWeek, yearRankings } from './rivals.js';
 import { materialsWeek, buyAhead, toolUp, isTooled } from './materials.js';
 import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
-import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow } from './level4.js';
+import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow, closeAwards } from './level4.js';
 import { becomeLegend, challengeWeek } from './legend.js';
 import { targetsWeek } from './targets.js';
 import { ordersWeek, acceptOrder, declineOrder, makeOffer } from './orders.js';
@@ -325,6 +325,10 @@ export function reduce(state, action) {
       break;
     case 'bookShow':
       s = bookShow(state, action.model, action.stand, addNews, !!action.concept);
+      if (s === state) return state;
+      break;
+    case 'closeAwards':
+      s = closeAwards(state);
       if (s === state) return state;
       break;
     case 'chooseEvent':
