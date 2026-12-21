@@ -12,6 +12,7 @@ import { newRivals } from '../sim/rivals.js';
 import { newOrders } from '../sim/orders.js';
 import { newBuildings } from '../sim/buildings.js';
 import { newTrophies } from '../sim/trophies.js';
+import { tourForSave } from '../sim/tour.js';
 import { newMaterials } from '../sim/materials.js';
 import { newEvents } from '../sim/events.js';
 import { newLevel4 } from '../sim/level4.js';
@@ -94,6 +95,9 @@ export const GAME_MIGRATIONS = {
   18: (d) => ({ ...d, orders: newOrders(), buildings: newBuildings() }),
   // Version 20 adds the trophy cabinet; trophies already deserved are given at the next check.
   19: (d) => ({ ...d, trophies: newTrophies() }),
+  // Version 21 adds the guided first factory run and first prototype: a brand at Level 2 starts it
+  // and skips what it has done already; a brand past Level 2 never sees it.
+  20: (d) => ({ ...d, tour: tourForSave(d) }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

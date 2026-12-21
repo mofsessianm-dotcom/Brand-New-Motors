@@ -1,6 +1,6 @@
 # Ideas for improving the game
 
-Written at the end of session 8, after the owner asked what else could improve the game and the experience. The owner then chose B1 and B2, which were built as 0.10.0 (see `docs/DESIGN.md`, Special orders and Company buildings). The rest are not approved or built. They are ranked by how much they would improve the game for the effort. When the owner picks one, it moves into `docs/DESIGN.md` and gets built.
+Written at the end of session 8, after the owner asked what else could improve the game and the experience. The owner then chose B1 and B2, which were built as 0.10.0 (see `docs/DESIGN.md`, Special orders and Company buildings), then B3, B4, B5 and C1, each marked built below. The rest are not approved or built. They are ranked by how much they would improve the game for the effort. When the owner picks one, it moves into `docs/DESIGN.md` and gets built.
 
 ## A. Things that stop the game going live (the owner's part)
 
@@ -20,7 +20,7 @@ These matter more than anything below, because Playgama will not accept the game
 
 ## C. Clearer for children
 
-1. **A guided first factory run and first prototype.** The help pages explain each screen, but Level 2 adds a lot at once (the factory, the Test Track, prototypes). A short guided walk-through with the mechanic, like the first build at Level 1, would teach by doing.
+1. **A guided first factory run and first prototype.** (Built in 0.14.0: the Level 2 tour, see `docs/DESIGN.md`.) The help pages explain each screen, but Level 2 adds a lot at once (the factory, the Test Track, prototypes). A short guided walk-through with the mechanic, like the first build at Level 1, would teach by doing.
 2. **More faces.** The mechanic and the road tester now have portraits. Next: the banker (overdraft and loan), the investor (rescue deals and the grant), the standards board inspector, the awards-night host and the star hires. Give the mechanic a name and a few lines with the dry sense of humour the art list describes.
 3. **Fewer numbers on screen at Level 1.** Show the simple version of each screen first, and the detail behind a "more" button.
 

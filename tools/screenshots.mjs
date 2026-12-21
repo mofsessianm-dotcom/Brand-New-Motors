@@ -23,6 +23,9 @@ export const MATRIX = [
 ];
 
 // What to show for each shot. Each runs in the page through the debug hooks.
+// The Level 2 tour at one step, on one screen, in a brand of its own.
+const tourView = (step, screen, then = '') => `() => { BNM.goto('hub'); BNM.newGame(150); BNM.tourReady('${step}'); setTimeout(() => { BNM.closeDialogs(); BNM.clearToasts(); BNM.goto('${screen}'); ${then} }, 150); }`;
+
 const VIEWS = {
   hub: () => { BNM.goto('hub'); },
   home: () => { BNM.goto('hub'); BNM.showHome(); },
@@ -132,6 +135,15 @@ const VIEWS = {
   museum: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showMuseum(); }, 150); },
   'hub-challenge': () => { BNM.factoryReady(4); BNM.setLevel(4); BNM.meetGoals(); setTimeout(() => { BNM.closeDialogs(); BNM.goto('hub'); document.querySelectorAll('.hub-side .tab')[1].click(); }, 200); },
   news: () => { BNM.goto('hub'); BNM.skipWeeks(60); document.querySelectorAll('.hub-side .tab')[1].click(); },
+  'tour-hub': tourView('line', 'hub'),
+  'tour-factory': tourView('line', 'factory'),
+  'tour-model': tourView('model', 'factory', "BNM.factory().chooseModel();"),
+  'tour-neck': tourView('neck', 'factory'),
+  'tour-design': tourView('proto', 'design'),
+  'tour-price': tourView('proto', 'design', "setTimeout(() => { BNM.closeDialogs(); document.querySelector('.dz-sell').click(); }, 50);"),
+  'tour-track': tourView('test', 'track'),
+  'tour-fix': tourView('fix', 'track'),
+  'tour-testing': tourView('testing', 'hub'),
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
 const large = process.env.LARGE === '1';
@@ -236,7 +248,7 @@ for (const [label, width, height, device] of MATRIX.filter(([, w, h]) => !onlySi
   for (const view of wanted) {
     await page.evaluate(`(${VIEWS[view]})()`);
     await page.evaluate(() => BNM.clearToasts());
-    await page.waitForTimeout(/^(factory|track|overdraft|rescue|money-)/.test(view) ? 450 : 250);
+    await page.waitForTimeout(/^(factory|track|overdraft|rescue|money-|tour-)/.test(view) ? 450 : 250);
     const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
     await page.screenshot({ path: join(outDir, file) });
     const problems = [...await page.evaluate(audit), ...errors.splice(0)];

@@ -38,6 +38,8 @@ import { buildingArt } from '../js/ui/building-art.js';
 import { raceMotion, runningOrder } from '../js/ui/race-motion.js';
 import { stageArt, trophyArt } from '../js/ui/ceremony.js';
 import { showroomArt } from '../js/ui/showroom.js';
+import { nextTour, tourActive, tourPart, TOUR_STEPS, TOUR_PARTS } from '../js/sim/tour.js';
+import { tourEntry } from '../js/ui/guide.js';
 import { TROPHIES, TROPHY_IDS, TROPHY_SHELVES } from '../js/data/trophies.js';
 import { trophyConditions, checkTrophies, newTrophies, validateTrophies } from '../js/sim/trophies.js';
 import { closeAwards, AWARD_IDS } from '../js/sim/level4.js';
@@ -2466,7 +2468,7 @@ test('trophies follow what the brand has done: shapes, sales, money, buildings, 
   assert.deepEqual(back.trophies, newTrophies());
   const checked = checkTrophies(back, (x) => x);
   assert.ok(Object.keys(checked.trophies.earned).length >= 10);
-  assert.equal(GAME_VERSION, 20);
+  assert.ok(GAME_VERSION >= 20);
 });
 
 
@@ -2477,4 +2479,112 @@ test('the showroom hall is drawn cleanly in the brand colours, and every line of
   assert.ok(svg.includes('<svg') && !/NaN|undefined|null|Infinity/.test(svg));
   assert.ok(svg.includes('#2f6b4f') || svg.includes('2f6b4f'), 'banners in the brand colour');
   for (const key of ['title', 'open', 'openLong', 'liftHint', 'empty', 'design', 'launched', 'sold', 'soldOne', 'soldNone', 'price', 'earned', 'onSale', 'offSale', 'bestSeller', 'review', 'noReview', 'bestAt', 'ownEngine', 'prev', 'next', 'count', 'close']) assert.ok(STRINGS.showroomHall[key], key);
+});
+
+
+// ---------- The guided first factory run and first prototype (Level 2) ----------
+test('the Level 2 tour follows what the player does, step by step, and can be skipped', () => {
+  let s = createNewGame(23);
+  assert.equal(s.tour, 'wait');
+  s = reduce(s, { type: 'skipGuide' });
+  assert.equal(s.tour, 'wait', 'nothing at Level 1');
+  // Reach Level 2 as a player does.
+  s = playLevel1('sensible', 23).state;
+  assert.equal(s.level, 2);
+  assert.equal(s.tour, 'line', 'Level 2 starts the tour');
+  assert.ok(tourActive(s));
+  s = { ...s, cash: Math.max(s.cash, 200000) };
+  s = reduce(s, { type: 'buyLine' });
+  assert.equal(s.tour, 'model');
+  s = reduce(s, { type: 'setLineModel', line: s.factory.lines[0].id, model: s.models[0].id });
+  assert.equal(s.tour, 'run');
+  for (let i = 0; i < 8 && !s.stats.carsBuiltOnLine; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.stats.carsBuiltOnLine > 0);
+  assert.equal(s.tour, 'neck', 'the first factory cars');
+  assert.equal(reduce(s, { type: 'tourNext', from: 'line' }), s, 'only the step on show can be passed');
+  const looked = reduce(s, { type: 'tourNext', from: 'neck' });
+  assert.equal(looked.tour, 'proto', 'looking at a station ends that step');
+  const hired = reduce(s, { type: 'changeStation', line: s.factory.lines[0].id, station: 0, what: 'hire' });
+  assert.equal(hired.tour, 'proto', 'so does changing one');
+  s = looked;
+  if (s.prototype) s = reduce(s, { type: 'scrapPrototype' });
+  const base = newDesign('hatchback');
+  const design = { ...base, name: 'Wren', parts: { ...base.parts, suspension: 'su_sport', tyres: 'ty_sport', brakes: 'br_drum', tech: 'tk_premium' } };
+  s = reduce(s, { type: 'buildPrototype', design, price: 9500 });
+  assert.ok(s.prototype);
+  assert.equal(s.tour, 'test');
+  const scrapped = reduce(s, { type: 'scrapPrototype' });
+  assert.equal(scrapped.tour, 'proto', 'a scrapped prototype means building another');
+  s = reduce(s, { type: 'runTests', tests: ['brakes', 'handling', 'endurance', 'rough', 'crash'] });
+  assert.equal(s.tour, 'launch');
+  for (let i = 0; i < 8 && s.prototype.queue.length; i += 1) s = reduce(s, { type: 'tick' });
+  for (const f of s.prototype.faults) s = reduce(s, { type: 'fixFault', fault: f.id });
+  assert.equal(s.tour, 'launch');
+  const onSale = s.models.filter((m) => m.onSale);
+  if (onSale.length >= 3) s = reduce(s, { type: 'setOnSale', id: onSale[0].id, onSale: false });
+  s = reduce(s, { type: 'launchPrototype' });
+  assert.equal(s.tour, 'done', 'the launch ends the tour');
+  assert.deepEqual(validateState(s), []);
+  // Skipping ends it at any step; a player who went ahead skips the steps already done.
+  assert.equal(reduce(hired, { type: 'skipTour' }).tour, 'done');
+  const ahead = nextTour({ ...hired, tour: 'line' });
+  assert.equal(ahead.tour, 'proto');
+  assert.equal(nextTour({ ...looked, tour: 'neck', factory: { ...looked.factory, lines: [] } }).tour, 'line', 'a factory sold mid-tour means setting up a line again');
+  assert.equal(reduce({ ...hired, tour: 'banana' }, { type: 'skipTour' }).tour, 'done');
+  assert.ok(validateState({ ...hired, tour: 'banana' }).includes('tour'));
+  // Test jumps past Level 1 skip it.
+  assert.equal(reduce(reduce(createNewGame(3), { type: 'skipGuide' }), { type: 'debugSetLevel', level: 2 }).tour, 'done');
+});
+
+test('the Level 2 tour: every step has its words, a place on screen and a short line', () => {
+  let s = playLevel1('sensible', 31).state;
+  s = { ...s, cash: 200000, paused: true };
+  const screens = ['hub', 'factory', 'track', 'design', 'price', 'research', 'money'];
+  const seen = new Set();
+  const check = (st) => {
+    for (const screen of screens) {
+      const e = tourEntry(st, screen);
+      if (!e) continue;
+      seen.add(e.key);
+      const line = t(`tour.${e.key}`, e.vars);
+      assert.ok(STRINGS.tour[e.key] && !/[{}]/.test(line), `${e.key} has its words`);
+      assert.ok(line.length <= 110, `${e.key} is short: ${line.length}`);
+      assert.ok(Array.isArray(e.point) && MOODS.includes(e.mood) && e.label.includes(STRINGS.tour.parts[tourPart(st.tour)]));
+      if (e.go) assert.ok(STRINGS.screens[e.go], e.go);
+    }
+    assert.equal(tourEntry(st, 'research'), null, 'never on other screens');
+  };
+  check(s);
+  check({ ...s, cash: 100 });
+  s = reduce(s, { type: 'buyLine' }); check(s);
+  s = reduce(s, { type: 'setLineModel', line: s.factory.lines[0].id, model: s.models[0].id }); check(s); check({ ...s, paused: false });
+  for (let i = 0; i < 8 && !s.stats.carsBuiltOnLine; i += 1) s = reduce(s, { type: 'tick' });
+  check(s);
+  s = reduce(s, { type: 'tourNext', from: 'neck' }); check(s);
+  const base = newDesign('hatchback');
+  s = reduce(s, { type: 'buildPrototype', design: { ...base, name: 'Wren', parts: { ...base.parts, brakes: 'br_drum', tyres: 'ty_sport' } }, price: 9500 }); check(s);
+  s = reduce(s, { type: 'runTests', tests: ['brakes', 'handling', 'endurance', 'rough', 'crash'] }); check(s); check({ ...s, paused: false });
+  for (let i = 0; i < 8 && s.prototype.queue.length; i += 1) s = reduce(s, { type: 'tick' });
+  check(s);
+  for (const f of s.prototype.faults) s = reduce(s, { type: 'fixFault', fault: f.id });
+  check(s);
+  for (const key of Object.keys(STRINGS.tour)) if (!['skip', 'parts', 'count', 'fix', 'fix_hub'].includes(key)) assert.ok(seen.has(key), `${key} shows somewhere`);
+  assert.deepEqual([...TOUR_PARTS.factory, ...TOUR_PARTS.track], TOUR_STEPS.slice(1, -1));
+  assert.equal(tourEntry({ ...s, tour: 'done' }, 'hub'), null);
+  assert.equal(tourEntry({ ...s, tour: 'wait' }, 'hub'), null);
+});
+
+test('save version 21: the tour starts for a brand at Level 2, skipping what it has done, and never past it', () => {
+  const lv1 = createNewGame(41); delete lv1.tour;
+  assert.equal(readGame(wrap(20, lv1)).tour, 'wait');
+  let lv2 = playLevel1('sensible', 41).state;
+  lv2 = reduce({ ...lv2, cash: 200000 }, { type: 'buyLine' });
+  lv2 = reduce(lv2, { type: 'setLineModel', line: lv2.factory.lines[0].id, model: lv2.models[0].id });
+  const old2 = { ...lv2 }; delete old2.tour;
+  const back2 = readGame(wrap(20, old2));
+  assert.equal(back2.tour, 'run', 'the line is set up already');
+  assert.deepEqual(validateState(back2), []);
+  const old3 = { ...lv2, level: 3 }; delete old3.tour;
+  assert.equal(readGame(wrap(20, old3)).tour, 'done');
+  assert.equal(GAME_VERSION, 21);
 });

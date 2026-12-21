@@ -27,11 +27,12 @@ import { newTargets, validateTargets } from './targets.js';
 import { newOrders, validateOrders } from './orders.js';
 import { newBuildings, validateBuildings } from './buildings.js';
 import { newTrophies, validateTrophies } from './trophies.js';
+import { TOUR_STEPS } from './tour.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 20;
+export const GAME_VERSION = 21;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -71,6 +72,7 @@ export function createNewGame(seedValue) {
     weekSpend: { marketing: 0, other: 0 },
     report: null,
     guide: 'design',
+    tour: 'wait',          // the guided first factory run and first prototype, which starts at Level 2
     cashWarned: false,
     engines: [],
     engineSeq: 0,
@@ -156,6 +158,7 @@ export function validateState(s) {
   if (!s.weekSpend || !isNum(s.weekSpend.marketing) || !isNum(s.weekSpend.other)) p.push('weekSpend');
   if (s.report !== null && (typeof s.report !== 'object' || !isInt(s.report.year))) p.push('report');
   if (!GUIDE_STEPS.includes(s.guide)) p.push('guide');
+  if (!TOUR_STEPS.includes(s.tour)) p.push('tour');
   if (typeof s.cashWarned !== 'boolean') p.push('cashWarned');
   if (!Array.isArray(s.engines) || s.engines.length > B.engine.enginesMax || !s.engines.every((e) => isInt(e.id) && e.name && isInt(e.familyId) && validateEngine(e).length === 0)) p.push('engines');
   if (!isInt(s.engineSeq)) p.push('engineSeq');

@@ -94,6 +94,8 @@ export function createFactory({ store, getSettings, onOpenModel }) {
   }
 
   function stationDialog(index) {
+    // The Level 2 tour's slowest-station step ends when the player looks at a station.
+    if (state().tour === 'neck') store.dispatch({ type: 'tourNext', from: 'neck' });
     const body = h('div.fx-station-box');
     const lineId = line().id;
     const n = lineNumber();

@@ -43,20 +43,51 @@ export function installDebug(game) {
     pricing: () => (getPricing() ? getPricing().debug : null),
     workshop: () => (getWorkshop() ? getWorkshop().debug : null),
     factory: () => (getFactory() ? getFactory().debug : null),
+    // A car on sale, if there is none yet.
+    firstCar() {
+      if (store.get().models.length) return;
+      if (!store.get().designs.length) api.dispatch({ type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
+      const wasPaused = store.get().paused;
+      api.dispatch({ type: 'launchModel', design: store.get().designs[0], price: 8000 });
+      // A saved design that cannot go on sale at that price (an earlier screen changed it): use a plain car.
+      if (!store.get().models.length) api.dispatch({ type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Finch' }, price: 8000 });
+      // The first car on sale starts the clock for players; the test tools leave the pause as it was.
+      if (wasPaused) api.dispatch({ type: 'setPaused', paused: true });
+    },
+    // The Level 2 tour at a given step, on a brand that has just reached Level 2 with a car on sale:
+    // 'line', 'model', 'run', 'neck', 'proto', 'test', 'testing' (tests booked, clock stopped),
+    // 'fix' (problems found) or 'launch' (all fixed). Returns the tour step.
+    tourReady(step = 'line') {
+      const order = ['line', 'model', 'run', 'neck', 'proto', 'test', 'testing', 'fix', 'launch'];
+      const upTo = Math.max(0, order.indexOf(step));
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().level < 2) api.setLevel(2);
+      if (store.get().cash < 150000) api.addCash(150000);
+      api.firstCar();
+      api.dispatch({ type: 'setPaused', paused: true });
+      api.dispatch({ type: 'debugSetTour', step: 'wait' });
+      if (upTo >= 1 && !store.get().factory.lines.length) api.dispatch({ type: 'buyLine' });
+      const line = () => store.get().factory.lines[0];
+      if (upTo >= 2 && line().modelId === null) api.dispatch({ type: 'setLineModel', line: line().id, model: store.get().models[0].id });
+      for (let i = 0; upTo >= 3 && i < 8 && !store.get().stats.carsBuiltOnLine; i += 1) api.skipWeeks(1);
+      if (upTo >= 4) api.dispatch({ type: 'tourNext', from: 'neck' });
+      if (upTo >= 5 && !store.get().prototype) {
+        const base = newDesign('hatchback');
+        api.dispatch({ type: 'buildPrototype', design: { ...base, name: 'Wren', parts: { ...base.parts, suspension: 'su_sport', tyres: 'ty_sport', brakes: 'br_drum', tech: 'tk_premium' } }, price: 9500 });
+      }
+      if (upTo >= 6) api.dispatch({ type: 'runTests', tests: ['brakes', 'handling', 'endurance', 'rough', 'crash'] });
+      if (upTo >= 7) api.skipWeeks(6);
+      if (upTo >= 8) for (const f of store.get().prototype.faults) api.dispatch({ type: 'fixFault', fault: f.id });
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      return store.get().tour;
+    },
     // Jumps to a running factory: Level 2, money, a car on sale, a line building it, a few weeks in.
     factoryReady(weeks = 6) {
       if (store.get().level < 2) api.setLevel(2);
       api.dispatch({ type: 'skipGuide' });
       if (store.get().cash < 150000) api.addCash(150000);
-      if (!store.get().models.length) {
-        if (!store.get().designs.length) api.dispatch({ type: 'saveDesign', design: { ...newDesign('hatchback'), name: 'Finch' } });
-        const wasPaused = store.get().paused;
-        api.dispatch({ type: 'launchModel', design: store.get().designs[0], price: 8000 });
-        // A saved design that cannot go on sale at that price (an earlier screen changed it): use a plain car.
-        if (!store.get().models.length) api.dispatch({ type: 'launchModel', design: { ...newDesign('hatchback'), name: 'Finch' }, price: 8000 });
-        // The first car on sale starts the clock for players; the test tools leave the pause as it was.
-        if (wasPaused) api.dispatch({ type: 'setPaused', paused: true });
-      }
+      api.firstCar();
       if (!store.get().factory.lines.length) api.dispatch({ type: 'buyLine' });
       const line = store.get().factory.lines[0];
       if (line.modelId === null) api.dispatch({ type: 'setLineModel', line: line.id, model: store.get().models[0].id });

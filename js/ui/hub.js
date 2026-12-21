@@ -21,7 +21,7 @@ import { getSvg } from '../core/assets.js';
 import { doorArt } from './door-art.js';
 import { heroDesign } from './home.js';
 import { nextStep } from '../sim/advice.js';
-import { adviceText, adviceInBar } from './guide.js';
+import { adviceText, adviceInBar, tourEntry } from './guide.js';
 import { hubOrderCard, customerName } from './orders.js';
 
 export function goalText(goal) {
@@ -222,8 +222,16 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     const app = document.getElementById('app');
     if (app && !adviceInBar(app) && s.guide === 'done') {
       const adv = nextStep(s);
-      const go = adv.play || adv.screen ? button({ label: adv.play ? STRINGS.advice.play : t('advice.go', { screen: STRINGS.screens[adv.screen].name }), variant: 'primary', className: 'next-go', onClick: () => (adv.play ? onPlay() : onOpen(adv.screen)) }) : null;
-      goalsList.append(h('div.next-card', null, h('strong.next-title', { text: STRINGS.advice.title }), h('p', { text: adviceText(adv) }), go));
+      // The Level 2 tour, unless money trouble comes first.
+      const tour = adv.key !== 'rescue' && adv.key !== 'overdraft' ? tourEntry(s, 'hub') : null;
+      if (tour) {
+        const go = tour.play || tour.go ? button({ label: tour.play ? STRINGS.advice.play : t('advice.go', { screen: STRINGS.screens[tour.go].name }), variant: 'primary', className: 'next-go', onClick: () => (tour.play ? onPlay() : onOpen(tour.go)) }) : null;
+        const skip = button({ iconName: 'close', variant: 'ghost', title: STRINGS.tour.skip, className: 'next-skip', onClick: () => store.dispatch({ type: 'skipTour' }) });
+        goalsList.append(h('div.next-card.is-tour', null, h('div.next-head', null, h('strong.next-title', { text: tour.label }), skip), h('p', { text: t(`tour.${tour.key}`, tour.vars) }), go));
+      } else {
+        const go = adv.play || adv.screen ? button({ label: adv.play ? STRINGS.advice.play : t('advice.go', { screen: STRINGS.screens[adv.screen].name }), variant: 'primary', className: 'next-go', onClick: () => (adv.play ? onPlay() : onOpen(adv.screen)) }) : null;
+        goalsList.append(h('div.next-card', null, h('strong.next-title', { text: STRINGS.advice.title }), h('p', { text: adviceText(adv) }), go));
+      }
     }
     goalsList.append(roadToLegend(s));
     // This month's targets: short goals that pay a bonus, with the streak for meeting them all.
@@ -301,7 +309,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
         b.setAttribute('aria-label', locked ? `${STRINGS.screens[sc.id].name}. ${t('locked', { level: sc.level })}` : STRINGS.screens[sc.id].name);
       }
     }
-    const goalsKey = `${adviceInBar(document.getElementById('app'))}|${s.guide}|${s.paused}|${nextStep(s).key}|${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}|${JSON.stringify(s.orders)}`;
+    const goalsKey = `${adviceInBar(document.getElementById('app'))}|${s.guide}|${s.tour}|${s.prototype ? JSON.stringify([s.prototype.faults, s.prototype.queue]) : ''}|${s.paused}|${nextStep(s).key}|${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}|${JSON.stringify(s.orders)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
     const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}|${s.prototype ? `${s.prototype.name}${s.prototype.done.length}` : ''}`;

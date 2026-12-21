@@ -590,6 +590,78 @@ try {
   check('tapping the car on the garage lift opens the showroom with that car', await page.evaluate(() => !!document.querySelector('.showroom-dialog') && document.querySelector('.sr-name').textContent === BNM.state().models.find((m) => String(m.id) === document.querySelector('.hub-lift-car').dataset.model).name));
   await page.evaluate(() => BNM.closeDialogs());
 
+  // ---- The guided first factory run and first prototype (Level 2) ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(117); BNM.setSetting('helpSeen', []); window.BNM_AUTO_HELP = true; });
+  const tourStart = await page.evaluate(() => BNM.tourReady('line'));
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.goto('hub'); });
+  await page.waitForTimeout(100);
+  check('at Level 2 the mechanic starts the factory tour on the hub, pointing at the Factory door', tourStart === 'line' && await page.evaluate(() => !document.querySelector('.guide').hidden && /Factory tour · 1 of 4/.test(document.querySelector('.guide-label').textContent) && document.querySelector('.tile[data-screen="factory"]').classList.contains('guide-pulse')));
+  await page.click('.guide-go');
+  await page.waitForTimeout(400);
+  check('its button opens the Factory, where the set-up button glows and the help waits', await page.evaluate(() => document.getElementById('app').dataset.screen === 'factory' && document.querySelector('.fx-buy-line').classList.contains('guide-pulse') && BNM.metrics().dialogsOpen === 0));
+  await page.click('.fx-buy-line');
+  await page.waitForTimeout(100);
+  check('setting up the line moves on to choosing its car, and the car to choose glows', await page.evaluate(() => BNM.state().tour === 'model' && !!document.querySelector('.fx-pick .fx-model.guide-pulse')));
+  await page.click('.fx-pick .fx-model');
+  await page.waitForTimeout(100);
+  check('with a car chosen, the tour says to press play, with a button for it', await page.evaluate(() => BNM.state().tour === 'run' && /3 of 4/.test(document.querySelector('.guide-label').textContent) && !document.querySelector('.guide-go').hidden && /play/i.test(document.querySelector('.guide-go').textContent)));
+  await page.click('.guide-go');
+  check('which starts the clock', await page.evaluate(() => !BNM.state().paused));
+  await page.evaluate(() => { BNM.pause(true); for (let i = 0; i < 8 && !BNM.state().stats.carsBuiltOnLine; i += 1) BNM.skipWeeks(1); });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); });
+  await page.waitForTimeout(100);
+  check('once the first factory cars are built, the slowest station glows', await page.evaluate(() => BNM.state().tour === 'neck' && !!document.querySelector('.fx-station-row.is-neck.guide-pulse')));
+  await page.click('.fx-station-row.is-neck');
+  check('looking at it ends the factory tour and the Test Track tour begins', await page.evaluate(() => BNM.state().tour === 'proto' && !!document.querySelector('.fx-dialog') && /Test Track tour · 1 of 3/.test(document.querySelector('.guide-label').textContent)));
+  check('the factory help did not open by itself during the tour', await page.evaluate(() => !document.querySelector('.help-dialog')));
+  await page.evaluate(() => BNM.closeDialogs());
+  await page.click('.guide-go');
+  await page.waitForTimeout(300);
+  check('its button opens the Car Designer, pointing at Put on sale', await page.evaluate(() => document.getElementById('app').dataset.screen === 'design' && !!document.querySelector('.dz-sell.guide-pulse, .dz-save.guide-pulse')));
+  await page.evaluate(() => BNM.closeDialogs());
+  if (await page.evaluate(() => !document.querySelector('.dz-sell'))) await page.click('.dz-save');
+  await page.click('.dz-sell');
+  await page.waitForTimeout(300);
+  check('the price screen points at Build a prototype', await page.evaluate(() => !!document.querySelector('.price-proto.guide-pulse')));
+  await page.evaluate(() => BNM.closeDialogs());
+  await page.click('.price-proto');
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('track'); });
+  await page.waitForTimeout(300);
+  check('with a prototype built, the Test Track points at booking the tests', await page.evaluate(() => BNM.state().tour === 'test' && !!document.querySelector('.tk-run-all.guide-pulse')));
+  await page.click('.tk-run-all');
+  await page.waitForTimeout(100);
+  check('booked tests: press play to run them', await page.evaluate(() => BNM.state().tour === 'launch' && /play/i.test(document.querySelector('.guide-go').textContent)));
+  await page.evaluate(() => { BNM.skipWeeks(8); });
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); });
+  await page.waitForTimeout(100);
+  const found = await page.evaluate(() => BNM.state().prototype.faults.filter((f) => f.s === 1).length);
+  if (found) {
+    check('problems found: the Problems tab glows, then each Fix button', await page.evaluate(() => /problem/i.test(document.querySelector('.guide-text').textContent) && !!document.querySelector('.tk-tabs .tab.guide-pulse')));
+    await page.click('.tk-tabs .tab.guide-pulse');
+    for (let i = 0; i < found; i += 1) { await page.waitForTimeout(100); await page.click('.tk-fix.guide-pulse'); }
+  }
+  await page.waitForTimeout(150);
+  check('with everything fixed, the Launch tab glows', await page.evaluate(() => /Launch/.test(document.querySelector('.guide-text').textContent) && /Launch/.test(document.querySelector('.tk-tabs .tab.guide-pulse').textContent)));
+  await page.click('.tk-tabs .tab.guide-pulse');
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { const on = BNM.state().models.filter((m) => m.onSale); if (on.length >= 3) BNM.dispatch({ type: 'setOnSale', id: on[0].id, onSale: false }); });
+  await page.click('.tk-launch-go.guide-pulse');
+  await page.waitForTimeout(100);
+  if (await page.evaluate(() => !!document.querySelector('.tk-launch-yes'))) await page.click('.tk-launch-yes');
+  await page.waitForTimeout(200);
+  check('launching the car ends the tour, and the reveal follows', await page.evaluate(() => BNM.state().tour === 'done' && BNM.metrics().dialogsOpen >= 1));
+  await page.evaluate(() => { BNM.closeDialogs(); window.BNM_AUTO_HELP = false; BNM.goto('hub'); BNM.newGame(118); });
+  await page.evaluate(() => BNM.tourReady('test'));
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.goto('hub'); });
+  await page.click('.guide-skip');
+  check('the close button skips the whole tour', await page.evaluate(() => BNM.state().tour === 'done' && !/tour/.test(document.querySelector('.guide').hidden ? '' : document.querySelector('.guide-label').textContent)));
+  await page.evaluate(() => BNM.closeDialogs());
+
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
   check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));

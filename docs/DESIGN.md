@@ -416,6 +416,19 @@ Changed in session 8 at the owner's request (the first version had no start scre
 - Every screen explains itself (added in session 8 at the owner's request, so children know what to do in every panel): a ? button in the top bar opens that screen's help, in short sentences and everyday words: what the screen is for, three or four numbered steps, a line for each of its tabs, and one tip. The first time a screen opens after the guided first build, its help opens by itself once; Settings has a switch to turn that off. Which screens have been explained is kept with the settings, so it carries over to a new brand.
 - Two characters give the game a face (added in session 8 at the owner's request). The mechanic, in a cap and overalls in the brand's colours with the badge on the cap, speaks the guide, the advisor and every screen's help, and appears in the first-sale celebration (happy) and the overdraft warning (worried); the advisor's face is worried for overdraft and rescue advice and happy when a level is close. The magazine's road tester (grey hair, round glasses, a driving jacket and notebook) sits beside every review, happy for a good score and worried for a poor one. Each has three moods (neutral, happy, worried), drawn in code until the owner supplies the `mechanic` and `reviewer` portraits.
 
+## LEVEL 2 TOUR
+
+Added in session 8 at the owner's request (idea C1 in `docs/IDEAS.md`): Level 2 opens a lot at once (the factory, the Test Track, prototypes), so the mechanic walks the player through a first factory run and a first prototype, teaching by doing like the guided first build at Level 1.
+
+- It starts on the hub once the Level 2 celebration closes, in the same bar as the guide, with the mechanic's face, a label ("Factory tour · 1 of 4", "Test Track tour · 2 of 3"), one short line, a button that goes where the step happens (Open Factory, Press play...) and a glow on the thing to tap.
+- Factory tour, four steps: set up the first production line (if the brand cannot afford it yet, the line says how much to save and to keep selling); choose the car the line builds; press play and wait for the first cars off the line; tap the slowest station to see how to speed it up (looking is enough, because speeding a line up means raising every station, which costs more than a first step should).
+- Test Track tour, three steps: design a car and build a prototype from the price screen; book the tests; then, as the tests run, press play, fix each problem found, and launch. The launch and the magazine review end the tour.
+- Each step ends by itself as soon as the player has done it, so a player who goes ahead on their own skips the steps already done. Scrapping the prototype goes back to building one. The close button skips the whole tour.
+- It shows on the hub, the Factory and the Test Track, and on Design and the price screen only while building the first prototype. While the player only has to wait (the line setting up, tests running), it shows just on the hub and the screen where it is happening. On a narrow hub, where the bar would leave too little room for the garage, it leads the Goals tab instead, and the door it names still glows. Money trouble (the overdraft, a rescue) comes before it on the hub.
+- The Factory and Test Track help pages do not open by themselves while the tour runs (the ? button still opens them).
+- Ads keep to their three natural pauses during the tour: none falls in the middle of a step, because each follows a dialog closing (the Level 2 celebration before the tour begins, the year-end report, the first review after the tour ends).
+- A brand saved before the tour: one still at Level 1 gets it; one already at Level 2 starts it and skips what it has done; one past Level 2 never sees it.
+
 ## FUN AND RETENTION
 
 Added in session 8 at the owner's request. The game has to give a reason to keep playing at every scale of time:

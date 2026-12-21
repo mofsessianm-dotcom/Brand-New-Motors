@@ -31,6 +31,7 @@ import { targetsWeek } from './targets.js';
 import { ordersWeek, acceptOrder, declineOrder, makeOffer } from './orders.js';
 import { buyBuilding, buildingBonus, buildingsWeek } from './buildings.js';
 import { checkTrophies } from './trophies.js';
+import { nextTour, tourNext, TOUR_STEPS } from './tour.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -555,6 +556,19 @@ export function reduce(state, action) {
       if (state.guide === 'done') return state;
       s = { ...state, guide: 'done' };
       break;
+    // ---------- The guided first factory run and first prototype (Level 2) ----------
+    case 'tourNext':
+      s = tourNext(state, action.from);
+      if (s === state) return state;
+      break;
+    case 'skipTour':
+      if (state.tour === 'done') return state;
+      s = { ...state, tour: 'done' };
+      break;
+    case 'debugSetTour':
+      if (!TOUR_STEPS.includes(action.step) || action.step === state.tour) return state;
+      s = { ...state, tour: action.step };
+      break;
     case 'debugSetStat':
       if (!STAT_KEYS.includes(action.key) || !Number.isFinite(action.value)) return state;
       s = { ...state, stats: { ...state.stats, [action.key]: Math.max(0, Math.round(action.value)) } };
@@ -595,13 +609,15 @@ export function reduce(state, action) {
       const level = Math.max(1, Math.min(B.maxLevel, Math.round(action.level)));
       if (!Number.isFinite(level) || level === state.level) return state;
       s = { ...state, level, speed: allowedSpeed({ ...state, level }, state.speed) ? state.speed : 1 };
+      // A test jump past Level 1 skips the Level 2 walk-through (the test tools' tourReady sets it up).
+      if (level >= 2 && s.tour !== 'done') s = { ...s, tour: 'done' };
       s = addNews(s, 'info', 'debug_level', { level });
       break;
     }
     default:
       return state;
   }
-  let out = nextGuide(applyGoals(s, addNews));
+  let out = nextTour(nextGuide(applyGoals(s, addNews)));
   // Level 5 is the win: the Legend ceremony is due, and the endless challenges begin.
   const legendNow = out.level >= B.maxLevel && out.legend.week === null;
   if (legendNow) out = becomeLegend(out);

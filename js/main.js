@@ -25,6 +25,7 @@ import { brandHexes } from './sim/state.js';
 import { createPricing } from './ui/pricing.js';
 import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js';
 import { createGuide } from './ui/guide.js';
+import { tourActive } from './sim/tour.js';
 import { createHome, hasProgress, heroDesign } from './ui/home.js';
 import { openIntro } from './ui/intro.js';
 import { openHelp as openHelpDialog, hasHelp } from './ui/help.js';
@@ -126,12 +127,15 @@ export async function loadGame(report, startedAt) {
 
   const openHelp = (id) => openHelpDialog(id, { face: portrait('mechanic', 'neutral', { colours: brandHexes(store.get()), logo: store.get().brand.logo }) });
 
+  const TOUR_HELP = ['factory', 'track'];
   // A screen's help opens by itself the first time it is visited, once the guided first build is over
   // (the intro covers the garage). Automated test browsers skip it unless a check asks for it.
   function helpOnFirstVisit(id) {
     if (id === 'hub' || !hasHelp(id) || settings.autoHelp === false || (settings.helpSeen || []).includes(id)) return;
     if (store.get().guide !== 'done' || (navigator.webdriver && !window.BNM_AUTO_HELP)) return;
     changeSetting('helpSeen', [...(settings.helpSeen || []), id], true);
+    // The Level 2 tour explains the factory and the Test Track by doing, so their help waits for the ? button.
+    if (tourActive(store.get()) && TOUR_HELP.includes(id)) return;
     setTimeout(() => { if (screens.current() === id) openHelp(id); }, 250);
   }
 
@@ -385,7 +389,7 @@ export async function loadGame(report, startedAt) {
       const week = s.ledger.weeks[s.ledger.weeks.length - 1];
       if (week && week.income > 0) topbar.popCash(`+${formatMoney(week.income)}`);
     }
-    if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'saveEngine', 'renameEngine', 'deleteEngine',
+    if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'skipTour', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
       'buildPrototype', 'runTests', 'fixFault', 'scrapPrototype', 'launchPrototype', 'closeReview',
       'takeRescue', 'buyBackShare', 'takeGrant', 'signContract', 'cancelContract', 'startResearch', 'cancelResearch', 'launchAd', 'changeTeam', 'hireStar', 'letStarGo', 'openDealer', 'closeDealer', 'chooseEvent', 'takeLoan', 'repayLoan', 'buyAhead', 'toolUp', 'enterTeam', 'leaveTeam', 'bookShow'].includes(action.type)) worthSaving = worthSaving || action.type;
@@ -406,7 +410,8 @@ export async function loadGame(report, startedAt) {
     if (worthSaving) save.saveGame(worthSaving);
     topbar.render();
     if (screens.current() === 'hub') hub.render();
-    if (s.guide !== prev.guide || action.type === 'replace' || s.paused !== prev.paused || nextStep(s).key !== nextStep(prev).key) guide.render();
+    // During the Level 2 tour the bar follows the factory and the prototype closely, so it redraws on every change.
+    if (s.guide !== prev.guide || s.tour !== prev.tour || tourActive(s) || action.type === 'replace' || s.paused !== prev.paused || nextStep(s).key !== nextStep(prev).key) guide.render();
   });
 
   // What was left waiting when the game was last closed: shown once the player continues.
