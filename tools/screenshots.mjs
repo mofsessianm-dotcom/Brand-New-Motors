@@ -26,7 +26,7 @@ export const MATRIX = [
 const VIEWS = {
   hub: () => { BNM.goto('hub'); },
   home: () => { BNM.goto('hub'); BNM.showHome(); },
-  'home-continue': () => { BNM.goto('hub'); BNM.dispatch({ type: 'skipGuide' }); BNM.factoryReady(4); BNM.goto('hub'); BNM.showHome(); },
+  'home-continue': () => { BNM.goto('hub'); BNM.dispatch({ type: 'skipGuide' }); BNM.factoryReady(4); BNM.goto('hub'); BNM.showHome(); setTimeout(() => BNM.closeDialogs(), 150); },
   intro: () => { BNM.goto('hub'); BNM.showIntro(); },
   help: () => { BNM.goto('factory'); BNM.openHelp('factory'); },
   'help-hub': () => { BNM.goto('hub'); BNM.openHelp('hub'); },
@@ -123,6 +123,8 @@ const VIEWS = {
   'marketing-races': () => { BNM.raceReady(2); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.goto('marketing'); setTimeout(() => document.querySelector('[data-card="motorsport"]').scrollIntoView(), 50); }, 150); },
   'awards-reveal': () => { BNM.awardsReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-next').click(); }, 150); },
   'awards-results': () => { BNM.awardsReady(1); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-skip').click(); }, 150); },
+  showroom: () => { BNM.showroomReady(); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.openShowroom(); }, 150); },
+  'showroom-empty': () => { BNM.goto('hub'); BNM.newGame(140); BNM.pause(true); setTimeout(() => { BNM.closeDialogs(); BNM.openShowroom(); }, 100); },
   trophies: () => { BNM.trophiesReady(); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.openTrophies(); }, 150); },
   'hub-trophies': () => { BNM.trophiesReady(); BNM.goto('hub'); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); }, 150); },
   legend: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); }, 150); },

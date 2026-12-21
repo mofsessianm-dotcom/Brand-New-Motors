@@ -37,6 +37,7 @@ import { portrait, MOODS } from '../js/ui/portraits.js';
 import { buildingArt } from '../js/ui/building-art.js';
 import { raceMotion, runningOrder } from '../js/ui/race-motion.js';
 import { stageArt, trophyArt } from '../js/ui/ceremony.js';
+import { showroomArt } from '../js/ui/showroom.js';
 import { TROPHIES, TROPHY_IDS, TROPHY_SHELVES } from '../js/data/trophies.js';
 import { trophyConditions, checkTrophies, newTrophies, validateTrophies } from '../js/sim/trophies.js';
 import { closeAwards, AWARD_IDS } from '../js/sim/level4.js';
@@ -2466,4 +2467,14 @@ test('trophies follow what the brand has done: shapes, sales, money, buildings, 
   const checked = checkTrophies(back, (x) => x);
   assert.ok(Object.keys(checked.trophies.earned).length >= 10);
   assert.equal(GAME_VERSION, 20);
+});
+
+
+// ---------- The showroom ----------
+test('the showroom hall is drawn cleanly in the brand colours, and every line of it has words', () => {
+  const [logo] = randomLogo(91, 'Nova');
+  const svg = showroomArt(['#2f6b4f', '#f4f6fa'], logo);
+  assert.ok(svg.includes('<svg') && !/NaN|undefined|null|Infinity/.test(svg));
+  assert.ok(svg.includes('#2f6b4f') || svg.includes('2f6b4f'), 'banners in the brand colour');
+  for (const key of ['title', 'open', 'openLong', 'liftHint', 'empty', 'design', 'launched', 'sold', 'soldOne', 'soldNone', 'price', 'earned', 'onSale', 'offSale', 'bestSeller', 'review', 'noReview', 'bestAt', 'ownEngine', 'prev', 'next', 'count', 'close']) assert.ok(STRINGS.showroomHall[key], key);
 });

@@ -81,10 +81,12 @@ export function newsText(item) {
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onOpenOrders, onOpenTrophies }) {
+export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onOpenOrders, onOpenTrophies, onOpenShowroom }) {
   const sceneArt = h('div.hub-scene-art');
   const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
-  const liftCar = h('div.hub-lift-car', { hidden: true });
+  // The car on the lift opens the showroom, with that car on show.
+  const liftCar = h('button.hub-lift-car', { type: 'button', hidden: true });
+  liftCar.addEventListener('click', () => { play('ui_open'); if (onOpenShowroom) onOpenShowroom(Number(liftCar.dataset.model)); });
   // The trophy cabinet opens from the shelves (or the corner of the scene when there is no room for them).
   const trophyCountEl = h('span.trophy-count');
   const trophyBtn = h('button.trophy-btn', { type: 'button', title: STRINGS.trophies.title, 'aria-label': STRINGS.trophies.title }, icon('trophy'), trophyCountEl);
@@ -159,6 +161,9 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
       liftCar.style.left = `${built.lift.x + built.lift.w / 2 - w / 2}px`;
       liftCar.style.bottom = `${r.height - built.lift.top}px`;
       liftCar.innerHTML = renderCar(working.design, { colours: brandHexes(s), logo: s.brand.logo, fit: true, ground: false, title: working.name });
+      liftCar.dataset.model = String(working.id);
+      liftCar.setAttribute('aria-label', t('showroomHall.liftHint', { model: working.name }));
+      liftCar.title = t('showroomHall.liftHint', { model: working.name });
     }
   }
   new ResizeObserver(drawScene).observe(scene);
@@ -168,6 +173,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
   function renderCars(s) {
     clear(carsList);
     const R = STRINGS.showroom;
+    if (s.models.length) carsList.append(button({ label: STRINGS.showroomHall.openLong, iconName: 'star', className: 'cars-showroom', onClick: () => { if (onOpenShowroom) onOpenShowroom(null); } }));
     if (!s.models.length) carsList.append(h('p.list-head', { text: R.empty }));
     if (s.prototype) {
       const p = s.prototype;

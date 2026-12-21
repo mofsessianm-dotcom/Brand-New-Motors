@@ -12,7 +12,7 @@ export const STRINGS = {
   help: {
     hub: { name: 'the garage', what: 'This is your garage. Everything starts here, and you come back here between jobs.',
       steps: ['Read the Next step bar. It always tells you what to do now.', 'Tap a door to go to a screen, like Design or Brand. A padlock means it opens at a higher level.', 'Press play to make time run. Orders come in as the weeks go by. The 2x and 4x buttons make weeks go faster.', 'Finish all four goals on the Goals tab to reach the next level.'],
-      tabs: { Cars: 'Your cars, what they sell for and how many have sold.', Goals: 'Your road to Legend, this month\'s targets and the four level goals.', News: 'Everything that has happened lately.' },
+      tabs: { Cars: 'Your cars, what they sell for and how many have sold, and the showroom where they are on show.', Goals: 'Your road to Legend, this month\'s targets and the four level goals.', News: 'Everything that has happened lately.' },
       tip: 'Keep an eye on the cash at the top. If it goes below zero, you are borrowing from the bank.' },
     brand: { name: 'the Brand Studio', what: 'Make your car brand look and feel like yours: its badge, name, colours and what it stands for.',
       steps: ['Logo tab: tap a layer button (like Shape or Emblem). Change it on Look, move it on Place, or drag it on the badge.', 'Name tab: choose your brand name and a short slogan.', 'Colours tab: pick your two brand colours. The whole game wears them.', 'Press Save brand when you like it.'],
@@ -782,6 +782,34 @@ export const STRINGS = {
     cannotAfford: 'You need {cost} to pay it off.',
     busy: 'One loan at a time.',
   },
+  // The showroom (js/ui/showroom.js): every car the brand has launched, on show.
+  showroomHall: {
+    title: 'The {brand} showroom',
+    open: 'Showroom',
+    openLong: 'See your cars in the showroom',
+    liftHint: 'See {model} in the showroom',
+    empty: 'Your first car will stand here once it goes on sale.',
+    design: 'Design a car',
+    launched: 'Launched in {date}',
+    sold: '{count} sold',
+    soldOne: '1 sold',
+    soldNone: 'None sold yet',
+    price: 'Priced at {price}',
+    earned: '{money} taken in sales',
+    onSale: 'On sale',
+    offSale: 'Retired',
+    bestSeller: 'Best seller',
+    review: '{magazine}: {score} out of 10',
+    noReview: 'Not reviewed by the magazine',
+    bestAt: 'Best at',
+    ownEngine: 'Engine: {engine}, made in-house',
+    prev: 'Previous car',
+    next: 'Next car',
+    count: 'Car {n} of {total}',
+    close: 'Back to the garage',
+    museum: 'See the showroom',
+  },
+
   // The trophy cabinet (js/ui/trophies.js).
   trophies: {
     title: 'Trophy cabinet',

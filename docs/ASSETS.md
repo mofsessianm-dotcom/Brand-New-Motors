@@ -282,6 +282,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `show_stage.svg` | 4 | 960×512 | Auto show and awards stage with spotlights and a turntable |
 | `race_backdrop.svg` | 4 | 512×384, tiles sideways | Pit wall and grandstand |
 | `museum_hall.svg` | 5 | 512×512, tiles sideways | Gallery wall with plinths |
+| `showroom_hall.svg` | 1 | 720×400 | The showroom: a glass wall onto the city at night, light rails, two banners (brand colours `#ff00ff` and `#00ffff`; the game puts the badge on them) and a polished floor, with room in the middle for the turntable and car. No words |
 | `ceremony_stage.svg` | 4 | 800×400 | The stage for awards night and the Legend ceremony: curtains, spotlights and a floor, room in the middle for a car or the badge. Brand colour wash in `#ff00ff`. No words |
 | `building_<id>_<level>.svg` | 2 | 500×300 | The six company buildings on the Money screen's Buildings tab, each at levels 0 (an empty plot) to 3: `design_studio`, `proving_ground`, `showroom`, `wind_tunnel`, `academy`, `headquarters` (24 files, for example `building_showroom_2.svg`). Dusk, seen from the street, growing with each level. Signs and trim in `#ff00ff` and `#00ffff`. No words |
 

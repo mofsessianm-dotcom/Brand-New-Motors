@@ -114,7 +114,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8 (0.12.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
+Last updated: end of session 8 (0.13.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -138,6 +138,7 @@ Last updated: end of session 8 (0.12.0). Session 6 built the Test Track and revi
 | Special orders, company buildings, money retune | Built in session 8 (0.10.0). See "Session 8: special orders and the money fix". |
 | Watchable races, awards night and Legend ceremony on a stage, sold cars driving out | Built in session 8 (0.11.0). See "Session 8: moments worth watching". |
 | Trophy cabinet | Built in session 8 (0.12.0). See "Session 8: the trophy cabinet". |
+| Showroom from Level 1 | Built in session 8 (0.13.0). See "Session 8: the showroom". |
 
 ### Test Track: how it is built
 
@@ -245,6 +246,14 @@ Last updated: end of session 8 (0.12.0). Session 6 built the Test Track and revi
 - Also fixed: the monthly-target streak line read "1 months in a row".
 - Also fixed: when the hub came back in the same moment as the advisor bar appeared, the garage picture was measured before the bar took its space, drawn too tall and squashed (the shelves could drop out). The hub now measures again on the next frame (`redraw`).
 
+### Session 8: the showroom (0.13.0)
+
+- The owner chose idea B5. DESIGN.md has a Showroom section.
+- `js/ui/showroom.js`: `openShowroom(state, { modelId, onDesign })` and `showroomArt` (the new `showroom_hall` slot, code-drawn). Every launched model on a turntable (`renderCar(..., { podium: true })`), facts from the model and its current ratings, arrows, a swipe, and a strip of every car (a wrapping grid: on wide screens it scrolls on its own, on tall screens it grows and the dialog scrolls). Nothing new in the save.
+- Ways in: the car on the garage lift is now a button (`hub-lift-car`, opens that car), and a button at the top of the hub's Cars tab (`cars-showroom`). Test hooks `BNM.openShowroom(id)`, `BNM.showroomReady()`. Audit views `showroom`, `showroom-empty`.
+- Checks: `npm test` 109 of 109 (1 new: the hall drawing and the showroom's words); browser check 207 of 207 (6 new: the empty showroom and its Design button, the Cars tab button, arrows, the strip, the lift car). Layout audit of the showroom views and every hub and home view at 15 sizes in both text sizes, 0 problems after the fix below.
+- Fixed on the way: in large text on a short phone held sideways, the home screen's panel ran off the top and bottom (badge and Settings cut off). The audit had missed it because the `home-continue` view left a pop-up over it. On windows 460px tall or less the wide home panel drops the tagline and uses a smaller title, and the panel can scroll as a last resort; the audit view now closes the pop-up.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test.
@@ -330,7 +339,7 @@ Last updated: end of session 8 (0.12.0). Session 6 built the Test Track and revi
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.12.0 (the test build artifact, or the QA tool): are the trophies worth chasing and is the cabinet easy to find, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
-2. Ask the owner which idea in `docs/IDEAS.md` to build next (B1 to B4 are built; B5 a showroom of your cars from Level 1, then C1 a guided first factory run and first prototype, are next on the list).
+1. Ask the owner what they found play-testing 0.13.0 (the test build artifact, or the QA tool): do children find the showroom (tap the car on the lift) and enjoy it, are the trophies worth chasing, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
+2. Ask the owner which idea in `docs/IDEAS.md` to build next (all of group B is built; C1 a guided first factory run and first prototype, C2 more faces, C3 fewer numbers at Level 1, then group D, are next).
 3. Ask the owner to answer question S13 (how long the whole game should be), then retune Level 4's earnings and add growth at Levels 3 and 4 to match.
 4. Sound and art: wire any files the owner has supplied. More portraits (banker, investor, inspector, host, star hires) use the same template in `js/ui/portraits.js`.

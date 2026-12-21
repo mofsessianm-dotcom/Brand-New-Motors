@@ -334,6 +334,12 @@ Added in session 8 at the owner's request (idea B2, "the money fix"): once a fac
 
 Running costs are paid with the bills every week and shown as their own line in the books; they count in brand value's operating profit, but the price does not. With the bots playing as sensible players (taking orders and buying buildings when their profit covers the running costs three times over), the levels arrive within about 3% of the weeks they did before, and the cash at the Legend ceremony is 1.1 to 16 million instead of 7 to 35 million. Level 4, with three lines, still earns far more than it can spend; the remaining fix waits for question S13.
 
+## SHOWROOM
+
+Added in session 8 at the owner's request (idea B5), so that from Level 1 children can admire what they made. Every car the brand has ever launched stands in the showroom, one at a time, on a lit turntable in a showroom hall (a glass wall onto the city at night, light rails, banners with the badge in the brand colours, a polished floor, a slow light sweeping across the car). Beside it: the car's name, whether it is still on sale or retired, a Best seller ribbon for the model that sold most, its magazine score, when it was launched, how many sold, its price and what it has taken in sales, its body and engine, and the three ratings it is best at. Arrows, a swipe on touch screens, and a strip of every car move between them; the newest car is shown first. With no car launched yet, the empty stand says the first car will stand there, with a button to the Car Designer.
+
+It opens from the car on the garage lift (tapping it shows that car) and from a button at the top of the hub's Cars tab. Nothing new is saved: it shows the models as they are. The museum (Level 5) is unchanged.
+
 ## TROPHY CABINET
 
 Added in session 8 at the owner's request (idea B4). Twenty-four collectable trophies beside the level goals, on four shelves of six, each bronze, silver or gold by how hard it is. They pay nothing, so they never change how fast the brand grows; they are for pride and for players' own goals. Each is won once and kept for good, with the date.

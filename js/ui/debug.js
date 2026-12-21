@@ -108,6 +108,23 @@ export function installDebug(game) {
     showAwards: () => game.showAwards(),
     driveOut: () => game.driveOut(),
     openTrophies: () => !!game.openTrophies(),
+    openShowroom: (id = null) => !!game.openShowroom(id),
+    // A brand with several cars launched over the years, of different shapes, one of them reviewed.
+    showroomReady() {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().level < 4) api.setLevel(4);
+      api.addCash(300000);
+      for (const [body, name, price] of [['sedan', 'Meridian', 14000], ['pickup', 'Ridgeway', 12500], ['coupe', 'Velocette', 19000]]) {
+        api.skipWeeks(6);
+        const d = newDesign(body);
+        api.dispatch({ type: 'launchModel', design: { ...d, name }, price });
+      }
+      api.skipWeeks(3);
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      return store.get().models.length;
+    },
     // A brand with a few trophies won (the test tools give the cash and sales they need).
     trophiesReady() {
       api.factoryReady(4);

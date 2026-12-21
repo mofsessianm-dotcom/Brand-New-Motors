@@ -565,6 +565,31 @@ try {
   await page.click('.tr-close');
   check('the cabinet closes back to the garage', await page.evaluate(() => !document.querySelector('.trophy-dialog')));
 
+  // ---- The showroom ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(114); BNM.pause(true); BNM.closeDialogs(); BNM.openShowroom(); });
+  check('with no car launched yet, the showroom shows an empty stand and offers to design one', await page.evaluate(() => !!document.querySelector('.showroom-dialog .sr-empty-stand') && !!document.querySelector('.sr-design')));
+  await page.click('.sr-design');
+  check('its Design button opens the Car Designer', await page.evaluate(() => !document.querySelector('.showroom-dialog') && !!document.querySelector('.screen.designer, .designer')));
+  await page.evaluate(() => { BNM.goto('hub'); });
+  const shown = await page.evaluate(() => BNM.showroomReady());
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); document.querySelectorAll('.hub-side .tab')[0].click(); });
+  await page.click('.cars-showroom');
+  check('the Cars tab opens the showroom with every car launched, the newest on the stand', shown === 4 && await page.evaluate(() => {
+    const ms = BNM.state().models; const newest = ms.slice().sort((a, b) => b.launchedWeek - a.launchedWeek || b.id - a.id)[0];
+    return document.querySelectorAll('.sr-thumb').length === ms.length && document.querySelector('.sr-name').textContent === newest.name && /Car 4 of 4/.test(document.querySelector('.sr-count').textContent);
+  }));
+  await page.click('.sr-prev');
+  check('the arrows move to the car before', await page.evaluate(() => /Car 3 of 4/.test(document.querySelector('.sr-count').textContent) && document.querySelector('.sr-thumb[aria-pressed="true"]').dataset.model === String(BNM.state().models.slice().sort((a, b) => a.launchedWeek - b.launchedWeek || a.id - b.id)[2].id)));
+  await page.click('.sr-thumb');
+  check('a car in the strip goes straight on the stand, with its facts', await page.evaluate(() => /Car 1 of 4/.test(document.querySelector('.sr-count').textContent) && document.querySelectorAll('.sr-facts li').length === 4 && document.querySelectorAll('.sr-best .chip').length === 3));
+  await page.click('.sr-close');
+  await page.evaluate(() => BNM.goto('hub'));
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelector('.hub-lift-car').click());
+  check('tapping the car on the garage lift opens the showroom with that car', await page.evaluate(() => !!document.querySelector('.showroom-dialog') && document.querySelector('.sr-name').textContent === BNM.state().models.find((m) => String(m.id) === document.querySelector('.hub-lift-car').dataset.model).name));
+  await page.evaluate(() => BNM.closeDialogs());
+
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
   check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));

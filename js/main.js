@@ -41,6 +41,7 @@ import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, ope
 import { openRace } from './ui/race.js';
 import { openAwards } from './ui/ceremony.js';
 import { openTrophies } from './ui/trophies.js';
+import { openShowroom } from './ui/showroom.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -203,6 +204,7 @@ export async function loadGame(report, startedAt) {
   const hub = createHub({
     onOpenOrders: () => openMarketTab('orders'),
     onOpenTrophies: () => openTrophies(store.get()),
+    onOpenShowroom: (id) => openShowroom(store.get(), { modelId: Number.isInteger(id) ? id : null, onDesign: () => screens.show('design') }),
     store,
     onOpen: (id) => screens.show(id),
     onOpenModel: (id) => openPricing({ modelId: id }),
@@ -311,6 +313,7 @@ export async function loadGame(report, startedAt) {
     showAwards: () => showAwards(null),
     driveOut: () => hub.driveOut(store.get().models[0]),
     openTrophies: () => openTrophies(store.get()),
+    openShowroom: (id = null) => openShowroom(store.get(), { modelId: id, onDesign: () => screens.show('design') }),
     showOverdraft: () => showOverdraft(),
     openPricing,
   });

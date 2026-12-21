@@ -831,7 +831,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .guide-pulse { outline: 0.14rem solid color-mix(in srgb, var(--accent) 85%, #fff); outline-offset: 0.18rem; box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--accent) 16%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent); animation: guide-pulse 1.4s ease-in-out infinite; }
 @keyframes guide-pulse { 50% { outline-offset: 0.34rem; outline-color: #fff; } }
 
-.hub-lift-car { position: absolute; aspect-ratio: 2.6; pointer-events: none; display: flex; align-items: flex-end; }
+.hub-lift-car { position: absolute; aspect-ratio: 2.6; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; min-height: var(--tap); }
+[data-input="mouse"] .hub-lift-car:hover svg { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent)); }
 .hub-lift-car svg { width: 100%; height: auto; }
 .cars-list { display: flex; flex-direction: column; gap: 0.4rem; padding-right: 0.2rem; }
 .shelf-car, .upgrade { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.55rem; min-height: var(--tap); border: var(--line) solid var(--edge); border-radius: 0.7rem; background: var(--panel-lo); text-align: left; width: 100%; }
@@ -1384,6 +1385,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 [data-shape="tall"] .home-actions { order: 5; }
 [data-shape="tall"] .home-light { left: 50%; right: auto; transform: translateX(-50%); width: 80%; top: 18%; height: 60%; }
 [data-short="1"] .home-tagline { display: none; }
+/* A short window held sideways (large text especially): no tagline, a smaller title, and the panel scrolls as a last resort. */
+@media (max-height: 460px) {
+  [data-shape="wide"] .home-tagline { display: none; }
+  [data-shape="wide"] .home-title { font-size: 2rem; }
+  [data-shape="wide"] .home-actions { margin-top: 0.1rem; }
+  [data-shape="wide"] .home-panel { gap: 0.5rem; }
+}
+[data-shape="wide"] .home-panel { max-height: 100%; overflow-y: auto; scrollbar-width: none; }
 
 /* ---------- Intro ---------- */
 .intro { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.45rem; }
@@ -1685,3 +1694,48 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .tr-how { color: var(--muted); font-size: 1rem; }
 .tr-when { font-size: 1rem; color: var(--muted); }
 .tr-item.is-won .tr-when { color: #f4d77a; }
+
+/* ---------- The showroom ---------- */
+.showroom-dialog { width: min(68rem, 100%); }
+.sr-body { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(15rem, 1fr); grid-template-areas: "show info" "strip strip"; gap: 0.7rem 1rem; align-items: start; }
+[data-shape="tall"] .sr-body, .sr-body.is-empty { grid-template-columns: minmax(0, 1fr); grid-template-areas: "show" "info" "strip"; }
+.sr-show { grid-area: show; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.sr-stage { position: relative; width: 100%; aspect-ratio: 1.8; max-height: 44vh; min-height: 9rem; overflow: hidden; border-radius: var(--radius-sm); border: var(--line) solid var(--edge); background: #15161a; touch-action: pan-y; }
+.sr-back, .sr-back .sr-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.sr-car { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); width: 78%; height: 66%; display: flex; align-items: flex-end; justify-content: center; }
+.sr-car-art { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.sr-car-art svg { width: 100%; height: 100%; display: block; }
+.sr-car-art.from-right { animation: sr-in-right 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.sr-car-art.from-left { animation: sr-in-left 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes sr-in-right { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sr-in-left { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.sr-sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 246, 216, 0.1) 48%, transparent 58%); background-size: 260% 100%; animation: sr-sweep 6s ease-in-out infinite; }
+@keyframes sr-sweep { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.sr-empty-stand { width: 60%; height: 18%; border-radius: 50%; background: radial-gradient(closest-side, #4a4b51, #1a1b1e); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12); }
+.sr-nav { justify-content: center; gap: 0.6rem; }
+.sr-prev .icon { transform: scaleX(-1); }
+.sr-count { min-height: 2.2rem; }
+.sr-info { grid-area: info; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.sr-name { font: 800 clamp(1.3rem, 3.6vmin, 1.9rem)/1.15 var(--font-display); }
+.sr-chips { gap: 0.4rem; }
+.sr-chips .chip { min-height: 2.1rem; }
+.sr-state.is-on { color: var(--good); }
+.sr-ribbon { color: #f4d77a; }
+.sr-ribbon .icon { color: #f4d77a; }
+.sr-review { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; }
+.sr-stamp { flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 800 1.05rem/1 var(--font-display); color: #1a1206; background: radial-gradient(circle at 35% 28%, #ffe7b0, var(--warn) 62%, #9d6c12); transform: rotate(-6deg); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.8); }
+.sr-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.sr-facts li { display: flex; align-items: flex-start; gap: 0.5rem; }
+.sr-facts .icon { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; color: var(--accent); }
+.sr-best { gap: 0.4rem; }
+.sr-best .chip { min-height: 2.1rem; }
+.sr-empty { font-size: 1.1rem; }
+.sr-strip { grid-area: strip; position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr)); gap: 0.5rem; padding: 0.2rem 0.3rem 0.4rem 0.1rem; }
+/* Wide screens: the strip keeps to a few rows and scrolls on its own; tall screens: it grows and the dialog scrolls. */
+[data-shape="wide"] .sr-strip { max-height: min(30vh, 16rem); overflow-y: auto; }
+.sr-thumb { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-height: var(--tap); padding: 0.35rem; border-radius: var(--radius-sm); border: var(--line) solid var(--edge); background: var(--well); color: inherit; font: inherit; cursor: pointer; }
+.sr-thumb[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.sr-thumb-art { width: 100%; }
+.sr-thumb-art svg { width: 100%; height: auto; display: block; }
+.sr-thumb-name { font-weight: 700; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+[data-motion="reduced"] .sr-sweep, [data-motion="reduced"] .sr-car-art { animation: none; }
