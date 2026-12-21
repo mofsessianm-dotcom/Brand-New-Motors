@@ -1490,3 +1490,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .help-tabs dd { margin: 0; color: var(--muted); }
 .help-tip { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.55rem 0.65rem; border-radius: var(--radius-sm); background: rgba(233, 184, 77, 0.1); border: var(--line) solid rgba(233, 184, 77, 0.35); }
 .help-tip .icon { flex: none; width: 1.3rem; height: 1.3rem; color: var(--warn); margin-top: 0.05rem; }
+
+/* Character portraits: the mechanic and the road tester. */
+.portrait { display: block; width: 100%; height: 100%; }
+.guide-face { width: 2.75rem; height: 2.75rem; padding: 0; overflow: hidden; background: none; border: var(--line) solid var(--edge-hi); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.7); }
+.guide.is-advice .guide-face { background: none; }
+.moment-say, .help-say { display: flex; align-items: center; gap: 0.75rem; text-align: left; }
+.moment-face, .help-face { flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.8); }
+.review-face { flex: none; width: 4.4rem; height: 4.4rem; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.8); }
+/* On a narrow review the tester and the score share the top row and the headline takes the full width below. */
+.review-page { container-type: inline-size; }
+@container (max-width: 30rem) {
+  .review-top { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "face stamp" "head head"; row-gap: 0.6rem; padding-right: 0.4rem; }
+  .review-face { grid-area: face; align-self: center; }
+  .review-stamp { grid-area: stamp; justify-self: end; width: 5.2rem; height: 5.2rem; }
+  .review-heading { grid-area: head; }
+}

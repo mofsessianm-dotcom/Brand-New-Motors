@@ -30,6 +30,7 @@ const VIEWS = {
   intro: () => { BNM.goto('hub'); BNM.showIntro(); },
   help: () => { BNM.goto('factory'); BNM.openHelp('factory'); },
   'help-hub': () => { BNM.goto('hub'); BNM.openHelp('hub'); },
+  'first-sale': () => { BNM.factoryReady(4); BNM.goto('hub'); BNM.closeDialogs(); BNM.showFirstSale(); },
   'hub-advice': () => { BNM.factoryReady(9); BNM.dispatch({ type: 'skipGuide' }); BNM.goto('hub'); BNM.closeDialogs(); },
   design: () => { BNM.goto('design'); },
   settings: () => { BNM.goto('hub'); BNM.openSettings(); },

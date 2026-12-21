@@ -27,7 +27,8 @@ import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js
 import { createGuide } from './ui/guide.js';
 import { createHome, hasProgress, heroDesign } from './ui/home.js';
 import { openIntro } from './ui/intro.js';
-import { openHelp, hasHelp } from './ui/help.js';
+import { openHelp as openHelpDialog, hasHelp } from './ui/help.js';
+import { portrait } from './ui/portraits.js';
 import { nextStep } from './sim/advice.js';
 import { createWorkshop } from './ui/workshop.js';
 import { createFactory } from './ui/factory.js';
@@ -118,6 +119,8 @@ export async function loadGame(report, startedAt) {
     topbar.render();
     if (commit) save.saveSettings();
   }
+
+  const openHelp = (id) => openHelpDialog(id, { face: portrait('mechanic', 'neutral', { colours: brandHexes(store.get()), logo: store.get().brand.logo }) });
 
   // A screen's help opens by itself the first time it is visited, once the guided first build is over
   // (the intro covers the garage). Automated test browsers skip it unless a check asks for it.
@@ -293,6 +296,7 @@ export async function loadGame(report, startedAt) {
     getMarket: () => market,
     showLegend: () => showLegend(),
     showMuseum: () => showMuseum(),
+    showFirstSale: () => { const s = store.get(); openFirstSale(s.models[0] || null, brandHexes(s), s.brand.logo); },
     showOverdraft: () => showOverdraft(),
     openPricing,
   });

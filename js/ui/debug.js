@@ -88,6 +88,7 @@ export function installDebug(game) {
     showRescue: () => game.showRescue(),
     showLegend: () => game.showLegend(),
     showMuseum: () => game.showMuseum(),
+    showFirstSale: () => game.showFirstSale(),
     // Opens a random event now (test tools only).
     openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },

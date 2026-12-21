@@ -10,6 +10,7 @@ import { rescueOptions, grantAmount, overdraftWeeksLeft } from '../sim/money.js'
 import { toast } from './kit.js';
 import { EVENTS as EVENT_LIST } from '../data/events.js';
 import { optionOk } from '../sim/events.js';
+import { portrait } from './portraits.js';
 import { recallCost } from '../sim/level4.js';
 import { legendStory } from '../sim/legend.js';
 import { renderLogo } from './logo.js';
@@ -23,7 +24,7 @@ export function openFirstSale(model, colours, logo) {
   const F = STRINGS.firstSale;
   const d = dialog({ title: F.title, className: 'moment',
     body: h('div.moment-body', null, model ? h('div.moment-car', { html: renderCar(model.design, { colours, logo, fit: true }) }) : null,
-      h('p.dialog-text', { text: t('firstSale.body', { model: model ? model.name : '' }) })),
+      h('div.moment-say', null, h('span.moment-face', { html: portrait('mechanic', 'happy', { colours, logo }) }), h('p.dialog-text', { text: t('firstSale.body', { model: model ? model.name : '' }) }))),
     actions: [button({ label: F.close, variant: 'primary', sound: 'ui_confirm', onClick: () => d.close() })] });
   return d;
 }
@@ -126,6 +127,7 @@ export function openReview(state, model, onClose, { again = false } = {}) {
   const d = dialog({ title: `${V.magazine} · ${V.roadTest}`, wide: true, className: 'moment review', onClose,
     body: h(`div.moment-body.review-page.review-${band}`, null,
       h('div.review-top', null,
+        h('span.review-face', { html: portrait('reviewer', band === 'great' || band === 'good' ? 'happy' : band === 'poor' || band === 'bad' ? 'worried' : 'neutral'), title: V.tester }),
         h('div.review-heading', null, h('h3.review-headline', { text: reviewHeadline(state, model) }), h('p.hint', { text: formatDate(r.week) })),
         h('div.review-stamp', { role: 'img', 'aria-label': t('review.score', { score: r.score.toFixed(1) }) }, h('strong', { text: r.score.toFixed(1) }), h('span', { text: V.outOf }))),
       h('div.moment-car.review-car', { html: renderCar(model.design, { colours: brandHexes(state), logo: state.brand.logo, fit: true }) }),
@@ -161,8 +163,8 @@ export function openOverdraft(state, onClose) {
   const O = STRINGS.overdraft;
   const weeks = overdraftWeeksLeft(state) || B.money.overdraftWeeks;
   const d = dialog({ title: O.title, className: 'moment overdraft', onClose,
-    body: h('div.moment-body', null, h('span.moment-star.is-warn', null, icon('warning')),
-      h('p.dialog-text', { text: O.text }),
+    body: h('div.moment-body', null,
+      h('div.moment-say', null, h('span.moment-face', { html: portrait('mechanic', 'worried', { colours: brandHexes(state), logo: state.brand.logo }) }), h('p.dialog-text', { text: O.text })),
       h('ul.moment-list.overdraft-points', null, O.points.map((x) => h('li', null, icon('next'), h('span', { text: x.replace('{weeks}', weeks) })))),
       h('p.hint', { text: O.tip })),
     actions: [button({ label: O.close, variant: 'primary', sound: 'ui_confirm', onClick: () => d.close() })] });

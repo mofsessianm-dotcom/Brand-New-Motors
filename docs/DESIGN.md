@@ -225,7 +225,7 @@ A review moves the brand. For twelve weeks the car gets more buyers (or fewer) t
 
 An interstitial ad is requested when the review closes.
 
-Not built yet: ads that overclaim backfiring in reviews (there is no Ad Maker), the reviewer and crash-dummy portraits, and recalls of cars already sold.
+The road tester's portrait sits beside the review's title. Not built yet: the crash-test dummy portrait.
 
 ## MARKETING AND REPUTATION
 
@@ -370,6 +370,7 @@ Changed in session 8 at the owner's request (the first version had no start scre
 - After the guide, the same bar on the hub becomes the advisor: one next step at a time with a button that goes there (open Design, press play, open the Money screen...), worked out from the state and the first unmet level goal (`js/sim/advice.js`). A closed tip stays away until the next step changes.
 - The hub's Goals tab opens with the Road to Legend (five stops, the current one lit, and what the next level opens), then this month's targets, then the level goals.
 - Every screen explains itself (added in session 8 at the owner's request, so children know what to do in every panel): a ? button in the top bar opens that screen's help, in short sentences and everyday words: what the screen is for, three or four numbered steps, a line for each of its tabs, and one tip. The first time a screen opens after the guided first build, its help opens by itself once; Settings has a switch to turn that off. Which screens have been explained is kept with the settings, so it carries over to a new brand.
+- Two characters give the game a face (added in session 8 at the owner's request). The mechanic, in a cap and overalls in the brand's colours with the badge on the cap, speaks the guide, the advisor and every screen's help, and appears in the first-sale celebration (happy) and the overdraft warning (worried); the advisor's face is worried for overdraft and rescue advice and happy when a level is close. The magazine's road tester (grey hair, round glasses, a driving jacket and notebook) sits beside every review, happy for a good score and worried for a poor one. Each has three moods (neutral, happy, worried), drawn in code until the owner supplies the `mechanic` and `reviewer` portraits.
 
 ## FUN AND RETENTION
 

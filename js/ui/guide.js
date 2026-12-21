@@ -5,8 +5,9 @@ import { STRINGS, t } from '../data/strings.js';
 import { GOALS } from '../data/goals.js';
 import { formatMoney, formatNumber } from '../core/format.js';
 import { nextStep } from '../sim/advice.js';
+import { brandHexes } from '../sim/state.js';
+import { portrait } from './portraits.js';
 import { h } from './dom.js';
-import { icon } from './icons.js';
 import { button } from './kit.js';
 
 // For each step and screen: the line to say and what to point at.
@@ -40,7 +41,13 @@ export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
   const skip = button({ iconName: 'close', variant: 'ghost', title: STRINGS.guide.skip, className: 'guide-skip', onClick: () => {
     if (current) { dismissed = current.key; render(); } else store.dispatch({ type: 'skipGuide' });
   } });
-  const el = h('aside.guide', { hidden: true }, h('span.guide-face', null, icon('parts_shop')), h('div.guide-body', null, label, text), go, skip);
+  const faceEl = h('span.guide-face');
+  let faceKey = '';
+  const setFace = (s, mood) => {
+    const key = `${mood}|${s.brand.colours}|${JSON.stringify(s.brand.logo)}`;
+    if (key !== faceKey) { faceKey = key; faceEl.innerHTML = portrait('mechanic', mood, { colours: brandHexes(s), logo: s.brand.logo }); }
+  };
+  const el = h('aside.guide', { hidden: true }, faceEl, h('div.guide-body', null, label, text), go, skip);
 
   function point(selector) {
     if (selector) requestAnimationFrame(() => { const target = root.querySelector(selector); if (target) target.classList.add('guide-pulse'); });
@@ -55,6 +62,7 @@ export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
       el.hidden = false; el.classList.remove('is-advice');
       label.hidden = true; go.hidden = true;
       text.textContent = STRINGS.guide[entry[0]];
+      setFace(s, s.guide === 'sell' ? 'happy' : 'neutral');
       // Once the first car is on sale, the clock is what makes things happen: point at it while it is stopped.
       point(s.guide === 'sell' && s.paused ? PLAY : entry[1]);
       return;
@@ -66,6 +74,7 @@ export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
     el.hidden = false; el.classList.add('is-advice');
     label.hidden = false;
     text.textContent = adviceText(advice);
+    setFace(s, advice.key === 'rescue' || advice.key === 'overdraft' ? 'worried' : advice.key === 'level_up_soon' ? 'happy' : 'neutral');
     go.hidden = !advice.play && !advice.screen;
     go.querySelector('.btn-label').textContent = advice.play ? STRINGS.advice.play : advice.screen ? t('advice.go', { screen: STRINGS.screens[advice.screen].name }) : '';
     if (advice.play) point(PLAY);

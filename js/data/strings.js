@@ -1306,6 +1306,7 @@ export const STRINGS = {
   },
   review: {
     magazine: 'Portside Driver',
+    tester: 'Our road tester',
     roadTest: 'Road test',
     outOf: 'out of 10',
     score: '{score} out of 10',

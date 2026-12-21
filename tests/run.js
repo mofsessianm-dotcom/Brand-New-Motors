@@ -33,6 +33,7 @@ import { playToLegend } from './bot-late.js';
 import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt, patternArt } from '../js/ui/logo-art.js';
+import { portrait, MOODS } from '../js/ui/portraits.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
 import { FLAVOUR_NEWS } from '../js/data/news.js';
@@ -2133,4 +2134,18 @@ test('every screen has help a young player can follow, and the settings remember
   assert.deepEqual(readSettings(writeSettings({ ...DEFAULT_SETTINGS, autoHelp: false, helpSeen: ['market', 'factory'] })).helpSeen, ['market', 'factory']);
   assert.deepEqual(readSettings(writeSettings({ ...DEFAULT_SETTINGS, helpSeen: ['market', '<script>', 7] })).helpSeen, ['market'], 'odd entries are dropped');
   assert.equal(readSettings(JSON.stringify({ v: 1, data: { sound: 50 } })).autoHelp, true, 'older settings turn help on');
+});
+
+test('the mechanic and the road tester are drawn in every mood, in the brand colours', () => {
+  const [logo] = randomLogo(77, 'Nova');
+  for (const who of ['mechanic', 'reviewer']) {
+    for (const mood of MOODS) {
+      const svg = portrait(who, mood, { colours: ['#2f6b4f', '#f4f6fa'], logo });
+      assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), `${who} ${mood}`);
+      assert.ok(!/NaN|undefined|null|Infinity/.test(svg), `${who} ${mood}: clean markup`);
+    }
+    assert.notEqual(portrait(who, 'happy'), portrait(who, 'worried'), `${who}: moods differ`);
+  }
+  assert.ok(portrait('mechanic', 'neutral', { colours: ['#c8372d', '#ffffff'] }).includes('#c8372d'), 'the cap is in the brand colour');
+  assert.ok(!portrait('mechanic', 'nonsense').includes('undefined'), 'an unknown mood falls back');
 });

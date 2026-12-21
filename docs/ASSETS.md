@@ -304,6 +304,8 @@ Folder: `assets/art/characters/`. Head-and-shoulders portraits, design size 512Ã
 | `hire_01` to `hire_09` | 3 | Star hires | Nine varied specialists (engineers, designers, a factory boss, a marketer). Neutral only |
 | `buyer_families` to `buyer_work_crews` | 2 | One face per buyer group, same eight names as the icons | Neutral and happy only |
 
+The game draws first versions of `mechanic` and `reviewer` in code, in all three moods (`js/ui/portraits.js`), and shows them in the guide bar and advisor, every screen's help, the first-sale celebration, the overdraft warning and the magazine review. A supplied `mechanic_happy.svg` (and the rest of the set) replaces the drawing with no code change; in an SVG, `#ff00ff` is swapped for the brand's main colour and `#00ffff` for its second colour, so the overalls can wear the brand. The other characters are not drawn or used yet.
+
 ## 3. Needed for the Playgama page, not the game
 
 These are uploaded to the Playgama game entry, not shipped in the game.
