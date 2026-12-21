@@ -163,7 +163,7 @@ try {
   await page.locator('.hub-scene').click();
   await page.keyboard.press('KeyP');
   check('P pauses on desktop', await page.evaluate(() => BNM.state().paused));
-  check('a silent slot stays silent with no error', await page.evaluate(() => { const a = BNM.playSound('goal_done'); return a.unlocked && !a.loaded.includes('goal_done') && a.skippedNoFile > 0; }));
+  check('a sound with no file stays silent with no error', await page.evaluate(() => { const a = BNM.playSound('no_such_sound'); return a.unlocked && !a.loaded.includes('no_such_sound') && a.skippedNoFile > 0; }));
 
   // ---- Brand Studio ----
   const brandOf = () => page.evaluate(() => JSON.stringify(BNM.state().brand));
@@ -317,7 +317,7 @@ try {
   check('three engines with different characters', built[0].s.power < built[1].s.power && built[1].s.power < built[2].s.power && built[0].s.thirst < built[2].s.thirst && built[0].s.reliability > built[2].s.reliability, built.map((m) => `${m.s.power} kW, ${m.s.thirst} L, reliability ${m.s.reliability}`).join(' | '));
   check('the drawn engine changes with the design', new Set(built.map((m) => m.art)).size === 3 && p4 > 0);
   check('each dyno run ends with one line of coaching', built.every((m) => m.dyno.ran && m.dyno.coach && m.dyno.coach.length > 20) && new Set(built.map((m) => m.dyno.coach)).size >= 2, built.map((m) => m.dyno.coach).join(' | '));
-  check('with no sound file the dyno says it runs silent', built.every((m) => m.dyno.silent) && (await page.evaluate(() => /silent/.test(document.querySelector('.ws-dyno').textContent))));
+  check('the dyno says it runs silent only when no engine sound plays', built.every((m) => m.dyno.ran) && (await page.evaluate(() => /silent/.test(document.querySelector('.ws-dyno').textContent))) === built[built.length - 1].dyno.silent);
   check('three engines are tooled up, later ones as cheaper variants or new families', await page.evaluate(() => BNM.state().engines.length === 3 && BNM.state().cash < 155000 && new Set(BNM.state().engines.map((e) => e.familyId)).size === 3));
   await page.evaluate(() => { BNM.designerTab('parts'); });
   const ratingsBeforeEngine = await ratingsOf();

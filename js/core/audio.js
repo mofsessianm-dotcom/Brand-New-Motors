@@ -142,7 +142,8 @@ export function play(name, gain = 1) {
   g.gain.value = gain;
   src.connect(g);
   g.connect(soundBus);
-  src.start();
+  // Start past the near-silence an MP3 carries at its start, so clicks land on the tap.
+  src.start(0, item.loopStart || 0);
   stats.played += 1;
 }
 
