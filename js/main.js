@@ -40,6 +40,7 @@ import { button } from './ui/kit.js';
 import { openYearReport, openLevelUp, openFirstSale, openReveal, openReview, openOverdraft, openRescue, openEvent, openLegend, openMuseum } from './ui/moments.js';
 import { openRace } from './ui/race.js';
 import { openAwards } from './ui/ceremony.js';
+import { openTrophies } from './ui/trophies.js';
 import { rebrandCost } from './sim/reduce.js';
 import { applyArtFrames } from './ui/art-frames.js';
 import { createTopbar } from './ui/topbar.js';
@@ -201,6 +202,7 @@ export async function loadGame(report, startedAt) {
   const openPricing = (target) => { priceTarget = target; if (screens.current() === 'price') screens.show('hub', true); screens.show('price'); };
   const hub = createHub({
     onOpenOrders: () => openMarketTab('orders'),
+    onOpenTrophies: () => openTrophies(store.get()),
     store,
     onOpen: (id) => screens.show(id),
     onOpenModel: (id) => openPricing({ modelId: id }),
@@ -308,6 +310,7 @@ export async function loadGame(report, startedAt) {
     watchRace: (i) => openRace(store.get(), i),
     showAwards: () => showAwards(null),
     driveOut: () => hub.driveOut(store.get().models[0]),
+    openTrophies: () => openTrophies(store.get()),
     showOverdraft: () => showOverdraft(),
     openPricing,
   });
@@ -346,6 +349,14 @@ export async function loadGame(report, startedAt) {
       } else if (s.news.length && (!prev.news.length || s.news[0].id !== prev.news[0].id) && !worthSaving) {
         audio.play('event_alert');
       }
+    }
+    // New trophies: one message, with a button to the cabinet.
+    const wonBefore = prev.trophies ? Object.keys(prev.trophies.earned) : [];
+    const wonNow = s.trophies ? Object.keys(s.trophies.earned).filter((id) => !wonBefore.includes(id)) : [];
+    if (action.type !== 'replace' && wonNow.length) {
+      audio.play('celebrate_small');
+      worthSaving = worthSaving || 'trophy';
+      toast(wonNow.length > 1 ? t('trophies.toastMany', { count: wonNow.length }) : t('trophies.toast', { name: STRINGS.trophies.names[wonNow[0]] }), 'good', { label: STRINGS.trophies.see, onClick: () => openTrophies(store.get()) });
     }
     // A championship race has just been run: offer to watch it, without stopping the game.
     const racesNow = s.level4.season ? s.level4.season.races.length : 0;

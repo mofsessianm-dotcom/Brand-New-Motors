@@ -107,6 +107,17 @@ export function installDebug(game) {
     watchRace: (i) => { const r = game.watchRace(i); return !!r; },
     showAwards: () => game.showAwards(),
     driveOut: () => game.driveOut(),
+    openTrophies: () => !!game.openTrophies(),
+    // A brand with a few trophies won (the test tools give the cash and sales they need).
+    trophiesReady() {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      api.addCash(1100000);
+      if (store.get().stats.carsSold < 100) api.setStat('carsSold', 120);
+      api.skipWeeks(1);
+      closeAllDialogs();
+      return Object.keys(store.get().trophies.earned);
+    },
     // Awards night: a Level 4 brand at a year end with an award-winning car (wins: how many categories to win, 0 to 4).
     awardsReady(wins = 2, withReport = false) {
       api.factoryReady(4);

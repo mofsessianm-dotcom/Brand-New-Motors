@@ -30,6 +30,7 @@ import { becomeLegend, challengeWeek } from './legend.js';
 import { targetsWeek } from './targets.js';
 import { ordersWeek, acceptOrder, declineOrder, makeOffer } from './orders.js';
 import { buyBuilding, buildingBonus, buildingsWeek } from './buildings.js';
+import { checkTrophies } from './trophies.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -109,7 +110,8 @@ function tickWeek(state) {
     s = seasonStart(s);
     s = addNews(s, 'info', 'year_begins', { year: year + 1 });
   }
-  return s;
+  // Trophies last, so the year end's championship and awards count the same week.
+  return checkTrophies(s, addNews);
 }
 
 export function allowedSpeed(state, speed) {
@@ -601,7 +603,10 @@ export function reduce(state, action) {
   }
   let out = nextGuide(applyGoals(s, addNews));
   // Level 5 is the win: the Legend ceremony is due, and the endless challenges begin.
-  if (out.level >= B.maxLevel && out.legend.week === null) out = becomeLegend(out);
+  const legendNow = out.level >= B.maxLevel && out.legend.week === null;
+  if (legendNow) out = becomeLegend(out);
+  // A launch, a purchase or becoming a Legend can earn a trophy at once; everything else is checked at the week's end.
+  if (legendNow || ['launchModel', 'launchPrototype', 'buyUpgrade', 'buyBuilding', 'acceptOrder'].includes(action.type)) out = checkTrophies(out, addNews);
   if (state.level < B.rivals.activeLevel && out.level >= B.rivals.activeLevel) out = addNews(out, 'bad', 'rivals_notice');
   return out;
 }

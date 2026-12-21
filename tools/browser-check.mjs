@@ -506,7 +506,8 @@ try {
   check('a championship race offers to be watched, from a toast with a Watch button', raced >= 1 && await page.evaluate(() => [...document.querySelectorAll('.toast .toast-action')].some((b) => /Watch/.test(b.textContent))));
   await page.waitForTimeout(200);
   await page.evaluate(() => { BNM.closeDialogs(); });
-  await page.evaluate(() => [...document.querySelectorAll('.toast .toast-action')].pop().click());
+  await page.evaluate(() => [...document.querySelectorAll('.toast')].filter((x) => /Race/.test(x.textContent)).pop().querySelector('.toast-action').click());
+  await page.waitForTimeout(200);
   check('watching opens the race: start lights, seven cars, the lap counter', await page.evaluate(() => !!document.querySelector('.race-dialog') && document.querySelectorAll('.race-car').length === 7 && /Lap/.test(document.querySelector('.race-lap').textContent)));
   await page.waitForTimeout(3500);
   const raceFt = await page.evaluate(() => new Promise((res) => { const ft = []; let last = performance.now(); const loop = (now) => { ft.push(now - last); last = now; if (ft.length < 120) requestAnimationFrame(loop); else res(ft.slice(5)); }; requestAnimationFrame(loop); }));
@@ -545,6 +546,24 @@ try {
   await page.evaluate(() => { BNM.closeDialogs(); BNM.showLegend(); });
   check('the Legend ceremony takes place on the stage, opened by the host', await page.evaluate(() => !!document.querySelector('.legend .ceremony-stage .stage-host') && !/null/.test(document.querySelector('.legend').textContent)));
   await page.evaluate(() => BNM.closeDialogs());
+
+  // ---- The trophy cabinet ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(113); BNM.pause(true); });
+  const trophies = await page.evaluate(() => BNM.trophiesReady());
+  check('trophies are won as the brand earns them, with a message offering a look', trophies.includes('first_sale') && trophies.includes('millionaire') && await page.evaluate(() => [...document.querySelectorAll('.toast')].some((x) => /trophy|trophies/i.test(x.textContent) && x.querySelector('.toast-action'))));
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+  check('the garage shelves have a trophy button showing how many are won', await page.evaluate(() => document.querySelector('.hub-scene .trophy-btn .trophy-count').textContent === String(Object.keys(BNM.state().trophies.earned).length)));
+  await page.click('.hub-scene .trophy-btn');
+  check('it opens the cabinet: four shelves, 24 trophies, the won ones lit and dated', await page.evaluate(() => {
+    const won = Object.keys(BNM.state().trophies.earned);
+    return document.querySelectorAll('.trophy-dialog .tr-shelf').length === 4 && document.querySelectorAll('.tr-item').length === 24
+      && document.querySelectorAll('.tr-item.is-won').length === won.length && /Won in/.test(document.querySelector('.tr-item.is-won .tr-when').textContent)
+      && new RegExp(`${won.length} of 24`).test(document.querySelector('.tr-count').textContent);
+  }));
+  check('a trophy not yet won says how to win it', await page.evaluate(() => /Not won yet/.test(document.querySelector('.tr-item:not(.is-won) .tr-when').textContent) && document.querySelector('.tr-item:not(.is-won) .tr-how').textContent.length > 8));
+  await page.click('.tr-close');
+  check('the cabinet closes back to the garage', await page.evaluate(() => !document.querySelector('.trophy-dialog')));
 
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });

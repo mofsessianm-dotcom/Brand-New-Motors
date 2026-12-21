@@ -206,7 +206,7 @@ Folder: `assets/art/icons/`. One file per icon, named `<name>.svg`. Design size 
 
 | Group | Phase | Names |
 | --- | --- | --- |
-| Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `help` (the ? button, session 8), `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`, `thumb_up`, `thumb_down`. Later: `ad_reward` |
+| Top bar and controls | 1 | `pause`, `play`, `sound_on`, `sound_off`, `settings`, `close`, `garage` (also the home button), `next`, `edit`, `info`, `help` (the ? button, session 8), `lock`, `check`, `warning`, `plus`, `minus`, `reroll`, `goal`, `cash`, `calendar`, `news`, `star` (brand level), `trophy` (the trophy cabinet, session 8), `undo`, `redo`, `up`, `down`, `trash`, `centre`, `text`, `thumb_up`, `thumb_down`. Later: `ad_reward` |
 | Screens | 1 to 5 | `car_designer`, `brand_studio`, `parts_shop`, `market`, `marketing`, `money` (1); `factory`, `engine_workshop`, `suppliers`, `research`, `test_track` (2); `staff`, `dealers`, `rankings`, `materials` (3); `motorsport`, `auto_show`, `awards` (4); `museum`, `challenges` (5) |
 | Track tests | 2 | `test_brakes`, `test_handling`, `test_endurance`, `test_rough`, `test_crash` |
 | Car ratings | 1 | `rating_performance`, `rating_handling`, `rating_comfort`, `rating_safety`, `rating_reliability`, `rating_efficiency`, `rating_utility`, `rating_style` |
@@ -262,7 +262,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `garage_toolwall.svg` | 1 | 384×256 | Tools hanging on a board |
 | `garage_lift.svg` | 1 | 640×160 | Low car lift or stands. The car sits on top |
 | `garage_lamp.svg` | 1 | 128×256 | Hanging work lamp with a soft light cone |
-| `garage_shelves.svg` | 1 | 256×384 | Parts shelves with boxes and tyres |
+| `garage_shelves.svg` | 1 | 256×384 | Parts shelves with boxes and tyres. The game stands the trophies won on it as little cups (top shelf, left of the middle shelf, bottom shelf), so leave those places clear |
 | `garage_tyres.svg` | 1 | 128×160 | A stack of three tyres, standing by the door |
 | `garage_window.svg` | 1 | 384×256 | A window high on the wall: the city at night outside, a few lit windows, a moon. Added in session 8 |
 | `garage_chest.svg` | 1 | 160×256 | A rolling tool chest with drawers. Uses `#ff00ff` for its paint. Added in session 8 |

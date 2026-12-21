@@ -334,6 +334,17 @@ Added in session 8 at the owner's request (idea B2, "the money fix"): once a fac
 
 Running costs are paid with the bills every week and shown as their own line in the books; they count in brand value's operating profit, but the price does not. With the bots playing as sensible players (taking orders and buying buildings when their profit covers the running costs three times over), the levels arrive within about 3% of the weeks they did before, and the cash at the Legend ceremony is 1.1 to 16 million instead of 7 to 35 million. Level 4, with three lines, still earns far more than it can spend; the remaining fix waits for question S13.
 
+## TROPHY CABINET
+
+Added in session 8 at the owner's request (idea B4). Twenty-four collectable trophies beside the level goals, on four shelves of six, each bronze, silver or gold by how hard it is. They pay nothing, so they never change how fast the brand grows; they are for pride and for players' own goals. Each is won once and kept for good, with the date.
+
+- Garage days: First sale (sell a car); Hundred club (100 sales); Fully kitted (the better tools and the helper); Shape shifter (launch five body shapes); Best seller (1,000 of one model); Spotless (launch a car with every test run and every fault fixed).
+- Engineering: Speed demon, Safe haven, Sipper and Head turner (a car on sale with Performance 90, Safety 90, Efficiency 95 or Style 88 or more); Green machine (an electric car on sale); Rave review (a review of 9 or more).
+- Business: Millionaire (1,000,000 in the bank); Back in the black (get out of an overdraft); Regular customers (five special orders delivered); Master builder (all six company buildings); On a roll (every monthly target met six months running); Full set (a car of every body shape).
+- Glory: On the podium (a top-three race finish); Champions (the championship); Award winner; Clean sweep (all four awards in one year); Ten thousand (10,000 sales); Legend.
+
+Trophies are checked at the end of every week and straight after a launch, a purchase or becoming a Legend. A trophy won brings a message with a button to the cabinet (several at once share one message) and a news line. The cabinet opens from a trophy button on the garage shelves, which shows how many are won; on the shelves themselves the first nine trophies won stand as little cups in their metal, in place of the boxes. In the cabinet a trophy not yet won is a dark shape with what it takes. An older save gets the trophies it already deserves at the next check.
+
 ## PROGRESSION
 
 Level 1 Garage Start-up: the garage, Car Designer, Brand Studio, the local parts shop, hand-built cars, Portside buyers, flyers. Body types: hatchback, pickup, sports coupe.

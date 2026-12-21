@@ -11,6 +11,7 @@ import { newRegions } from '../sim/regions.js';
 import { newRivals } from '../sim/rivals.js';
 import { newOrders } from '../sim/orders.js';
 import { newBuildings } from '../sim/buildings.js';
+import { newTrophies } from '../sim/trophies.js';
 import { newMaterials } from '../sim/materials.js';
 import { newEvents } from '../sim/events.js';
 import { newLevel4 } from '../sim/level4.js';
@@ -91,6 +92,8 @@ export const GAME_MIGRATIONS = {
   // Version 19 adds special orders and company buildings. A brand already at Level 2 or above
   // gets its first offer a few weeks after loading.
   18: (d) => ({ ...d, orders: newOrders(), buildings: newBuildings() }),
+  // Version 20 adds the trophy cabinet; trophies already deserved are given at the next check.
+  19: (d) => ({ ...d, trophies: newTrophies() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

@@ -43,11 +43,13 @@ export function stageArt(colours) {
   </svg>`;
 }
 
-// A gold cup.
-export function trophyArt() {
+// A cup: gold (the default), silver or bronze.
+const METALS = { gold: ['#8a6416', '#f4d77a', '#d7a734', '#7a5612'], silver: ['#5e636b', '#f2f4f7', '#b9c0cc', '#4f545c'], bronze: ['#6b3d1e', '#e8a978', '#b86d3c', '#5a3218'] };
+export function trophyArt(metal = 'gold') {
   serial += 1;
   const u = `tr${serial}`;
-  return `<svg viewBox="0 0 60 80" class="trophy-art" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6416"/><stop offset=".4" stop-color="#f4d77a"/><stop offset=".7" stop-color="#d7a734"/><stop offset="1" stop-color="#7a5612"/></linearGradient></defs>
+  const m = METALS[metal] || METALS.gold;
+  return `<svg viewBox="0 0 60 80" class="trophy-art" aria-hidden="true"><defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${m[0]}"/><stop offset=".4" stop-color="${m[1]}"/><stop offset=".7" stop-color="${m[2]}"/><stop offset="1" stop-color="${m[3]}"/></linearGradient></defs>
     <path d="M14 6H46V22C46 34 39 42 30 42C21 42 14 34 14 22Z" fill="url(#${u})"/>
     <path d="M14 10H6C6 22 11 28 16 29M46 10H54C54 22 49 28 44 29" fill="none" stroke="url(#${u})" stroke-width="3.4"/>
     <rect x="27" y="42" width="6" height="14" fill="url(#${u})"/><path d="M18 56H42L44 64H16Z" fill="url(#${u})"/><rect x="12" y="64" width="36" height="10" rx="1.5" fill="#2b2620"/>

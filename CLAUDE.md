@@ -114,7 +114,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8 (0.11.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
+Last updated: end of session 8 (0.12.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -137,6 +137,7 @@ Last updated: end of session 8 (0.11.0). Session 6 built the Test Track and revi
 | Home screen, intro, next-step advisor, Road to Legend, monthly targets, slower weeks | Built in session 8. See "Session 8: onboarding and retention". |
 | Special orders, company buildings, money retune | Built in session 8 (0.10.0). See "Session 8: special orders and the money fix". |
 | Watchable races, awards night and Legend ceremony on a stage, sold cars driving out | Built in session 8 (0.11.0). See "Session 8: moments worth watching". |
+| Trophy cabinet | Built in session 8 (0.12.0). See "Session 8: the trophy cabinet". |
 
 ### Test Track: how it is built
 
@@ -234,6 +235,15 @@ Last updated: end of session 8 (0.11.0). Session 6 built the Test Track and revi
 - Checks: `npm test` 105 of 105 (4 new: race records, the replay's finishing order and breakdowns, awards night, the host and stage drawings); browser check 196 of 196 (13 new: the Watch toast, the race, its frame time, results, replays from the Marketing screen, awards night before the report, the drive-out, the Legend stage); layout audit of the new and affected views (races, awards, Legend, museum, report, Marketing at Level 4, hub) at 15 sizes in both text sizes, 330 screenshots, 0 problems. The full audit was last run on 0.10.0.
 - The layout audit skips what is inside `[data-clipped]` frames (the race track, the stage) and `[data-moving]` elements (the car driving out); the frames themselves are still checked. New audit views `race-start`, `race-finish`, `marketing-races`, `awards-reveal`, `awards-results`. Test hooks `BNM.raceReady(n)`, `BNM.watchRace(i)`, `BNM.awardsReady(wins, withReport)`, `BNM.showAwards()`, `BNM.driveOut()`.
 
+### Session 8: the trophy cabinet (0.12.0)
+
+- The owner chose idea B4. DESIGN.md has a Trophy cabinet section with every trophy.
+- `js/data/trophies.js` (24 trophies, four shelves, a metal each), `js/sim/trophies.js` (`trophyConditions`, `checkTrophies`; numbers in `trophies` in balance). Trophies pay nothing. Save version 20 (`trophies.earned`: the week each was won) with a migration from 19; an older save gets what it deserves at the next check. Checked at the very end of each week (after the year end, so a title or award counts that week) and straight after a launch, a purchase, taking an order or becoming a Legend.
+- Screens: `js/ui/trophies.js` (the cabinet dialog), a trophy button on the garage shelves with the count (`hub.js`; the bottom left corner where the scene has no shelves), cups drawn on the shelves in place of the boxes (`shelfCups` in `js/ui/scene-garage.js`, up to `trophies.shelfShown`), a new `trophy` icon, `trophyArt(metal)` in `js/ui/ceremony.js` (gold, silver, bronze), a message with a See button when trophies are won (one message for several).
+- Test hooks `BNM.trophiesReady()`, `BNM.openTrophies()`. Audit views `trophies`, `hub-trophies`.
+- Also fixed: the monthly-target streak line read "1 months in a row".
+- Also fixed: when the hub came back in the same moment as the advisor bar appeared, the garage picture was measured before the bar took its space, drawn too tall and squashed (the shelves could drop out). The hub now measures again on the next frame (`redraw`).
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test.
@@ -318,7 +328,7 @@ Last updated: end of session 8 (0.11.0). Session 6 built the Test Track and revi
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.11.0 (the test build artifact, or the QA tool): are races fun to watch and is the Watch toast easy to find, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
-2. Ask the owner which idea in `docs/IDEAS.md` to build next (B1, B2 and B3 are built; B4 trophy cabinet and B5 a showroom from Level 1 are next on the list).
+1. Ask the owner what they found play-testing 0.12.0 (the test build artifact, or the QA tool): are the trophies worth chasing and is the cabinet easy to find, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
+2. Ask the owner which idea in `docs/IDEAS.md` to build next (B1 to B4 are built; B5 a showroom of your cars from Level 1, then C1 a guided first factory run and first prototype, are next on the list).
 3. Ask the owner to answer question S13 (how long the whole game should be), then retune Level 4's earnings and add growth at Levels 3 and 4 to match.
 4. Sound and art: wire any files the owner has supplied. More portraits (banker, investor, inspector, host, star hires) use the same template in `js/ui/portraits.js`.

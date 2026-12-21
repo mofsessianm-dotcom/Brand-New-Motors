@@ -5,6 +5,8 @@ import { artFile, getSvg, recolour } from '../core/assets.js';
 import { brandHexes } from '../sim/state.js';
 import { renderLogo } from './logo.js';
 import { mixHex } from '../data/palette.js';
+import { TROPHIES } from '../data/trophies.js';
+import { BALANCE as B } from '../data/balance.js';
 
 const MIN_SIGN_TEXT_PX = 15;
 
@@ -105,14 +107,33 @@ const door = (w, h) => {
 
 const box = (x, y, w, h, tone) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".4" fill="${tone}"/><rect x="${x}" y="${y}" width="${w}" height="${h * 0.22}" rx=".4" fill="#ffffff" fill-opacity=".1"/><path d="M${x + w / 2} ${y}V${y + h * 0.35}" stroke="#000" stroke-opacity=".25" stroke-width=".5"/>`;
 
-const shelves = (w, h) => `
+// The shelves. Trophies won take the place of the boxes, shelf by shelf (`cups` is how many are shown).
+const shelves = (w, h, cups = 0) => `
   <defs><linearGradient id="gUpright" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55575d"/><stop offset="1" stop-color="#2a2b2f"/></linearGradient></defs>
   <rect x="0" y="0" width="2" height="${h}" fill="url(#gUpright)"/><rect x="${w - 2}" y="0" width="2" height="${h}" fill="url(#gUpright)"/>
   ${[0.28, 0.56, 0.84].map((f) => `<rect x="0" y="${h * f}" width="${w}" height="1.8" fill="#3a3b40"/><path d="M0 ${h * f + 0.2}H${w}" stroke="#ffffff" stroke-opacity=".16" stroke-width=".4"/><rect x="0" y="${h * f + 1.8}" width="${w}" height="1.4" fill="#000" fill-opacity=".35"/>`).join('')}
-  ${box(3, h * 0.28 - 8, 9, 8, '#8a6a46')}${box(13.5, h * 0.28 - 6, 8, 6, '#6e5236')}
-  ${box(4, h * 0.56 - 7, 11, 7, '#3d4148')}
+  ${cups ? '' : `${box(3, h * 0.28 - 8, 9, 8, '#8a6a46')}${box(13.5, h * 0.28 - 6, 8, 6, '#6e5236')}`}
+  ${cups > 4 ? '' : box(4, h * 0.56 - 7, 11, 7, '#3d4148')}
   <circle cx="${w - 7}" cy="${h * 0.56 - 5}" r="5" fill="#121315"/><circle cx="${w - 7}" cy="${h * 0.56 - 5}" r="2.6" fill="#5a5c62"/><circle cx="${w - 7}" cy="${h * 0.56 - 5}" r="5" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width=".6"/>
-  ${box(3, h * 0.84 - 6, 7, 6, '#6e5236')}${box(11, h * 0.84 - 9, 10, 9, '#8a6a46')}`;
+  ${cups > 6 ? '' : `${box(3, h * 0.84 - 6, 7, 6, '#6e5236')}${box(11, h * 0.84 - 9, 10, 9, '#8a6a46')}`}`;
+
+// Little cups on the shelves, in the order the trophies were won: four on the top shelf, two beside the
+// tyre, three at the bottom. x, y, w, h are the shelves' place in the scene.
+const METAL = { gold: ['#f4d77a', '#c08a22'], silver: ['#f2f4f7', '#9aa1ad'], bronze: ['#e8a978', '#a2582a'] };
+function shelfCups(x, y, w, h, metals) {
+  const slots = [[0.28, 4.6], [0.28, 9.6], [0.28, 14.6], [0.28, 19.6], [0.56, 4.6], [0.56, 9.6], [0.84, 4.6], [0.84, 9.6], [0.84, 14.6]];
+  return metals.slice(0, slots.length).map((m, i) => {
+    const [f, cx] = slots[i]; const [lit, dark] = METAL[m] || METAL.gold;
+    const bx = x + cx; const by = y + h * f;
+    return `<g><path d="M${bx - 1.7} ${by - 6.2}h3.4v1.7a1.7 1.7 0 0 1-3.4 0z" fill="${lit}"/><path d="M${bx} ${by - 6.2}h1.7v1.7a1.7 1.7 0 0 1-1.7 1.7z" fill="${dark}" fill-opacity=".6"/>
+      <rect x="${bx - 0.35}" y="${by - 2.8}" width=".7" height="1.4" fill="${dark}"/><rect x="${bx - 1.3}" y="${by - 1.4}" width="2.6" height="1.4" rx=".3" fill="#2b2620"/></g>`;
+  }).join('');
+}
+// The metals of the trophies won, oldest first.
+function wonMetals(state) {
+  const earned = state.trophies ? state.trophies.earned : {};
+  return TROPHIES.filter((x) => x.id in earned).sort((a, b) => earned[a.id] - earned[b.id]).map((x) => x.metal).slice(0, B.trophies.shelfShown);
+}
 
 // The bench itself: a wooden top on steel legs, with a vice. The tool wall above it is its own piece.
 const workbench = (w, h) => `<defs><linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6644"/><stop offset="1" stop-color="#5a4029"/></linearGradient></defs>
@@ -289,7 +310,11 @@ export function garageScene(pxW, pxH, state) {
     if (withPoster) parts.push(piece('garage_poster', side === 0 ? wx + ww + 5 : wx - 17, 13, 12, 17, colours, (w, h) => poster(w, h, state.brand.logo, colours)));
   });
   if (hasDoor) parts.push(piece('garage_door', doorX, floorY - doorH, doorW, doorH, colours, door));
-  if (roomy) parts.push(piece('garage_shelves', 6, floorY - 46, 26, 46, colours, shelves));
+  const metals = wonMetals(state);
+  if (roomy) {
+    parts.push(piece('garage_shelves', 6, floorY - 46, 26, 46, colours, (w, h) => shelves(w, h, metals.length)));
+    if (metals.length) parts.push(shelfCups(6, floorY - 46, 26, 46, metals));
+  }
   const benchX = roomy ? 38 : 6;
   const benchW = Math.min(40, cx - liftW / 2 - benchX - 6);
   if (benchW >= 24) {
@@ -311,5 +336,6 @@ export function garageScene(pxW, pxH, state) {
 
   const svg = `<svg viewBox="0 0 ${W.toFixed(2)} 100" width="${pxW}" height="${pxH}" preserveAspectRatio="none" role="img" aria-label="${esc(state.brand.name)}">${parts.join('')}</svg>`;
   // Where the sign sits, in pixels, so the edit button can be placed beside it.
-  return { svg, sign: { x: (cx - signW / 2) * u, y: signY * u, w: signW * u, h: signH * u }, lift: { x: (cx - liftW / 2) * u, top: (floorY - 0.5) * u, w: liftW * u } };
+  return { svg, sign: { x: (cx - signW / 2) * u, y: signY * u, w: signW * u, h: signH * u }, lift: { x: (cx - liftW / 2) * u, top: (floorY - 0.5) * u, w: liftW * u },
+    shelves: roomy ? { x: 6 * u, y: (floorY - 46) * u, w: 26 * u, h: 46 * u } : null };
 }

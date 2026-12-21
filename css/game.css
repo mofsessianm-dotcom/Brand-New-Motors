@@ -1657,3 +1657,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 /* Once the race is over the track shrinks, so the results are in view on short screens too. */
 .race-body.is-done .race-stage { max-height: 26vh; min-height: 6rem; }
 @media (max-height: 520px) { .race-stage { max-height: 40vh; } .ceremony-stage { max-height: 34vh; } }
+
+/* ---------- The trophy cabinet ---------- */
+.trophy-btn {
+  position: absolute; z-index: 3; display: inline-flex; align-items: center; justify-content: center; gap: 0.15rem;
+  min-width: var(--tap); height: var(--tap); padding: 0 0.45rem; border-radius: 999px;
+  border: var(--line) solid color-mix(in srgb, #f4d77a 45%, var(--edge)); background: rgba(14, 15, 17, 0.78); color: #f4d77a;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.8); font: 800 1rem/1 var(--font-ui); cursor: pointer;
+}
+.trophy-btn .icon { width: 1.3rem; height: 1.3rem; }
+.trophy-count { color: var(--text); min-width: 0.8em; text-align: center; }
+[data-input="mouse"] .trophy-btn:hover { background: rgba(30, 31, 35, 0.92); }
+.trophy-dialog { width: min(60rem, 100%); }
+.tr-body { display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; }
+.tr-count { font: 800 1.15rem/1.2 var(--font-display); color: #f4d77a; }
+.tr-shelves { max-height: min(60vh, 34rem); display: flex; flex-direction: column; gap: 0.9rem; padding-right: 0.3rem; }
+.tr-shelf { position: relative; }
+.tr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 0.5rem; padding: 0.2rem 0.2rem 0.6rem; }
+.tr-board { height: 0.7rem; margin-top: -0.35rem; border-radius: 0.2rem; background: linear-gradient(180deg, #8a6644, #5a4029 60%, #2e2116); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.9); }
+.tr-item { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.2rem; padding: 0.4rem 0.3rem; border-radius: var(--radius-sm); }
+.tr-cup { height: 4.2rem; display: flex; align-items: flex-end; }
+.tr-cup svg { height: 100%; width: auto; }
+.tr-item:not(.is-won) .tr-cup svg { filter: grayscale(1) brightness(0.32); opacity: 0.85; }
+.tr-item.is-won .tr-cup svg { filter: drop-shadow(0 0 8px rgba(244, 215, 122, 0.35)); }
+.tr-name { font-weight: 800; }
+.tr-item:not(.is-won) .tr-name { color: var(--muted); }
+.tr-how { color: var(--muted); font-size: 1rem; }
+.tr-when { font-size: 1rem; color: var(--muted); }
+.tr-item.is-won .tr-when { color: #f4d77a; }

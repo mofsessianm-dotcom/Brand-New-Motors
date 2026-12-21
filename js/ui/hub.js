@@ -65,6 +65,7 @@ export function newsText(item) {
   if (params.group && STRINGS.buyers[params.group]) params.groupName = STRINGS.buyers[params.group];
   if (params.customer) params.customerName = customerName(params.customer);
   if (params.building && STRINGS.buildings.names[params.building]) params.buildingName = STRINGS.buildings.names[params.building];
+  if (params.trophy && STRINGS.trophies.names[params.trophy]) params.trophyName = STRINGS.trophies.names[params.trophy];
   if (params.event && STRINGS.events[params.event]) { params.eventTitle = STRINGS.events[params.event].title; params.eventResult = STRINGS.events[params.event].done[params.option] || ''; }
   if (typeof params.weekly === 'number') params.weekly = formatMoney(params.weekly);
   if (Number.isInteger(params.pos)) params.posName = STRINGS.ordinals[params.pos] || String(params.pos);
@@ -80,11 +81,15 @@ export function newsText(item) {
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onOpenOrders }) {
+export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onOpenOrders, onOpenTrophies }) {
   const sceneArt = h('div.hub-scene-art');
   const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
   const liftCar = h('div.hub-lift-car', { hidden: true });
-  const scene = h('div.hub-scene', null, sceneArt, liftCar, editBtn);
+  // The trophy cabinet opens from the shelves (or the corner of the scene when there is no room for them).
+  const trophyCountEl = h('span.trophy-count');
+  const trophyBtn = h('button.trophy-btn', { type: 'button', title: STRINGS.trophies.title, 'aria-label': STRINGS.trophies.title }, icon('trophy'), trophyCountEl);
+  trophyBtn.addEventListener('click', () => { play('ui_open'); if (onOpenTrophies) onOpenTrophies(); });
+  const scene = h('div.hub-scene', null, sceneArt, liftCar, editBtn, trophyBtn);
   const tiles = h('nav.hub-tiles');
   const goalsList = h('div.scroll.goal-list');
   const newsList = h('div.scroll.news-list');
@@ -127,7 +132,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     if (r.width < 10 || r.height < 10) return;
     const s = store.get();
     const working = s.models.find((m) => m.queue.length) || s.models[s.models.length - 1] || null;
-    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${working ? JSON.stringify(working.design) : ''}`;
+    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${working ? JSON.stringify(working.design) : ''}|${s.trophies ? Object.keys(s.trophies.earned).length : 0}`;
     if (key === sceneKey) return;
     sceneKey = key;
     const built = garageScene(Math.round(r.width), Math.round(r.height), s);
@@ -141,6 +146,11 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     if (left + size > r.width - gap) { left = Math.min(r.width - size - gap, built.sign.x + built.sign.w - size); top = built.sign.y + built.sign.h + gap; }
     editBtn.style.left = `${Math.max(gap, left)}px`;
     editBtn.style.top = `${Math.max(gap, Math.min(r.height - size - gap, top))}px`;
+    // The trophy button sits on the shelves, or in the bottom left corner.
+    trophyCountEl.textContent = String(s.trophies ? Object.keys(s.trophies.earned).length : 0);
+    const tbH = trophyBtn.offsetHeight || 44; const tbW = trophyBtn.offsetWidth || 44;
+    if (built.shelves) { trophyBtn.style.left = `${Math.max(gap, built.shelves.x + built.shelves.w / 2 - tbW / 2)}px`; trophyBtn.style.top = `${Math.max(gap, built.shelves.y - tbH - 4)}px`; }
+    else { trophyBtn.style.left = `${gap}px`; trophyBtn.style.top = `${Math.max(gap, r.height - tbH - gap)}px`; }
     // The car being built, or the latest model, sits on the lift.
     liftCar.hidden = !working;
     if (working) {
@@ -222,7 +232,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
           tg.done ? null : h('span.goal-meter', null, progress(Math.max(0, p.value) / p.goal), h('span.goal-count', { text: shown }))),
         h('span.target-reward', { text: tg.done ? T.done : t('targets.reward', { cash: formatMoney(tg.reward) }) })));
     }
-    if (s.targets.streak > 0) card.append(h('p.target-streak', { text: t('targets.streak', { months: s.targets.streak, bonus: Math.round(B.targets.streakBonus * Math.min(s.targets.streak, B.targets.streakMax) * 100) }) }));
+    if (s.targets.streak > 0) card.append(h('p.target-streak', { text: t(s.targets.streak === 1 ? 'targets.streakOne' : 'targets.streak', { months: s.targets.streak, bonus: Math.round(B.targets.streakBonus * Math.min(s.targets.streak, B.targets.streakMax) * 100) }) }));
     goalsList.append(card);
     // The special order in progress, or a nudge when one is waiting.
     const order = hubOrderCard(store, { onSee: () => (onOpenOrders ? onOpenOrders() : onOpen('market')) });
@@ -321,5 +331,6 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     return true;
   }
 
-  return { el, render, driveOut, redraw() { sceneKey = ''; drawScene(); }, showTab: (id) => side.selectTab(id) };
+  // Drawn again on the next frame too: the advisor bar can appear in the same moment and change the scene's size.
+  return { el, render, driveOut, redraw() { sceneKey = ''; drawScene(); requestAnimationFrame(drawScene); }, showTab: (id) => side.selectTab(id) };
 }

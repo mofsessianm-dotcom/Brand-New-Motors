@@ -123,6 +123,8 @@ const VIEWS = {
   'marketing-races': () => { BNM.raceReady(2); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.goto('marketing'); setTimeout(() => document.querySelector('[data-card="motorsport"]').scrollIntoView(), 50); }, 150); },
   'awards-reveal': () => { BNM.awardsReady(2); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-next').click(); }, 150); },
   'awards-results': () => { BNM.awardsReady(1); setTimeout(() => { BNM.closeDialogs(); BNM.showAwards(); document.querySelector('.aw-next').click(); document.querySelector('.aw-skip').click(); }, 150); },
+  trophies: () => { BNM.trophiesReady(); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); BNM.openTrophies(); }, 150); },
+  'hub-trophies': () => { BNM.trophiesReady(); BNM.goto('hub'); setTimeout(() => { BNM.closeDialogs(); document.querySelectorAll('.toast').forEach((x) => x.remove()); }, 150); },
   legend: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); }, 150); },
   'legend-end': () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showLegend(); for (let i = 0; i < 4; i += 1) document.querySelector('.legend-next').click(); }, 150); },
   museum: () => { BNM.factoryReady(4); BNM.setLevel(5); setTimeout(() => { BNM.closeDialogs(); BNM.showMuseum(); }, 150); },

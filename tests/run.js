@@ -37,6 +37,8 @@ import { portrait, MOODS } from '../js/ui/portraits.js';
 import { buildingArt } from '../js/ui/building-art.js';
 import { raceMotion, runningOrder } from '../js/ui/race-motion.js';
 import { stageArt, trophyArt } from '../js/ui/ceremony.js';
+import { TROPHIES, TROPHY_IDS, TROPHY_SHELVES } from '../js/data/trophies.js';
+import { trophyConditions, checkTrophies, newTrophies, validateTrophies } from '../js/sim/trophies.js';
 import { closeAwards, AWARD_IDS } from '../js/sim/level4.js';
 import { AWARD_RIVALS, RIVAL_RACE_CARS } from '../js/data/rivals.js';
 import { CUSTOMERS } from '../js/data/orders.js';
@@ -2334,7 +2336,7 @@ test('save version 19: an older save gets empty special orders and no buildings'
   const back = readGame(wrap(18, old));
   assert.deepEqual(back.orders, newOrders());
   assert.deepEqual(back.buildings, newBuildings());
-  assert.equal(GAME_VERSION, 19);
+  assert.ok(GAME_VERSION >= 19);
 });
 
 
@@ -2410,4 +2412,58 @@ test('the awards host, the stage and the trophy are drawn cleanly', () => {
   for (const svg of [stageArt(['#c8372d', '#f4f6fa']), trophyArt()]) assert.ok(svg.includes('<svg') && !/NaN|undefined|null/.test(svg));
   for (const key of ['title', 'welcome', 'category', 'winnerYou', 'winnerRival', 'summaryNone']) assert.ok(STRINGS.awardsNight[key], key);
   for (const id of AWARD_IDS) assert.ok(STRINGS.awardsNight.hints[id], id);
+});
+
+
+// ---------- The trophy cabinet ----------
+test('trophies: every one has words, a shelf and a metal, and the shelves hold six each', () => {
+  assert.equal(TROPHIES.length, 24);
+  assert.equal(new Set(TROPHY_IDS).size, 24);
+  for (const shelf of TROPHY_SHELVES) assert.equal(TROPHIES.filter((x) => x.shelf === shelf).length, 6, shelf);
+  for (const x of TROPHIES) {
+    assert.ok(STRINGS.trophies.names[x.id] && STRINGS.trophies.how[x.id], x.id);
+    assert.ok(['bronze', 'silver', 'gold'].includes(x.metal));
+    assert.ok(trophyArt(x.metal).includes('<svg'));
+  }
+  assert.ok(validateTrophies(newTrophies()) && !validateTrophies({ earned: { nope: 1 } }) && !validateTrophies({ earned: { legend: 'x' } }));
+});
+
+test('trophies are won once, kept for good, and pay nothing', () => {
+  let s = createNewGame(81);
+  s = reduce(s, { type: 'launchModel', design: cleanDesign({ ...newDesign('hatchback'), name: 'Wren' }), price: 7000 });
+  assert.deepEqual(s.trophies.earned, {});
+  for (let i = 0; i < 12 && !s.stats.carsSold; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok('first_sale' in s.trophies.earned, 'the first sale is a trophy');
+  assert.ok(s.news.some((n) => n.key === 'trophy_won' && n.params.trophy === 'first_sale'));
+  const week = s.trophies.earned.first_sale;
+  // Going broke and coming back is a trophy too; the cash it gives is none.
+  let t2 = { ...s, cash: -50000 };
+  t2 = reduce(t2, { type: 'tick' });
+  assert.ok(t2.money.overdraft, 'in the red');
+  const cash = 20000;
+  t2 = reduce({ ...t2, cash }, { type: 'tick' });
+  assert.ok('back_in_black' in t2.trophies.earned);
+  assert.equal(t2.trophies.earned.first_sale, week, 'kept, with the week it was won');
+  const same = checkTrophies(t2, (x) => x);
+  assert.equal(same, t2, 'nothing new: the same state');
+  assert.deepEqual(validateState(t2), []);
+});
+
+test('trophies follow what the brand has done: shapes, sales, money, buildings, racing and the Legend', () => {
+  const r = playToLegend(2, 1600);
+  const s = r.state;
+  const won = s.trophies.earned;
+  for (const id of ['first_sale', 'sold_100', 'best_seller', 'spotless', 'rave_review', 'millionaire', 'regular', 'champion', 'award_winner', 'legend']) assert.ok(id in won, `${id} won by the end of a whole game`);
+  const met = trophyConditions(s);
+  for (const id of Object.keys(won)) if (!['back_in_black', 'podium', 'streak', 'millionaire', 'speed_demon', 'safe_haven', 'sipper', 'head_turner', 'green_machine'].includes(id)) assert.ok(met[id], `${id} still holds`);
+  // Every shape needs a car of each of the nine bodies.
+  const bodies = new Set(s.models.map((m) => m.design.body));
+  assert.equal(met.every_shape, bodies.size === BODIES.length);
+  // An older save gets the trophies it has already earned at the next check.
+  const old = { ...s }; delete old.trophies;
+  const back = readGame(wrap(19, old));
+  assert.deepEqual(back.trophies, newTrophies());
+  const checked = checkTrophies(back, (x) => x);
+  assert.ok(Object.keys(checked.trophies.earned).length >= 10);
+  assert.equal(GAME_VERSION, 20);
 });

@@ -394,6 +394,14 @@ export const BALANCE = {
     headquarters: { level: [3, 4, 5], cost: [400000, 1200000, 5000000], upkeep: [1000, 3000, 7500], models: [1, 1, 1], reputation: [0.04, 0.08, 0.12], reputationMax: 90 },
   },
 
+  // The trophy cabinet (js/sim/trophies.js). Trophies pay nothing: they are for pride, so they never change the pace.
+  trophies: {
+    sold100: 100, sold10000: 10000, bestSeller: 1000, shapes: 5,
+    speed: 90, safety: 90, efficiency: 95, style: 88, review: 9,
+    cash: 1000000, orders: 5, streak: 6,
+    shelfShown: 9,                // trophies drawn on the garage shelves at most
+  },
+
   legend: {
     conceptBoost: 2, conceptIdentity: 5,
     challenges: [
