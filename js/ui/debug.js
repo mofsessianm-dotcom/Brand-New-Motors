@@ -93,7 +93,7 @@ export function installDebug(game) {
     openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },
     moneyTab(id) { api.goto('money'); return game.getMoney().debug.setTab(id); },
-    // Special orders. stage: 'offer' (one order a car on sale fits, and one it may not), 'active' (the fitting one taken, two weeks in).
+    // Special orders. stage: 'offer' (one order a car on sale fits, and one it may not), 'active' (the fitting one just taken).
     ordersReady(stage = 'offer') {
       api.factoryReady(4);
       api.dispatch({ type: 'skipGuide' });
@@ -105,7 +105,6 @@ export function installDebug(game) {
       o = store.get().orders;
       if (stage === 'active' && !o.active) {
         api.dispatch({ type: 'acceptOrder', id: o.offers[0].id, model });
-        api.skipWeeks(2);
       }
       closeAllDialogs();
       if (store.get().report) api.dispatch({ type: 'closeReport' });
