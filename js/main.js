@@ -13,7 +13,7 @@ import { preloadArt, fontFile } from './core/assets.js';
 import * as platform from './platform/platform.js';
 import { h } from './ui/dom.js';
 import { formatMoney } from './core/format.js';
-import { initKit, toast, closeAllDialogs, dialog } from './ui/kit.js';
+import { initKit, toast, closeAllDialogs, dialog, coinBurst } from './ui/kit.js';
 import { initLayout, onLayout } from './ui/layout.js';
 import { applyTheme, applyThemeColours } from './ui/theme.js';
 import { createStudio } from './ui/studio.js';
@@ -26,6 +26,7 @@ import { createPricing } from './ui/pricing.js';
 import { createMoney, createMarketing, createMarket } from './ui/loop-screens.js';
 import { createGuide } from './ui/guide.js';
 import { tourActive } from './sim/tour.js';
+import { musicPlan, currentMoment, onMusicMoment } from './core/music.js';
 import { createHome, hasProgress, heroDesign } from './ui/home.js';
 import { openIntro } from './ui/intro.js';
 import { openHelp as openHelpDialog, hasHelp } from './ui/help.js';
@@ -94,6 +95,16 @@ export async function loadGame(report, startedAt) {
   // ---- State ----
   let settings = saved.settings;
   const store = createStore(reduce, saved.game || createNewGame(freshSeed()));
+  // Music follows the screen, the brand's level and any big moment on show (see js/core/music.js).
+  // It starts only once the game is playable.
+  let musicOn = false;
+  let musicScreen = () => 'hub';
+  let musicHome = () => false;
+  function updateMusic() {
+    if (!musicOn) return;
+    const moment = currentMoment() || (musicHome() ? 'home' : null);
+    audio.setPlaylist(musicPlan({ screen: musicScreen(), level: store.get().level, moment }));
+  }
   save.attach(() => store.get(), () => settings);
   if (!saved.game) save.markDirty('game');
 
@@ -221,7 +232,7 @@ export async function loadGame(report, startedAt) {
   });
   const screens = createScreens({
     host, hub,
-    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; if (guide) guide.render(); helpOnFirstVisit(id); },
+    onChange: (id) => { topbar.setHomeVisible(id !== 'hub'); app.dataset.screen = id; if (guide) guide.render(); helpOnFirstVisit(id); updateMusic(); },
   });
   screens.register('kit', () => buildKitGallery(() => settings));
   screens.register('logos', () => buildLogoSheet(() => store.get().brand.name));
@@ -313,6 +324,7 @@ export async function loadGame(report, startedAt) {
     showLegend: () => showLegend(),
     showMuseum: () => showMuseum(),
     showFirstSale: () => { const s = store.get(); openFirstSale(s.models[0] || null, brandHexes(s), s.brand.logo); },
+    showLevelUp: (level) => openLevelUp(Number(level) || 2, null, store.get()),
     watchRace: (i) => openRace(store.get(), i),
     showAwards: () => showAwards(null),
     driveOut: () => hub.driveOut(store.get().models[0]),
@@ -347,7 +359,7 @@ export async function loadGame(report, startedAt) {
         const reached = s.level;
         // The celebration, then an ad break once it is closed.
         // Level 5 is the win: the Legend ceremony instead of the usual celebration.
-        if (action.type !== 'debugSetLevel') setTimeout(() => (reached >= B.maxLevel ? showLegend() : openLevelUp(reached, () => platform.adBreak('level_up'))), 50);
+        if (action.type !== 'debugSetLevel') setTimeout(() => (reached >= B.maxLevel ? showLegend() : openLevelUp(reached, () => platform.adBreak('level_up'), store.get())), 50);
       } else if (s.level !== prev.level) worthSaving = 'level';
       if (s.history.length > prev.history.length) {
         save.takeSnapshot();
@@ -387,7 +399,11 @@ export async function loadGame(report, startedAt) {
         if (sold) hub.driveOut(sold);
       }
       const week = s.ledger.weeks[s.ledger.weeks.length - 1];
-      if (week && week.income > 0) topbar.popCash(`+${formatMoney(week.income)}`);
+      if (week && week.income > 0) {
+        topbar.popCash(`+${formatMoney(week.income)}`);
+        // On the hub, coins fly from the car on the lift up to the cash.
+        if (screens.current() === 'hub') coinBurst(document.querySelector('.hub-lift-car:not([hidden])') || document.querySelector('.hub-scene'), document.querySelector('.tb-cash'), Math.min(8, 3 + Math.round(Math.log10(1 + week.income))));
+      }
     }
     if (['launchModel', 'setPrice', 'setOnSale', 'buyUpgrade', 'buyFlyers', 'saveDesign', 'deleteDesign', 'closeReport', 'skipGuide', 'skipTour', 'saveEngine', 'renameEngine', 'deleteEngine',
       'buyLine', 'setLineModel', 'changeStation', 'trainLine', 'setAutoReorder',
@@ -411,6 +427,7 @@ export async function loadGame(report, startedAt) {
     topbar.render();
     if (screens.current() === 'hub') hub.render();
     // During the Level 2 tour the bar follows the factory and the prototype closely, so it redraws on every change.
+    if (s.level !== prev.level) updateMusic();
     if (s.guide !== prev.guide || s.tour !== prev.tour || tourActive(s) || action.type === 'replace' || s.paused !== prev.paused || nextStep(s).key !== nextStep(prev).key) guide.render();
   });
 
@@ -569,6 +586,10 @@ export async function loadGame(report, startedAt) {
   audio.preload(audio.slotsUpToPhase(1, ['sfx'])); // small files; not waited for
   const clock = createClock(store, (fraction, running) => topbar.setWeekProgress(fraction, running));
   onPauseChange(() => topbar.render());
+  musicScreen = () => screens.current();
+  musicHome = () => home.isOpen();
+  onPauseChange(updateMusic);
+  onMusicMoment(updateMusic);
   // Every start opens on the home screen, with the game paused until the player chooses to go on.
   if (saved.game && !store.get().paused) store.dispatch({ type: 'setPaused', paused: true });
   screens.show('hub');
@@ -587,5 +608,5 @@ export async function loadGame(report, startedAt) {
     + ((performance.getEntriesByType('navigation')[0] || {}).encodedBodySize || 0);
 
   // Music is fetched only after the game is playable.
-  return () => audio.setMusic('music_garage');
+  return () => { musicOn = true; updateMusic(); };
 }

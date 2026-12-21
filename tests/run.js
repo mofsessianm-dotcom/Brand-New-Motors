@@ -33,7 +33,9 @@ import { playToLegend } from './bot-late.js';
 import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, bottleneck, defectRate, addWarranty, warrantyMonth, STATIONS } from '../js/sim/factory.js';
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt, patternArt } from '../js/ui/logo-art.js';
-import { portrait, MOODS } from '../js/ui/portraits.js';
+import { portrait, MOODS, PEOPLE_IDS } from '../js/ui/portraits.js';
+import { mechanicFigure, quipFor, weatherFor } from '../js/ui/garage-life.js';
+import { musicPlan, pickTracks, musicMoment, currentMoment, MUSIC_MOMENTS, STUDIO_SCREENS } from '../js/core/music.js';
 import { buildingArt } from '../js/ui/building-art.js';
 import { raceMotion, runningOrder } from '../js/ui/race-motion.js';
 import { stageArt, trophyArt } from '../js/ui/ceremony.js';
@@ -2166,6 +2168,40 @@ test('the mechanic and the road tester are drawn in every mood, in the brand col
   assert.ok(!portrait('mechanic', 'nonsense').includes('undefined'), 'an unknown mood falls back');
 });
 
+test('everyone else has a face too: banker, investor, inspector, shopkeeper, dummy, star hires and buyers', () => {
+  const everyone = [...PEOPLE_IDS, 'dummy', 'host'];
+  for (const id of ['banker', 'investor', 'inspector', 'shopkeeper']) assert.ok(PEOPLE_IDS.includes(id), id);
+  for (const star of STARS) assert.ok(PEOPLE_IDS.includes(`star_${star.id}`), `a face for ${star.id}`);
+  for (const b of BUYER_GROUPS) assert.ok(PEOPLE_IDS.includes(`buyer_${b}`), `a face for ${b}`);
+  const seen = new Set();
+  for (const who of everyone) {
+    for (const mood of MOODS) {
+      const svg = portrait(who, mood);
+      assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), `${who} ${mood}`);
+      assert.ok(!/NaN|undefined|null|Infinity/.test(svg), `${who} ${mood}: clean markup`);
+      assert.equal((svg.match(/<g/g) || []).length, (svg.match(/<\/g>/g) || []).length, `${who} ${mood}: groups closed`);
+    }
+    seen.add(portrait(who, 'neutral').replace(/p[a-z]\d+/g, ''));
+    assert.notEqual(portrait(who, 'happy').replace(/p[a-z]\d+/g, ''), portrait(who, 'worried').replace(/p[a-z]\d+/g, ''), `${who}: moods differ`);
+  }
+  assert.equal(seen.size, everyone.length, 'no two people look the same');
+  for (const key of ['mechanic', 'mechanicName', 'banker', 'investor', 'inspector', 'shopkeeper', 'dummy', 'chat']) assert.ok(STRINGS.cast[key], key);
+});
+
+test('Sam stands in the garage with a spanner and a line for every tap; the windows show the season', () => {
+  const svg = mechanicFigure(['#c8372d', '#ffffff']);
+  assert.ok(svg.includes('mech-arm') && svg.includes('#c8372d') && !/NaN|undefined/.test(svg));
+  let s = createNewGame(5);
+  const lines = new Set();
+  for (let n = 0; n < 30; n += 1) { const q = quipFor(s, n); assert.ok(typeof q === 'string' && q.length > 10 && q.length <= 90, q); lines.add(q); }
+  assert.ok(lines.has(STRINGS.quips.empty), 'with no car yet, Sam says so');
+  assert.ok(lines.size >= 8, 'and has plenty more to say');
+  s = { ...s, cash: -100 };
+  assert.ok(Array.from({ length: 6 }, (_, n) => quipFor(s, n)).includes(STRINGS.quips.broke));
+  for (const q of [...STRINGS.quips.any, ...Object.values(STRINGS.quips).filter((v) => typeof v === 'string')]) assert.ok(q.length <= 90, q);
+  assert.deepEqual([1, 4, 7, 10, 12].map(weatherFor), ['snow', 'rain', 'clear', 'rain', 'snow']);
+});
+
 
 // ---------- Special orders ----------
 // A Level 2 brand with a factory line building one plain car, for the orders tests.
@@ -2587,4 +2623,35 @@ test('save version 21: the tour starts for a brand at Level 2, skipping what it 
   const old3 = { ...lv2, level: 3 }; delete old3.tour;
   assert.equal(readGame(wrap(20, old3)).tour, 'done');
   assert.equal(GAME_VERSION, 21);
+});
+
+
+// ---------- Music ----------
+test('music follows the screen, the level and the big moments, and falls back to what exists', () => {
+  const music = AUDIO_SLOTS.filter((a) => a.dir === 'music').map((a) => a.name);
+  assert.ok(music.length >= 12, 'a dozen music slots');
+  const assets = readFileSync(new URL('../docs/ASSETS.md', import.meta.url), 'utf8');
+  for (const name of music) assert.ok(assets.includes(`\`${name}.mp3\``), `${name} is listed in docs/ASSETS.md`);
+  const plans = [];
+  for (const level of [1, 2, 3, 4, 5]) for (const screen of ['hub', 'design', 'track', 'factory', 'money']) for (const moment of [null, ...MUSIC_MOMENTS]) plans.push(musicPlan({ screen, level, moment }));
+  for (const plan of plans) for (const tier of plan) for (const name of tier) assert.ok(music.includes(name), `${name} is a music slot`);
+  for (const name of music) assert.ok(plans.some((p) => p[0].includes(name)), `${name} is played somewhere`);
+  const all = () => true;
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'hub', level: 1 }), all), ['music_garage', 'music_garage_2']);
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'hub', level: 3 }), all), ['music_factory', 'music_factory_2']);
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'hub', level: 5 }), all), ['music_global', 'music_global_2']);
+  for (const screen of STUDIO_SCREENS) assert.deepEqual(pickTracks(musicPlan({ screen, level: 2 }), all), ['music_studio']);
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'track', level: 2 }), all), ['music_track']);
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'design', level: 4, moment: 'race' }), all), ['music_race'], 'a moment beats the screen');
+  // With only the first garage track supplied, everything falls back to it.
+  const onlyGarage = (n) => n === 'music_garage';
+  for (const plan of plans) assert.deepEqual(pickTracks(plan, onlyGarage), ['music_garage']);
+  assert.deepEqual(pickTracks(musicPlan({ screen: 'hub', level: 1 }), () => false), [], 'no files, no music');
+  // Moments stack; the most important one wins.
+  musicMoment('race', true); musicMoment('legend', true);
+  assert.equal(currentMoment(), 'legend');
+  musicMoment('legend', false);
+  assert.equal(currentMoment(), 'race');
+  musicMoment('race', false);
+  assert.equal(currentMoment(), null);
 });

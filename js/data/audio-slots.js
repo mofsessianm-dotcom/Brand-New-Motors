@@ -3,9 +3,10 @@
 const s = (dir, phase, names) => names.map((name) => ({ name, dir, phase }));
 
 export const AUDIO_SLOTS = [
-  ...s('music', 1, ['music_garage', 'music_studio']),
-  ...s('music', 3, ['music_factory']),
-  ...s('music', 4, ['music_global']),
+  ...s('music', 1, ['music_home', 'music_garage', 'music_garage_2', 'music_studio']),
+  ...s('music', 2, ['music_track']),
+  ...s('music', 3, ['music_factory', 'music_factory_2']),
+  ...s('music', 4, ['music_global', 'music_global_2', 'music_race', 'music_awards']),
   ...s('music', 5, ['music_legend']),
   ...s('sfx', 1, ['ui_tap', 'ui_confirm', 'ui_tab', 'ui_open', 'ui_close', 'ui_denied', 'ui_slider',
     'ui_toggle', 'ui_reroll', 'ui_speed', 'ui_unlock',

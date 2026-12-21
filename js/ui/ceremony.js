@@ -14,6 +14,7 @@ import { renderCar } from './car.js';
 import { portrait } from './portraits.js';
 import { newDesign, cleanDesign } from '../sim/car.js';
 import { brandHexes } from '../sim/state.js';
+import { musicMoment } from '../core/music.js';
 
 let serial = 0;
 
@@ -97,7 +98,8 @@ export function openAwards(state, { onClose } = {}) {
   const words = h('div.ceremony-words');
   const primary = button({ label: A.open, variant: 'primary', className: 'aw-next', sound: null, onClick: () => advance() });
   const skip = button({ label: A.skip, className: 'aw-skip', onClick: () => { step = AWARD_IDS.length + 1; render(); } });
-  const d = dialog({ title: t('awardsNight.title', { year: night.year }), wide: true, solid: true, className: 'awards-dialog', body: h('div.ceremony-body', null, stage, words), actions: [skip, primary], onClose });
+  musicMoment('awards', true);
+  const d = dialog({ title: t('awardsNight.title', { year: night.year }), wide: true, solid: true, className: 'awards-dialog', body: h('div.ceremony-body', null, stage, words), actions: [skip, primary], onClose: () => { musicMoment('awards', false); if (onClose) onClose(); } });
 
   function winnerName(r) {
     if (r.winner === 'player') {

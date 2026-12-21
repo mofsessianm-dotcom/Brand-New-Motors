@@ -12,7 +12,7 @@ export function openHelp(screen, { face = '', onClose } = {}) {
   const H = STRINGS.help[screen] || STRINGS.help.hub;
   const U = STRINGS.helpUi;
   const body = h('div.help', null,
-    h('div.help-say', null, face ? h('span.help-face', { html: face }) : null, h('p.help-what', { text: H.what })),
+    h('div.help-say', null, face ? h('span.help-face', { html: face }) : null, h('div.moment-said', null, face ? h('span.moment-who', { text: STRINGS.cast.mechanic }) : null, h('p.help-what', { text: H.what }))),
     h('h3.help-head', { text: U.steps }),
     h('ol.help-steps', null, ...H.steps.map((step, i) => h('li.help-step', null, h('span.help-num', { text: String(i + 1) }), h('span', { text: step })))),
     H.tabs ? h('h3.help-head', { text: U.tabs }) : null,

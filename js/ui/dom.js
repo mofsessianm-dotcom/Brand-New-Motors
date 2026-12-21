@@ -11,7 +11,7 @@ export function h(tag, props, ...kids) {
       else if (k === 'html') e.innerHTML = v;
       else if (k === 'on') for (const [ev, fn] of Object.entries(v)) e.addEventListener(ev, fn);
       else if (k === 'data') Object.assign(e.dataset, v);
-      else if (k === 'style') Object.assign(e.style, v);
+      else if (k === 'style') { if (typeof v === 'string') e.style.cssText = v; else Object.assign(e.style, v); }
       else if (k === 'class') e.className = `${e.className} ${v}`.trim();
       else e.setAttribute(k, v === true ? '' : v);
     }

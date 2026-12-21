@@ -10,7 +10,7 @@ import { icon } from './icons.js';
 import { tabs, toast, progress, button } from './kit.js';
 import { garageScene } from './scene-garage.js';
 import { BALANCE as B } from '../data/balance.js';
-import { brandHexes } from '../sim/state.js';
+import { brandHexes, dateOf } from '../sim/state.js';
 import { garageCapacity, upgradeInfo } from '../sim/reduce.js';
 import { renderCar } from './car.js';
 import { lineOfModel, finishedOf, backlogOf } from '../sim/factory.js';
@@ -23,6 +23,7 @@ import { heroDesign } from './home.js';
 import { nextStep } from '../sim/advice.js';
 import { adviceText, adviceInBar, tourEntry } from './guide.js';
 import { hubOrderCard, customerName } from './orders.js';
+import { mechanicFigure, quipFor, weatherFor } from './garage-life.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -91,7 +92,28 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
   const trophyCountEl = h('span.trophy-count');
   const trophyBtn = h('button.trophy-btn', { type: 'button', title: STRINGS.trophies.title, 'aria-label': STRINGS.trophies.title }, icon('trophy'), trophyCountEl);
   trophyBtn.addEventListener('click', () => { play('ui_open'); if (onOpenTrophies) onOpenTrophies(); });
-  const scene = h('div.hub-scene', null, sceneArt, liftCar, editBtn, trophyBtn);
+  // Sam the mechanic stands by the lift; every tap brings a one-liner in a speech bubble.
+  const mech = h('button.hub-mech', { type: 'button', hidden: true, title: STRINGS.cast.chat, 'aria-label': STRINGS.cast.chat });
+  const bubble = h('p.hub-bubble', { hidden: true, role: 'status' });
+  let quipCount = 0; let bubbleTimer = 0;
+  function placeBubble() {
+    const r = scene.getBoundingClientRect(); const m = mech.getBoundingClientRect();
+    const bw = Math.min(17 * parseFloat(getComputedStyle(bubble).fontSize || '16'), r.width - 16);
+    bubble.style.width = `${bw}px`;
+    bubble.style.left = `${Math.max(8, Math.min(r.width - bw - 8, m.left - r.left + m.width / 2 - 26))}px`;
+    bubble.style.top = `${Math.max(6, m.top - r.top - bubble.offsetHeight - 8)}px`;
+  }
+  mech.addEventListener('click', () => {
+    play('ui_tap');
+    bubble.textContent = quipFor(store.get(), quipCount);
+    quipCount += 1;
+    bubble.hidden = false;
+    bubble.classList.remove('is-in'); void bubble.offsetWidth; bubble.classList.add('is-in');
+    placeBubble();
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 5000);
+  });
+  const scene = h('div.hub-scene', null, sceneArt, liftCar, mech, editBtn, trophyBtn, bubble);
   const tiles = h('nav.hub-tiles');
   const goalsList = h('div.scroll.goal-list');
   const newsList = h('div.scroll.news-list');
@@ -134,7 +156,8 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
     if (r.width < 10 || r.height < 10) return;
     const s = store.get();
     const working = s.models.find((m) => m.queue.length) || s.models[s.models.length - 1] || null;
-    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${working ? JSON.stringify(working.design) : ''}|${s.trophies ? Object.keys(s.trophies.earned).length : 0}`;
+    mech.classList.toggle('is-working', s.models.some((m) => m.queue.length > 0));
+    const key = `${Math.round(r.width)}x${Math.round(r.height)}|${s.brand.name}|${JSON.stringify(s.brand.logo)}|${s.brand.colours}|${working ? JSON.stringify(working.design) : ''}|${s.trophies ? Object.keys(s.trophies.earned).length : 0}|${weatherFor(dateOf(s.week).month)}`;
     if (key === sceneKey) return;
     sceneKey = key;
     const built = garageScene(Math.round(r.width), Math.round(r.height), s);
@@ -165,6 +188,18 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
       liftCar.setAttribute('aria-label', t('showroomHall.liftHint', { model: working.name }));
       liftCar.title = t('showroomHall.liftHint', { model: working.name });
     }
+    // Sam stands on the floor just left of the lift, about as tall beside the car as a person would be.
+    const carW = Math.min(built.lift.w * 1.08, r.width * 0.55);
+    const figH = Math.min(r.height * 0.5, carW * 0.46);
+    const figW = (figH * 40) / 84; const boxW = Math.max(44, figW);
+    const figX = built.lift.x - figW * 0.5;
+    mech.hidden = figX < 2 || figH < 44;
+    if (!mech.hidden) {
+      mech.innerHTML = mechanicFigure(brandHexes(s));
+      mech.style.height = `${figH}px`; mech.style.width = `${boxW}px`;
+      mech.style.left = `${figX - (boxW - figW) / 2}px`;
+      mech.style.bottom = `${Math.max(2, r.height - built.lift.top - r.height * 0.045)}px`;
+    } else bubble.hidden = true;
   }
   new ResizeObserver(drawScene).observe(scene);
 

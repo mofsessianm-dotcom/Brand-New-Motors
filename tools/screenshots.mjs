@@ -144,6 +144,10 @@ const VIEWS = {
   'tour-track': tourView('test', 'track'),
   'tour-fix': tourView('fix', 'track'),
   'tour-testing': tourView('testing', 'hub'),
+  'level-up': () => { BNM.goto('hub'); BNM.newGame(151); BNM.dispatch({ type: 'skipGuide' }); BNM.firstCar(); BNM.pause(true); BNM.setLevel(2); setTimeout(() => { BNM.closeDialogs(); BNM.clearToasts(); BNM.showLevelUp(2); }, 120); },
+  'level-up-4': () => { BNM.goto('hub'); BNM.newGame(152); BNM.dispatch({ type: 'skipGuide' }); BNM.firstCar(); BNM.pause(true); BNM.setLevel(4); setTimeout(() => { BNM.closeDialogs(); BNM.clearToasts(); BNM.showLevelUp(4); }, 120); },
+  'hub-sam': () => { BNM.goto('hub'); BNM.newGame(153); BNM.dispatch({ type: 'skipGuide' }); BNM.firstCar(); BNM.pause(true); setTimeout(() => { BNM.closeDialogs(); BNM.clearToasts(); BNM.goto('hub'); setTimeout(() => { const m = document.querySelector('.hub-mech:not([hidden])'); if (m) m.click(); }, 60); }, 120); },
+  'reveal-off': () => { BNM.goto('hub'); BNM.newGame(154); BNM.trackReady('fixed'); setTimeout(() => { BNM.closeDialogs(); BNM.clearToasts(); BNM.dispatch({ type: 'launchPrototype' }); setTimeout(() => { const g = document.querySelector('.reveal-go'); if (g) g.click(); }, 150); }, 120); },
 };
 const wanted = (process.env.VIEWS || 'hub,design').split(',');
 const large = process.env.LARGE === '1';
@@ -248,7 +252,7 @@ for (const [label, width, height, device] of MATRIX.filter(([, w, h]) => !onlySi
   for (const view of wanted) {
     await page.evaluate(`(${VIEWS[view]})()`);
     await page.evaluate(() => BNM.clearToasts());
-    await page.waitForTimeout(/^(factory|track|overdraft|rescue|money-|tour-)/.test(view) ? 450 : 250);
+    await page.waitForTimeout(/^(factory|track|overdraft|rescue|money-|tour-|level-up|hub-sam|reveal-off)/.test(view) ? 520 : 250);
     const file = `${view}-${width}x${height}${large ? '-large' : ''}.png`;
     await page.screenshot({ path: join(outDir, file) });
     const problems = [...await page.evaluate(audit), ...errors.splice(0)];

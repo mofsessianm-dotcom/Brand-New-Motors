@@ -12,6 +12,7 @@ import { icon } from './icons.js';
 import { button, slider, statTile, toast } from './kit.js';
 import { renderCar } from './car.js';
 import { statsCtx } from '../sim/research.js';
+import { portrait } from './portraits.js';
 
 const P = STRINGS.pricing;
 
@@ -47,6 +48,14 @@ export function createPricing({ store, target, onDone, onPrototype }) {
   const actions = h('div.row.price-actions');
   let priceSlider = null;
 
+  // Each buyer group's face, made once and moved into the new card on every refresh (the slider refreshes often).
+  const faces = new Map();
+  const faceOf = (id, mood) => {
+    const key = `${id}|${mood}`;
+    if (!faces.has(key)) faces.set(key, h('span.mini-face.verdict-face', { html: portrait(`buyer_${id}`, mood) }));
+    return faces.get(key);
+  };
+
   function refresh() {
     const list = verdicts(state(), stats.ratings, price);
     clear(cards);
@@ -55,7 +64,7 @@ export function createPricing({ store, target, onDone, onPrototype }) {
       if (v.thumbs === 0) thumbs.append(icon('thumb_down', 'thumb is-down'));
       else for (let i = 0; i < 3; i += 1) thumbs.append(icon('thumb_up', `thumb${i < v.thumbs ? ' is-on' : ''}`));
       cards.append(h(`div.verdict.verdict-${v.thumbs}`, null,
-        h('div.verdict-head', null, h('strong.verdict-name', { text: STRINGS.buyers[v.buyer.id] }), thumbs),
+        h('div.verdict-head', null, faceOf(v.buyer.id, v.thumbs >= 2 ? 'happy' : 'neutral'), h('strong.verdict-name', { text: STRINGS.buyers[v.buyer.id] }), thumbs),
         h('p.verdict-why', { text: verdictText(v) }),
         h('p.verdict-count', { text: v.perMonth >= 0.05 ? t('pricing.perMonth', { count: formatBuyers(v.perMonth) }) : P.perMonthNone })));
     }

@@ -14,6 +14,7 @@ import { buyAheadInfo, toolInfo, marketOpen } from '../sim/materials.js';
 import { statsCtx } from '../sim/research.js';
 import { partsForSlot } from '../data/parts.js';
 import { formatWeight, formatNumber } from '../core/format.js';
+import { portrait } from './portraits.js';
 
 const S = B.suppliers;
 const K = STRINGS.supplierDesk;
@@ -147,7 +148,7 @@ export function createSuppliers({ store, onWorkshop }) {
     drawn = JSON.stringify([s.suppliers, s.level, s.week, s.materials.tooled, s.materials.stock, s.research.done.chassis]);
     clear(list);
     if (s.level >= 3) list.append(marketCard(), shopCard());
-    if (s.level < S.unlockLevel) list.append(h('p.sup-intro', { text: K.level1 }));
+    if (s.level < S.unlockLevel) list.append(h('div.sup-intro.sup-counter', null, h('span.mini-face', { html: portrait('shopkeeper', 'happy'), title: STRINGS.cast.shopkeeper }), h('div.moment-said', null, h('span.moment-who', { text: STRINGS.cast.shopkeeper }), h('span', { text: K.level1 }))));
     else list.append(h('div.sup-intro.row', null, h('span', { text: t('supplierDesk.starNote', { pct: pct(S.starDiscount), stars: S.exclusiveStars }) })));
     for (const sup of SUPPLIERS) list.append(card(sup));
     list.append(h('div.sup-intro.row', null, h('span', { text: K.workshop }),

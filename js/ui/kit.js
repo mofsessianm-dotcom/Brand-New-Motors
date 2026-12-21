@@ -253,3 +253,32 @@ export function progress(fraction, className) {
   const f = Math.max(0, Math.min(1, fraction));
   return h('span.progress', { class: className }, h('span.progress-fill', { style: { width: `${Math.round(f * 100)}%` } }));
 }
+
+// ---- Coins ----
+// A handful of coins fly from one element to another (a sale on the lift to the cash readout), each on a
+// little arc, then vanish. Real time, via Web Animations; nothing happens with reduced motion.
+export function coinBurst(from, to, count = 5) {
+  const app = document.getElementById('app');
+  if (!from || !to || !app || app.dataset.motion === 'reduced' || !Element.prototype.animate) return;
+  const a = from.getBoundingClientRect(); const b = to.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  const sx = a.left + a.width / 2; const sy = a.top + a.height * 0.4;
+  const ex = b.left + b.width * 0.25; const ey = b.top + b.height / 2;
+  for (let i = 0; i < count; i += 1) {
+    const coin = document.createElement('span');
+    coin.className = 'coin';
+    coin.setAttribute('aria-hidden', 'true');
+    const jitter = (i - (count - 1) / 2) * 14;
+    const midX = (sx + ex) / 2 + jitter * 2; const midY = Math.min(sy, ey) - 50 - (i % 3) * 18;
+    coin.style.left = `${sx}px`; coin.style.top = `${sy}px`;
+    app.append(coin);
+    const run = coin.animate([
+      { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+      { transform: `translate(calc(-50% + ${jitter}px), calc(-50% - 24px)) scale(1)`, opacity: 1, offset: 0.18 },
+      { transform: `translate(calc(-50% + ${midX - sx}px), calc(-50% + ${midY - sy}px)) scale(1.05)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(calc(-50% + ${ex - sx}px), calc(-50% + ${ey - sy}px)) scale(0.55)`, opacity: 0.2 },
+    ], { duration: 950 + i * 60, delay: i * 70, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+    run.onfinish = () => coin.remove();
+    run.oncancel = () => coin.remove();
+  }
+}

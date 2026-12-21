@@ -35,14 +35,21 @@ Music tracks, `factory_loop` and the engine loops repeat end to start, so each f
 
 ### Music
 
-Folder: `assets/audio/music/`. Music loads after the game is playable, so it does not slow the start. Each track must loop with no audible gap: the last beat leads straight back into the first.
+Folder: `assets/audio/music/`. Music loads after the game is playable, so it does not slow the start, and each track is fetched only when it is first needed. The game picks the music for the screen, the brand's level and any big moment on show (a race, awards night, the Legend). When a place has two tracks, they take turns: each plays to its end, then the other starts, so those two need clean endings rather than seamless loops. A track that plays alone loops, so it must loop with no audible gap: the last beat leads straight back into the first. A slot with no file falls back to the nearest music that has one (a missing `music_track` plays the garage music, a missing `music_factory_2` lets `music_factory` loop on its own), so the game is never silent just because one track is missing.
 
 | File | Phase | Where it plays | What it should sound like | Length |
 | --- | --- | --- | --- | --- |
-| `music_garage.mp3` | 1 | Levels 1 and 2 | Laid-back workshop groove. Bass, light drums, clean guitar or keys. About 95 BPM. Hopeful, small-scale. | 60 to 90 s loop |
-| `music_studio.mp3` | 1 | Any editor (Car Designer, Brand Studio, Engine Workshop), while time is paused | Calmer and sparser than the garage track, same key and instruments, so switching between them is smooth. Room to think. | 60 to 90 s loop |
-| `music_factory.mp3` | 3 | Level 3 | The garage theme grown up: fuller drums, a steady driving pulse. About 110 BPM. | 60 to 90 s loop |
-| `music_global.mp3` | 4 | Levels 4 and 5 | Confident and wide. Bigger arrangement, same melody family. About 115 BPM. | 60 to 90 s loop |
+| `music_home.mp3` | 1 | The home screen and the intro | The game's theme: catchy and hopeful, the melody the other tracks borrow from. About 100 BPM. | 60 to 90 s loop |
+| `music_garage.mp3` | 1 | The garage and every screen without its own track, Levels 1 and 2 | Laid-back workshop groove. Bass, light drums, clean guitar or keys. About 95 BPM. Hopeful, small-scale. | 60 to 120 s |
+| `music_garage_2.mp3` | 1 | Takes turns with `music_garage` | A second workshop groove in the same family: a different hook, a touch brighter. | 60 to 120 s |
+| `music_studio.mp3` | 1 | The Car Designer, the price screen, the Brand Studio and the Engine Workshop | Calmer and sparser than the garage tracks, same key and instruments, so switching between them is smooth. Room to think. | 60 to 90 s loop |
+| `music_track.mp3` | 2 | The Test Track | A little tension: ticking hi-hats, a steady pulse, like waiting for a lap time. About 105 BPM. | 60 to 90 s loop |
+| `music_factory.mp3` | 3 | The hub and other screens at Level 3 | The garage theme grown up: fuller drums, a steady driving pulse. About 110 BPM. | 60 to 120 s |
+| `music_factory_2.mp3` | 3 | Takes turns with `music_factory` | A second Level 3 track in the same family. | 60 to 120 s |
+| `music_global.mp3` | 4 | The hub and other screens at Levels 4 and 5 | Confident and wide. Bigger arrangement, same melody family. About 115 BPM. | 60 to 120 s |
+| `music_global_2.mp3` | 4 | Takes turns with `music_global` | A second Level 4 and 5 track in the same family. | 60 to 120 s |
+| `music_race.mp3` | 4 | Watching a championship race | Fast and exciting: driving drums and bass, about 140 BPM. | 40 to 60 s loop |
+| `music_awards.mp3` | 4 | Awards night | A glamorous evening: brass or strings, a drum roll feel, then warm. | 45 to 90 s loop |
 | `music_legend.mp3` | 5 | The Legend ceremony | Warm, proud, a little nostalgic. Builds to one clear peak. Does not loop. | 45 to 60 s |
 
 ### Interface sounds
@@ -187,7 +194,7 @@ Playgama does not accept visuals that are entirely AI-generated without human re
 **Group C: occasional.** Seen for seconds at a time.
 
 11. `factory_outside`, `crash_barrier`, `show_stage`, `race_backdrop`, `ceremony_stage`, `museum_hall`, the 24 `building_` pictures.
-12. `inspector`, `host`, `dummy`, the star hires and the buyer portraits.
+12. `inspector`, `host`, `dummy`, `mechanic_figure`, the star hires and the buyer portraits.
 
 The cars and the player's logo are on screen more than anything in this list. They have no slots because they are drawn in code from the player's choices, so the owner's review of how they are drawn matters as much as Group A.
 
@@ -264,7 +271,7 @@ Folder: `assets/art/scenes/`. Because the game must fill wide, tall and square w
 | `garage_lamp.svg` | 1 | 128×256 | Hanging work lamp with a soft light cone |
 | `garage_shelves.svg` | 1 | 256×384 | Parts shelves with boxes and tyres. The game stands the trophies won on it as little cups (top shelf, left of the middle shelf, bottom shelf), so leave those places clear |
 | `garage_tyres.svg` | 1 | 128×160 | A stack of three tyres, standing by the door |
-| `garage_window.svg` | 1 | 384×256 | A window high on the wall: the city at night outside, a few lit windows, a moon. Added in session 8 |
+| `garage_window.svg` | 1 | 384×256 | A window high on the wall: the city at night outside, a few lit windows, a moon. Added in session 8. The code-drawn version also shows the season (snow in winter, rain in early spring and late autumn); a supplied file is shown as it is |
 | `garage_chest.svg` | 1 | 160×256 | A rolling tool chest with drawers. Uses `#ff00ff` for its paint. Added in session 8 |
 | `garage_drum.svg` | 1 | 160×320 | An oil drum, with a fire extinguisher on the wall beside it. Added in session 8 |
 | `garage_poster.svg` | 1 | 160×224 | A framed poster frame; the game draws the brand's badge on it. Uses `#ff00ff`. Added in session 8 |
@@ -296,18 +303,19 @@ Folder: `assets/art/characters/`. Head-and-shoulders portraits, design size 512�
 
 | File stem | Phase | Who | Notes |
 | --- | --- | --- | --- |
-| `mechanic` | 1 | The player's guide and first helper | Overalls with a blank badge patch in `#ff00ff`, rag on shoulder. Capable, dry sense of humour |
-| `shopkeeper` | 1 | Runs the local parts shop | Apron, pencil behind ear |
-| `banker` | 1 | Bank loan and overdraft events | Smart but approachable. Not a villain |
+| `mechanic` | 1 | Sam, the player's guide and first helper | Overalls with a blank badge patch in `#ff00ff`, rag on shoulder. Capable, dry sense of humour |
+| `mechanic_figure` | 1 | Sam, full length, standing by the lift in the garage | One file, design size 160×336, transparent background, feet at the bottom edge. Cap and overalls in `#ff00ff`, a badge patch in `#00ffff`, a spanner in the right hand. The game animates the code-drawn version's arm while a car is being built; a supplied file is shown still |
+| `shopkeeper` | 1 | Runs the local parts shop (the Level 1 Parts screen) | Apron, pencil behind ear |
+| `banker` | 1 | The overdraft warning, the rescue deals and the bank loan | Smart but approachable. Not a villain |
 | `reviewer` | 2 | The motoring magazine's road tester | Driving jacket, notebook |
-| `investor` | 2 | Rescue deals and the year-end grant | Relaxed, sharp-eyed |
-| `inspector` | 4 | The motoring standards board | Clipboard, hi-vis vest. Fair, not threatening |
+| `investor` | 2 | The investor rescue deal, the year-end grant and the investors' shares | Relaxed, sharp-eyed |
+| `inspector` | 4 | The motoring standards board: the rules card and recalls | Clipboard, hi-vis vest. Fair, not threatening |
 | `host` | 4 | Awards night and the Legend ceremony | Stage outfit, microphone |
-| `dummy` | 2 | The crash-test dummy | Yellow and black markers, cartoon-safe. Expressions: `_neutral`, `_happy`, `_dizzy` |
-| `hire_01` to `hire_09` | 3 | Star hires | Nine varied specialists (engineers, designers, a factory boss, a marketer). Neutral only |
-| `buyer_families` to `buyer_work_crews` | 2 | One face per buyer group, same eight names as the icons | Neutral and happy only |
+| `dummy` | 2 | The crash-test dummy, on the crash test | Yellow and black markers, cartoon-safe. Expressions: `_neutral`, `_happy`, `_dizzy` (the game asks for `dizzy` where others are `worried`) |
+| `star_calloway` to `star_reyes` | 3 | The eight star hires, on their cards: `star_calloway` (chief engineer), `star_marchetti` (car designer), `star_kettering` (production chief), `star_walsh` (marketing director), `star_brennan` (test driver), `star_okafor` (press officer), `star_pemberton` (comfort engineer), `star_reyes` (development driver) | Varied specialists. Neutral for the card, happy once signed |
+| `buyer_families` to `buyer_work_crews` | 1 | One face per buyer group, same eight names as the icons, on the price screen and the Market screen's Buyers tab | Neutral, and happy when they like the car |
 
-The game draws first versions of `mechanic`, `reviewer` and `host` in code, in all three moods (`js/ui/portraits.js`). The mechanic appears in the guide bar and advisor, every screen's help, the first-sale celebration and the overdraft warning; the road tester beside every magazine review; the host on awards night and at the Legend ceremony. A supplied `mechanic_happy.svg` (and the rest of each set) replaces the drawing with no code change; in an SVG, `#ff00ff` is swapped for the brand's main colour and `#00ffff` for its second colour, so the overalls can wear the brand. The other characters are not drawn or used yet. The `race_backdrop` slot is now used: the race replay's scenery (code-drawn hills, floodlights and a grandstand until a file is supplied).
+The game draws first versions of every character in code, in all three moods (`js/ui/portraits.js`; Sam's full-length figure in `js/ui/garage-life.js`). The mechanic appears in the guide bar and advisor, every screen's help, the first-sale celebration and the level-up; the road tester beside every magazine review; the host on awards night and at the Legend ceremony; everyone else where the table says. A supplied `mechanic_happy.svg` (and the rest of each set) replaces the drawing with no code change; in an SVG, `#ff00ff` is swapped for the brand's main colour and `#00ffff` for its second colour, so the overalls can wear the brand. Random events use whichever of these characters fits the story. The `race_backdrop` slot is now used: the race replay's scenery (code-drawn hills, floodlights and a grandstand until a file is supplied).
 
 ## 3. Needed for the Playgama page, not the game
 

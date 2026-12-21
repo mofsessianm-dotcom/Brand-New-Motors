@@ -14,6 +14,7 @@ import { renderCar } from './car.js';
 import { newDesign, cleanDesign } from '../sim/car.js';
 import { brandHexes } from '../sim/state.js';
 import { raceMotion, runningOrder } from './race-motion.js';
+import { musicMoment } from '../core/music.js';
 
 const R = () => STRINGS.race;
 const VIEW = 5.6;          // car lengths across the screen
@@ -109,7 +110,8 @@ export function openRace(state, index, { onClose } = {}) {
   const skip = button({ label: R().skip, className: 'race-skip', onClick: () => { time = motion.endAt; } });
   const done = button({ label: R().done, variant: 'primary', className: 'race-done', onClick: () => d.close() });
   done.hidden = true;
-  const d = dialog({ title: t('race.title', { race: race.n + 1, races: B.motorsport.races }), wide: true, solid: true, className: 'race-dialog', body, actions: [skip, done], onClose: () => { running = false; watcher.disconnect(); if (onClose) onClose(); } });
+  musicMoment('race', true);
+  const d = dialog({ title: t('race.title', { race: race.n + 1, races: B.motorsport.races }), wide: true, solid: true, className: 'race-dialog', body, actions: [skip, done], onClose: () => { running = false; watcher.disconnect(); musicMoment('race', false); if (onClose) onClose(); } });
 
   // Scenery sized to the stage, rebuilt when the window changes.
   let W = 0; let H = 0; let px = 0; let tileFar = 0; let tileRoad = 0;

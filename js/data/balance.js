@@ -395,6 +395,8 @@ export const BALANCE = {
   },
 
   // The trophy cabinet (js/sim/trophies.js). Trophies pay nothing: they are for pride, so they never change the pace.
+  // Sam's one-liners in the garage: when the brand counts as rich, a trophy collector, and a global name.
+  quips: { richCash: 500000, trophies: 5, bigLevel: 4 },
   trophies: {
     sold100: 100, sold10000: 10000, bestSeller: 1000, shapes: 5,
     speed: 90, safety: 90, efficiency: 95, style: 88, review: 9,

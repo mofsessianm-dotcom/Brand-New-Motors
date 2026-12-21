@@ -2,6 +2,7 @@
 // A slot with no file is silent. One controller decides whether the game is audible.
 import { AUDIO_SLOTS, LOOPING_SLOTS } from '../data/audio-slots.js';
 import { audioFile } from './assets.js';
+import { pickTracks, MUSIC_ONCE } from './music.js';
 
 const SLOT = new Map(AUDIO_SLOTS.map((s) => [s.name, s]));
 const SILENCE_THRESHOLD = 0.002; // samples quieter than this count as the padding MP3 adds
@@ -19,7 +20,9 @@ const silence = new Set();  // reasons the game must be silent right now
 const volume = { sound: 0.8, music: 0.6 };
 let wantedMusic = null;
 let music = null;           // { name, source, gain }
-const stats = { played: 0, loopsStarted: 0, skippedNoFile: 0, skippedLocked: 0 };
+let playlist = [];          // the tracks taking turns; one track loops on its own
+let playlistKey = '';
+const stats = { played: 0, loopsStarted: 0, skippedNoFile: 0, skippedLocked: 0, musicStarted: 0 };
 
 export function initAudio() {
   canOgg = document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') !== '';
@@ -166,6 +169,42 @@ export function startLoop(name, { rate = 1, gain = 1 } = {}) {
   };
 }
 
+const hasFile = (name) => { const slot = SLOT.get(name); return !!(slot && audioFile(slot.dir, name, canOgg)); };
+
+// Plays the first tier of a music plan (see music.js) that has files. Tracks of the same tier take
+// turns; a plan that gives the same tracks again leaves the music playing undisturbed.
+export function setPlaylist(plan) {
+  const tracks = pickTracks(plan, hasFile);
+  const key = tracks.join(',');
+  if (key === playlistKey) return;
+  playlistKey = key;
+  playlist = tracks;
+  if (!tracks.length) { stopMusic(); return; }
+  if (music && tracks.includes(music.name)) {
+    // Still welcome: keep it, but it must now loop on its own or hand over to the next one.
+    music.source.loop = tracks.length === 1 && !MUSIC_ONCE.includes(music.name);
+    return;
+  }
+  setMusic(tracks[0]);
+}
+
+function stopMusic() {
+  wantedMusic = null;
+  if (!music || !ctx) { music = null; return; }
+  const old = music; const now = ctx.currentTime;
+  old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+  old.gain.gain.linearRampToValueAtTime(0, now + MUSIC_FADE_S);
+  try { old.source.stop(now + MUSIC_FADE_S); } catch { /* already stopped */ }
+  music = null;
+}
+
+// When a track of a playlist ends, the next one starts.
+function nextTrack(src) {
+  if (!music || music.source !== src || playlist.length < 2) return;
+  const at = playlist.indexOf(music.name);
+  setMusic(playlist[(at + 1) % playlist.length]);
+}
+
 // Chooses the music track. Loads it if needed and crossfades from the current one.
 export function setMusic(name) {
   wantedMusic = name;
@@ -186,9 +225,11 @@ function startMusic(name) {
   }
   const src = ctx.createBufferSource();
   src.buffer = item.buffer;
-  src.loop = true;
+  // A track loops unless others take turns with it, or it is a one-off (the Legend ceremony).
+  src.loop = !(playlist.length > 1 && playlist.includes(name)) && !MUSIC_ONCE.includes(name);
   src.loopStart = item.loopStart;
   src.loopEnd = item.loopEnd;
+  src.onended = () => nextTrack(src);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, now);
   g.gain.linearRampToValueAtTime(1, now + MUSIC_FADE_S);
@@ -196,6 +237,7 @@ function startMusic(name) {
   g.connect(musicBus);
   src.start(0, item.loopStart);
   music = { name, source: src, gain: g };
+  stats.musicStarted += 1;
 }
 
 export function audioState() {
@@ -210,6 +252,7 @@ export function audioState() {
     waitingToDecode: [...raw.keys()],
     music: music ? music.name : null,
     wantedMusic,
+    playlist: [...playlist],
     looping: LOOPING_SLOTS,
     ...stats,
   };

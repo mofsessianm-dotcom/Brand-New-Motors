@@ -21,6 +21,7 @@ import { weekCosts } from '../sim/week.js';
 import { buildingsPane } from './buildings.js';
 import { watchableRaces } from './race.js';
 import { ordersPane } from './orders.js';
+import { portrait } from './portraits.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -104,7 +105,7 @@ export function createMoney({ store, onRescue, initialTab = null }) {
     const L = STRINGS.loan;
     const box = h('section.money-alert.loan-card');
     const info = loanInfo(st, brandValue(st));
-    box.append(icon('cash'), h('strong', { text: L.title }));
+    box.append(h('span.mini-face', { html: portrait('banker', 'neutral') }), h('strong', { text: L.title }));
     if (st.money.loan) {
       const l = st.money.loan;
       box.append(h('span', { text: t('loan.current', { left: formatMoney(l.left), weekly: formatMoney(l.weekly) }) }),
@@ -137,11 +138,11 @@ export function createMoney({ store, onRescue, initialTab = null }) {
         button({ label: M.rescueOpen, variant: 'primary', className: 'money-rescue', onClick: () => onRescue() })));
     } else if (st.money.overdraft) {
       const weeks = overdraftWeeksLeft(st);
-      rows.push(h('div.money-alert', null, icon('warning'), h('span', { text: t('money.overdraft', { weeks: weeks === 1 ? M.weeksOne : t('money.weeksMany', { count: weeks }) }) })));
+      rows.push(h('div.money-alert', null, h('span.mini-face', { html: portrait('banker', 'worried') }), h('span', { text: t('money.overdraft', { weeks: weeks === 1 ? M.weeksOne : t('money.weeksMany', { count: weeks }) }) })));
     }
     if (st.money.shares > 0) {
       const price = buyBackPrice(st);
-      rows.push(h('div.money-alert', null, icon('market'), h('span', { text: t('money.investors', { share: Math.round(B.money.shareOfProfit * 100 * st.money.shares) }) }),
+      rows.push(h('div.money-alert', null, h('span.mini-face', { html: portrait('investor', 'neutral') }), h('span', { text: t('money.investors', { share: Math.round(B.money.shareOfProfit * 100 * st.money.shares) }) }),
         button({ label: t('money.buyBack', { cost: formatMoney(price) }), locked: st.cash < price, sound: null, className: 'money-buyback', onClick: () => {
           if (store.get().cash < price) { play('ui_denied'); toast(t('money.cannotAfford', { cost: formatMoney(price) }), 'warn'); return; }
           play('cash_big');
@@ -384,7 +385,7 @@ export function createMarket({ store, onDesign, initialTab = null }) {
   function rulesCard(s) {
     const L = STRINGS.level4;
     const card = h('section.panel.loop-card.rg-rules', null,
-      h('div.loop-card-head', null, icon(s.level >= B.rules.level ? 'warning' : 'lock', 'loop-icon'), h('h2.panel-title', { text: L.rules })),
+      h('div.loop-card-head', null, s.level >= B.rules.level ? h('span.mini-face', { html: portrait('inspector', rulePenalties(s).models.length ? 'worried' : 'neutral'), title: STRINGS.cast.inspector }) : icon('lock', 'loop-icon'), h('h2.panel-title', { text: L.rules })),
       h('p', { text: t('level4.rulesText', { fine: formatMoney(B.rules.fine) }) }));
     if (!s.level4.rules.length) card.append(h('p.hint', { text: L.rulesNone }));
     for (const r of s.level4.rules) {
@@ -444,7 +445,7 @@ export function createMarket({ store, onDesign, initialTab = null }) {
     for (const b of BUYERS) {
       const comp = competition(s, buyerRegion, b.id);
       grid.append(h('section.panel.loop-card', null,
-        h('h2.panel-title', { text: STRINGS.buyers[b.id] }),
+        h('div.loop-card-head', null, h('span.mini-face', { html: portrait(`buyer_${b.id}`, (s.meters.reputation[b.id] || 0) >= 50 ? 'happy' : 'neutral') }), h('h2.panel-title', { text: STRINGS.buyers[b.id] })),
         h('p', { text: t('marketScreen.budget', { low: formatMoney(b.budget[0] * regionBudget(buyerRegion)), high: formatMoney(b.budget[1] * regionBudget(buyerRegion)) }) }),
         h('p.hint', { text: `${K.likes}: ${b.likes.map((r) => STRINGS.ratings[r]).join(', ')}` }),
         h('p.hint', { text: t('marketScreen.perMonth', { count: regionBuyers(buyerRegion, b.id) }) }),

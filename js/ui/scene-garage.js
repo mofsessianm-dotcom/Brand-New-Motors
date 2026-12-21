@@ -2,7 +2,8 @@
 // shape of window: the wall and floor stretch, the props keep their proportions.
 // A supplied file in assets/art/scenes/ replaces the matching piece.
 import { artFile, getSvg, recolour } from '../core/assets.js';
-import { brandHexes } from '../sim/state.js';
+import { brandHexes, dateOf } from '../sim/state.js';
+import { weatherFor } from './garage-life.js';
 import { renderLogo } from './logo.js';
 import { mixHex } from '../data/palette.js';
 import { TROPHIES } from '../data/trophies.js';
@@ -178,7 +179,24 @@ function columns(W, floorY) {
 
 // A night window: the city outside, a few lit windows, and cool light on the frame.
 const hash = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-const windowArt = (w, h) => {
+// Rain or snow falling past the window: a pattern one pane tall, drawn twice and slid down by its own height.
+function weatherArt(w, h, weather) {
+  if (weather === 'clear') return '';
+  let drops = '';
+  const n = weather === 'snow' ? 16 : 22;
+  for (const dy of [-h, 0]) {
+    for (let i = 0; i < n; i += 1) {
+      const x = hash(i + 7) * (w + 4) - 2; const y = dy + hash(i + 91) * h;
+      drops += weather === 'snow'
+        ? `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(0.3 + hash(i + 3) * 0.3).toFixed(2)}" fill="#f4f6fa" fill-opacity="${(0.55 + hash(i) * 0.4).toFixed(2)}"/>`
+        : `<path d="M${x.toFixed(2)} ${y.toFixed(2)}l-.7 2.6" stroke="#a8c4df" stroke-opacity="${(0.25 + hash(i) * 0.3).toFixed(2)}" stroke-width=".22" stroke-linecap="round"/>`;
+    }
+  }
+  const settled = weather === 'snow' ? `<path d="M0 ${h - 1.4}Q${w * 0.25} ${h - 2.4} ${w * 0.5} ${h - 1.6}T${w} ${h - 1.8}V${h}H0Z" fill="#e9eef4" fill-opacity=".85"/>` : '';
+  return `<g class="wx wx-${weather}" style="--wh:${h.toFixed(2)}px">${drops}</g>${settled}`;
+}
+
+const windowArt = (w, h, weather = 'clear') => {
   let city = '';
   let x = -1;
   for (let i = 0; x < w + 2; i += 1) {
@@ -193,7 +211,7 @@ const windowArt = (w, h) => {
   <rect width="${w}" height="${h}" rx=".6" fill="#2a2b2f"/>
   <g clip-path="url(#gPane)"><rect width="${w}" height="${h}" fill="url(#gNight)"/>
     <circle cx="${w * 0.78}" cy="${h * 0.22}" r="2" fill="#f2efe4"/><circle cx="${w * 0.78}" cy="${h * 0.22}" r="5" fill="#f2efe4" fill-opacity=".08"/>
-    ${city}
+    ${city}${weatherArt(w, h, weather)}
     <path d="M${w * 0.1} ${h}L${w * 0.45} 0H${w * 0.6}L${w * 0.25} ${h}Z" fill="#ffffff" fill-opacity=".05"/></g>
   <path d="M${w / 2} 1V${h - 1}M1 ${h / 2}H${w - 1}" stroke="#2a2b2f" stroke-width="1.1"/>
   <path d="M1.2 1.4H${w - 1.2}" stroke="#ffffff" stroke-opacity=".14" stroke-width=".35"/>
@@ -273,6 +291,7 @@ export function garageScene(pxW, pxH, state) {
   const u = pxH / 100;             // one scene unit in pixels
   const W = pxW / u;               // scene width in units; height is always 100
   const colours = brandHexes(state);
+  const weather = weatherFor(dateOf(state.week).month);
   const floorY = 76;
   const cx = W / 2;
 
@@ -306,7 +325,7 @@ export function garageScene(pxW, pxH, state) {
     // With room to spare, a framed poster of the badge hangs beside the window, on the side nearer the sign.
     const withPoster = room >= ww + 20;
     const wx = withPoster ? (side === 0 ? g0 + (room - ww - 17) / 2 : g0 + (room - ww - 17) / 2 + 17) : (g0 + g1) / 2 - ww / 2;
-    parts.push(piece('garage_window', wx, 12, ww, Math.min(22, ww * 0.68), colours, windowArt));
+    parts.push(piece('garage_window', wx, 12, ww, Math.min(22, ww * 0.68), colours, (pw, ph) => windowArt(pw, ph, weather)));
     if (withPoster) parts.push(piece('garage_poster', side === 0 ? wx + ww + 5 : wx - 17, 13, 12, 17, colours, (w, h) => poster(w, h, state.brand.logo, colours)));
   });
   if (hasDoor) parts.push(piece('garage_door', doorX, floorY - doorH, doorW, doorH, colours, door));

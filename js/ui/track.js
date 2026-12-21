@@ -21,6 +21,7 @@ import { getLayout, onLayout } from './layout.js';
 import { renderCar } from './car.js';
 import { openReview, reviewHeadline } from './moments.js';
 import { statsCtx } from '../sim/research.js';
+import { portrait } from './portraits.js';
 
 const T = B.track;
 const K = STRINGS.track;
@@ -138,8 +139,10 @@ export function createTrack({ store, getSettings, onDesign }) {
           toast(K.booked, 'good');
         } });
       }
+      // The crash test has its own star: the dummy, dizzy after a bad crash and cheerful after a good one.
+      const dummyMood = done ? (found || testResult('crash', p.design, statsCtx(s)).stars < 3 ? 'worried' : 'happy') : 'neutral';
       list.append(h(`div.fx-row.tk-test${done ? '.is-done' : ''}`, { data: { test: id } },
-        icon(`test_${id}`, 'fx-row-icon'),
+        id === 'crash' ? h('span.mini-face.tk-dummy', { html: portrait('dummy', dummyMood), title: STRINGS.cast.dummy }) : icon(`test_${id}`, 'fx-row-icon'),
         h('span.tk-main', null, h('strong', { text: K.tests[id].name }), h('span.tk-sub', { text: line })),
         side));
     }

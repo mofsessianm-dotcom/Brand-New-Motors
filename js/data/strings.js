@@ -1205,6 +1205,7 @@ export const STRINGS = {
     grantMissed: 'The ad did not finish, so there is no grant this time.',
   },
   levelUp: {
+    levelWord: 'Level',
     title: 'Level {level}: {name}',
     2: 'You have the deposit for a factory unit. The garage days are numbered.',
     generic: 'The brand has grown up a little.',
@@ -1216,6 +1217,39 @@ export const STRINGS = {
     4: 'Your name is known everywhere. Time to take on the world.',
     list4: ['Metro Bay, then Sunreach', 'Full electric (with research)', 'Online creators', 'Motorsport', 'The auto show', 'Awards night', 'The Motoring Standards Board', 'A second and third production line'],
     close: 'Lovely',
+  },
+  // The people who appear in the game, as their portraits are labelled.
+  cast: {
+    mechanic: 'Sam, your mechanic',
+    mechanicName: 'Sam',
+    banker: 'The bank manager',
+    investor: 'Your investor',
+    inspector: 'Standards board inspector',
+    shopkeeper: 'The parts shop',
+    dummy: 'The crash-test dummy',
+    chat: 'Sam, your mechanic. Tap for a word.',
+  },
+  // Sam the mechanic's one-liners, when the player taps Sam in the garage.
+  quips: {
+    any: [
+      'I have tightened every bolt in here twice. Some of them on purpose.',
+      'Cars are simple. Four wheels, one engine and a hundred things that rattle.',
+      'If it squeaks, that is character. If it bangs, call me.',
+      'Every big car company started in a garage. Ours is just tidier.',
+      'Paint dries faster when nobody watches it. I have tested this a lot.',
+      'Someone keeps borrowing my best spanner. It is me. I am someone.',
+      'That lift has lifted more cars than I have had sandwiches. Nearly.',
+      'Measure twice, cut once, then go and find the right spanner.',
+      'I do not talk to the engines. But they do listen.',
+      'A tidy workshop means a busy mechanic. Or a lazy one. Do not check.',
+    ],
+    empty: 'An empty lift is a sad lift. Shall we design something?',
+    building: 'Nearly done. Just the last bolt. Then the other last bolt.',
+    broke: 'The bank rang. I said we were under a car. Which is true.',
+    factory: 'The factory is grand, but nothing beats hand-built. Do not tell the robots.',
+    rich: 'We could buy a gold-plated spanner now. We will not. But we could.',
+    trophies: 'Mind the trophies. I polish them on Sundays.',
+    legend: 'Remember when this was just a garage? I do. I kept the oil stains.',
   },
   firstSale: { title: 'Your first sale!', body: '{model} just drove out of the garage with a happy owner. That is a car company.', close: 'Onwards' },
   guide: {

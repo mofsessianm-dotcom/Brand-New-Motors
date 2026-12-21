@@ -27,6 +27,9 @@ function testWav() {
 const temp = [
   ['assets/audio/sfx/ui_tap.mp3', testWav()],
   ['assets/audio/engine/engine_i4.mp3', testWav()],
+  ['assets/audio/music/music_garage.mp3', testWav()],
+  ['assets/audio/music/music_garage_2.mp3', testWav()],
+  ['assets/audio/music/music_studio.mp3', testWav()],
   ['assets/art/icons/settings.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect id="suppliedIcon" x="4" y="4" width="16" height="16" fill="#ff00ff"/></svg>'],
   ['assets/art/ui/panel.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="2" y="2" width="92" height="92" rx="22" fill="#223" stroke="#ff00ff" stroke-width="4"/></svg>'],
 ];
@@ -662,6 +665,44 @@ try {
   check('the close button skips the whole tour', await page.evaluate(() => BNM.state().tour === 'done' && !/tour/.test(document.querySelector('.guide').hidden ? '' : document.querySelector('.guide-label').textContent)));
   await page.evaluate(() => BNM.closeDialogs());
 
+  // ---- Faces, Sam in the garage and the big moments ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(121); BNM.dispatch({ type: 'skipGuide' }); BNM.firstCar(); BNM.pause(true); BNM.closeDialogs(); BNM.goto('hub'); });
+  await page.waitForTimeout(300);
+  check('Sam stands by the lift in the garage', await page.evaluate(() => { const m = document.querySelector('.hub-mech'); return !!m && !m.hidden && !!m.querySelector('.mech-arm'); }));
+  await page.click('.hub-mech');
+  const quip1 = await page.evaluate(() => { const b = document.querySelector('.hub-bubble'); return b && !b.hidden ? b.textContent : ''; });
+  await page.click('.hub-mech');
+  const quip2 = await page.evaluate(() => document.querySelector('.hub-bubble').textContent);
+  check('tapping Sam brings a one-liner, a different one each time', quip1.length > 10 && quip2.length > 10 && quip1 !== quip2, `${quip1} / ${quip2}`);
+  await page.evaluate(() => { BNM.goto('design'); BNM.designerTab('body'); });
+  await page.click('.dz-sell');
+  await page.waitForTimeout(200);
+  check('every buyer group on the price screen has a face', await page.evaluate(() => document.querySelectorAll('.verdict .verdict-face svg').length === 8));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.setLevel(2); BNM.closeDialogs(); BNM.showLevelUp(2); });
+  check('a level-up is a celebration: the medal, Sam, and every thing the level opens', await page.evaluate(() => /2/.test(document.querySelector('.lu-medal-num').textContent) && !!document.querySelector('.levelup .moment-face svg') && document.querySelectorAll('.lu-card').length >= 5 && !!document.querySelector('.lu-stage .confetti')));
+  await page.click('.lu-close');
+  const rollFrom = await page.evaluate(() => BNM.state().cash);
+  await page.evaluate(() => { BNM.setSetting('reducedMotion', false); BNM.addCash(12345); });
+  await page.waitForTimeout(120);
+  const mid = await page.evaluate(() => document.querySelector('.tb-cash-text').textContent);
+  await page.waitForTimeout(900);
+  const end = await page.evaluate(() => document.querySelector('.tb-cash-text').textContent);
+  check('cash rolls up to its new value', mid !== end && end.replace(/[^0-9]/g, '') === String(rollFrom + 12345), `${mid} -> ${end}`);
+  await page.evaluate(() => BNM.setSetting('reducedMotion', true));
+  await page.evaluate(() => { BNM.brokeReady('due'); BNM.closeDialogs(); BNM.showRescue(); });
+  check('the bank manager explains the rescue, and every deal has a face', await page.evaluate(() => /bank/i.test(document.querySelector('.rescue .moment-who').textContent) && document.querySelectorAll('.rescue-option .mini-face').length === 4 && [...document.querySelectorAll('.rescue-option .mini-face')].every((f) => f.querySelector('svg'))));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); BNM.newGame(122); BNM.trackReady('found'); });
+  check('the crash-test dummy rides the crash test', await page.evaluate(() => !!document.querySelector('.tk-test[data-test="crash"] .tk-dummy svg')));
+  await page.evaluate(() => { for (const f of BNM.state().prototype.faults) BNM.dispatch({ type: 'fixFault', fault: f.id }); BNM.closeDialogs(); document.querySelector('.tk-tabs .tab:nth-child(3)').click(); });
+  await page.click('.tk-launch-go');
+  await page.waitForTimeout(150);
+  if (await page.evaluate(() => !!document.querySelector('.tk-launch-yes'))) await page.click('.tk-launch-yes');
+  await page.waitForTimeout(300);
+  check('launch day is a press event: spotlights, a crowd and camera flashes', await page.evaluate(() => !!document.querySelector('.reveal-stage .reveal-beam') && !!document.querySelector('.reveal-crowd svg') && document.querySelectorAll('.reveal-flash').length >= 5));
+  await page.click('.reveal-go');
+  check('pulling the cover off sets off confetti', await page.evaluate(() => document.querySelector('.reveal-stage').classList.contains('is-off') && !!document.querySelector('.reveal-fx .confetti')));
+  await page.evaluate(() => BNM.closeDialogs());
+
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
   check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));
@@ -795,6 +836,18 @@ try {
   await page.evaluate(() => BNM.workshop().runDyno());
   await page.waitForTimeout(300);
   check('the dyno plays the recorded engine loop when a file is supplied', await page.evaluate(() => { const a = BNM.metrics().audio; return a.loaded.includes('engine_i4') && a.loopsStarted >= 1; }));
+  await page.evaluate(() => BNM.goto('hub'));
+  await page.waitForTimeout(700);
+  const music1 = await page.evaluate(() => BNM.metrics().audio);
+  check('dropped-in music plays on the hub, with both garage tracks taking turns', music1.playlist.join() === 'music_garage,music_garage_2' && ['music_garage', 'music_garage_2'].includes(music1.music), `${music1.playlist.join()} / ${music1.music}`);
+  await page.waitForTimeout(900);
+  check('each track hands over to the next when it ends', (await page.evaluate(() => BNM.metrics().audio.musicStarted)) > music1.musicStarted);
+  await page.evaluate(() => BNM.goto('design'));
+  await page.waitForTimeout(500);
+  check('the Car Designer switches to its own calmer track', await page.evaluate(() => BNM.metrics().audio.music === 'music_studio'));
+  await page.evaluate(() => { BNM.goto('hub'); BNM.goto('track'); });
+  await page.waitForTimeout(500);
+  check('a screen whose track is missing falls back to the hub music', await page.evaluate(() => ['music_garage', 'music_garage_2'].includes(BNM.metrics().audio.music)));
   await page.evaluate(() => BNM.goto('hub'));
   check('a dropped-in frame replaces the drawn panel, in the brand colour', slots.panel && slots.border.startsWith('url("data:image/svg') && !/ff00ff/i.test(slots.frame));
 } finally {

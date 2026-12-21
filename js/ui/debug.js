@@ -120,6 +120,7 @@ export function installDebug(game) {
     showLegend: () => game.showLegend(),
     showMuseum: () => game.showMuseum(),
     showFirstSale: () => game.showFirstSale(),
+    showLevelUp: (level = 2) => game.showLevelUp(level),
     // A Level 4 brand racing in the championship, a few races into the season. Returns the races run.
     raceReady(races = 2) {
       api.factoryReady(4);

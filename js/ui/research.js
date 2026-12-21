@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { button, dialog, toast, progress, tabs } from './kit.js';
 import { STARS } from '../data/stars.js';
 import { TEAMS, teamOptions, teamPower, wageOf, starInfo, starSlots } from '../sim/staff.js';
+import { portrait } from './portraits.js';
 
 const K = STRINGS.research;
 const BRANCH_ICONS = { engines: 'engine_workshop', electric: 'focus_eco', chassis: 'factory', safety: 'focus_safety', comfort: 'focus_luxury', manufacturing: 'station_assembly', design: 'focus_style' };
@@ -74,7 +75,7 @@ export function createResearch({ store }) {
       const info = starInfo(s, star.id);
       const hired = s.staff.stars.includes(star.id);
       team.append(h(`section.rs-card.st-star${hired ? '.is-hired' : ''}`, { data: { star: star.id } },
-        h('div.rs-head', null, icon('star', 'rs-icon'), h('strong.rs-name', { text: S2.name }), hired ? h('span.mk-tag.is-strength', { text: P.hired }) : null),
+        h('div.rs-head', null, h('span.mini-face.st-face', { html: portrait(`star_${star.id}`, hired ? 'happy' : 'neutral') }), h('strong.rs-name', { text: S2.name }), hired ? h('span.mk-tag.is-strength', { text: P.hired }) : null),
         h('p.rs-sub', { text: S2.role }),
         h('p.rs-next', { text: S2.perk }),
         h('p.rs-sub', { text: t('staff.starMeta', { fee: formatMoney(star.fee), wage: formatMoney(star.wage) }) }),

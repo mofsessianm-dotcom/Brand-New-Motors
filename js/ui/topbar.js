@@ -46,6 +46,27 @@ export function createTopbar({ store, getSettings, onHome, onSettings, onMute, o
   let lastSpeedKey = '';
   let lastMuted = null;
 
+  // Cash rolls to its new value instead of jumping, and glows green or red as it goes.
+  let shownCash = null; let targetCash = null; let cashFrame = 0;
+  const cashLabel = (v) => { const l = getLayout(); cashText.textContent = l.narrow || l.compact ? formatMoneyShort(v) : formatMoney(v); };
+  function rollCash(to) {
+    const still = document.getElementById('app')?.dataset.motion === 'reduced';
+    if (shownCash === null || still || Math.abs(to - shownCash) < 2) { cancelAnimationFrame(cashFrame); shownCash = to; targetCash = to; cashLabel(to); return; }
+    if (to === targetCash) { cashLabel(shownCash); return; }
+    const from = shownCash; targetCash = to;
+    cash.classList.remove('is-up', 'is-down'); void cash.offsetWidth; cash.classList.add(to > from ? 'is-up' : 'is-down');
+    cancelAnimationFrame(cashFrame);
+    let start = null;
+    const step = (now) => {
+      if (start === null) start = now;
+      const f = Math.min(1, (now - start) / 650);
+      shownCash = Math.round(from + (to - from) * (1 - (1 - f) ** 3));
+      cashLabel(shownCash);
+      if (f < 1) cashFrame = requestAnimationFrame(step); else shownCash = to;
+    };
+    cashFrame = requestAnimationFrame(step);
+  }
+
   function render() {
     const s = store.get();
     const layout = getLayout();
@@ -55,7 +76,7 @@ export function createTopbar({ store, getSettings, onHome, onSettings, onMute, o
     name.textContent = s.brand.name;
     level.querySelector('.tb-level-text').textContent = t(layout.roomy ? 'level' : 'levelShort', { level: s.level });
     level.title = `${t('level', { level: s.level })}: ${STRINGS.levelNames[s.level]}`;
-    cashText.textContent = layout.narrow || layout.compact ? formatMoneyShort(s.cash) : formatMoney(s.cash);
+    rollCash(s.cash);
     cash.classList.toggle('is-negative', s.cash < 0);
     dateText.textContent = formatDate(s.week, !layout.roomy);
 

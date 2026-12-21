@@ -114,7 +114,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
+Last updated: end of session 8 (0.15.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -140,6 +140,7 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 | Trophy cabinet | Built in session 8 (0.12.0). See "Session 8: the trophy cabinet". |
 | Showroom from Level 1 | Built in session 8 (0.13.0). See "Session 8: the showroom". |
 | Level 2 tour: guided first factory run and first prototype | Built in session 8 (0.14.0). See "Session 8: the Level 2 tour". |
+| More faces, music system, staged moments and garage life | Built in session 8 (0.15.0). See "Session 8: faces, music and big moments". |
 
 ### Test Track: how it is built
 
@@ -156,7 +157,7 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 - Every model on sale at Level 2 counts toward the two-model limit, so a player with two cars on sale must take one off before launching a third. The launch button says so.
 - The prototype's drive on the track is a simple animation (the road moves, the car bobs, shakes, brakes or meets the barrier). It was checked to start and stop with the game clock, not measured for frame time.
 - The interstitial after a review is requested through the same `adBreak` call as the others, and like them has not been seen: the local test platform reports ads as unsupported.
-- Not built: the `dummy` portrait. (The `reviewer` portrait was drawn in code in 0.9.2.) (Overclaiming ads, recalls and `bestEcoReview` were added in session 8.)
+- The `dummy` portrait rides the crash test row (0.15.0). (Overclaiming ads, recalls and `bestEcoReview` were added in session 8.)
 - The older browser check "the top bar and the garage sign show the saved logo" depended on a random logo and failed about one run in several. It now looks for the brand name anywhere on the sign.
 
 ### Session 8: how the new phases are built
@@ -264,6 +265,16 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 - Test hooks `BNM.tourReady(step)` ('line', 'model', 'run', 'neck', 'proto', 'test', 'testing', 'fix', 'launch') and `BNM.firstCar()`. Audit views `tour-hub`, `tour-factory`, `tour-model`, `tour-neck`, `tour-design`, `tour-price`, `tour-track`, `tour-fix`, `tour-testing`.
 - Checks: `npm test` 112 of 112 (3 new: the tour step by step from a bot's Level 2 brand, every step's line on every screen, save version 21); browser check 223 of 223 (16 new, clicking through the whole tour like a player, from the Factory door to the launch, plus the help staying shut and the close button); layout audit of the tour views at 15 sizes in both text sizes, 270 screenshots, 0 problems (after moving the tour into the Goals tab on narrow hubs, where it first squeezed the garage).
 
+### Session 8: faces, music and big moments (0.15.0)
+
+- The owner asked for more faces (idea C2), a graphics overhaul "for more immersion and excitement and satisfaction", and "various background music tracks". The music request conflicts with the rule that every sound is a file the owner supplies (and Playgama item 3.3.2 rejects music made in code), so this build adds the music system and its slots, not music. The owner was asked whether Claude may look for free-licence music instead.
+- Faces: `js/ui/portraits.js` gained one shared drawer (`PEOPLE`, with hair, headwear, clothes and extras to choose from) and 21 new characters: the banker, investor, inspector, shopkeeper, the eight star hires (`star_<id>`), the eight buyer groups (`buyer_<id>`), and `drawDummy` (worried is dizzy). Where they appear: the overdraft warning and rescue deals (the bank manager speaks; each deal has a face), the loan card, the investors' shares and the year-end grant, the Market screen's rules card, every random event (`EVENT_FACES` in `js/ui/moments.js`), the crash test row, the star cards, the price screen and Market buyers tab, the Level 1 Parts screen. `say(face, who, text)` in `js/ui/moments.js` is the speaking layout. The help dialog labels Sam.
+- Sam: the mechanic is named Sam (`STRINGS.cast`). `js/ui/garage-life.js`: `mechanicFigure` (the new `mechanic_figure` slot, code-drawn, arm animated while a car is being built), `quipFor(state, n)` (`STRINGS.quips`: ten general lines and seven about the brand's situation; thresholds in `quips` in balance), `weatherFor(month)`. The hub places Sam left of the lift (`hub-mech`), with a speech bubble on each tap (`hub-bubble`). The garage windows show snow, rain or clear skies by month (`weatherArt` in `js/ui/scene-garage.js`; the scene redraws when the season changes).
+- Music: `js/core/music.js` (pure): `musicPlan({ screen, level, moment })` gives tiers of tracks, best first; `pickTracks` takes the first tier with files; `musicMoment(name, on)` lets the race, awards night and the Legend ceremony claim the music while open. `js/core/audio.js` gained `setPlaylist`: tracks of a tier take turns (no loop, the next starts when one ends), a lone track loops, `music_legend` plays once. `js/main.js` calls `updateMusic` on every screen change, level change, home screen change and moment. Twelve music slots (`music_home`, `music_garage`, `music_garage_2`, `music_studio`, `music_track`, `music_factory`, `music_factory_2`, `music_global`, `music_global_2`, `music_race`, `music_awards`, `music_legend`), all listed in `docs/ASSETS.md`.
+- Big moments: `openLevelUp(level, onClose, state)` is a staged celebration (spinning rays, gold medal, Sam, unlock cards popping in, confetti); `openReveal` is a press event (spotlights, a stand, a crowd with cameras flashing; the cover flies off with a flash, a light sweep and confetti); the review's score counts up as the stamp lands (`countUp`); the top bar's cash rolls to its new value with a glow (`rollCash` in `js/ui/topbar.js`); coins fly from the lift car to the cash when cars sell on the hub (`coinBurst` in `js/ui/kit.js`). All of it respects reduced motion. `h()` in `js/ui/dom.js` now accepts a style string.
+- Test hooks `BNM.showLevelUp(level)`. Audit views `level-up`, `level-up-4`, `hub-sam`, `reveal-off`.
+- Checks: see the 0.15.0 upload entry.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test.
@@ -272,9 +283,9 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 - Every new system is tuned by bots and tests, not by people. The bots never use the Ad Maker's overclaims, the auto show's concept option, the loan or most events on purpose, so those numbers are set by hand.
 - Races can be watched (0.11.0), but the player cannot steer or influence a race while it plays; it shows a result already decided. Rival car launches are news only.
 - The museum is still text and drawn cars. The stage, host, trophy and race scenery are Claude's code-drawn first versions.
-- The mechanic, the road tester (0.9.2) and the awards host (0.11.0) have code-drawn portraits. The banker, investor, inspector, crash-test dummy, star hires and buyer faces are not drawn or used yet.
+- Every character now has a code-drawn portrait (0.15.0): the mechanic Sam, the road tester, the host, the banker, the investor, the inspector, the shopkeeper, the crash-test dummy, the eight star hires and the eight buyer groups. They are Claude's first versions; the owner's portraits replace them by file.
 - The visual overhaul is still code-drawn art made by Claude, so it does not meet upload-gate item 2 (the owner replacing or refining the required art slots), and Playgama item 4.3.1 still needs the owner's judgement. The player's logo keeps its own style (it is the player's design). The icons are the same set as before.
-- No new audio slots were added for the new features; the game is still silent.
+- The game is still silent. 0.15.0 added the music system and twelve music slots, but no music: every track must be a file the owner supplies (or, if the owner agrees, free-licence music Claude finds).
 
 ### Going broke: how it is built
 
@@ -292,7 +303,7 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 - No rewarded ad has been seen for real. The grant was tested with the local stand-in above. Confirm in the Playgama QA tool that the button appears, that closing the ad early pays nothing, and that watching it pays once.
 - The rewarded placement is called `investor_grant`. The Bridge config file has no rewarded placements listed; if a platform needs one mapped, add it to `playgama-bridge-config.json`.
 - None of the bots ever goes below zero, so the overdraft and rescue numbers are tuned by hand, not by bots. A careless bot that overspends would be worth adding.
-- The rescue buttons are plain lists; the `banker` and `investor` portraits are not used yet.
+- The rescue deals now show the bank manager and a face for each deal (0.15.0).
 - The bank loan was built in session 8 (loan card on the Money screen).
 
 ### Factory: gaps and caveats
@@ -351,7 +362,7 @@ Last updated: end of session 8 (0.14.0). Session 6 built the Test Track and revi
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.14.0 (the test build artifact, or the QA tool): does the Level 2 tour make the factory and the Test Track clear, do children find the showroom (tap the car on the lift) and enjoy it, are the trophies worth chasing, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
-2. Ask the owner which idea in `docs/IDEAS.md` to build next (all of group B and C1 are built; C2 more faces, C3 fewer numbers at Level 1, then group D, are next).
+1. Ask the owner what they found play-testing 0.15.0 (the test build artifact, or the QA tool): do the new faces, Sam in the garage, the level-up and launch moments feel exciting, does the Level 2 tour make the factory and the Test Track clear, do children find the showroom (tap the car on the lift) and enjoy it, are the trophies worth chasing, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
+2. Ask the owner whether Claude may look for free-licence (CC0) music and sounds to fill the slots, which would relax the rule that the owner supplies every sound; until then the game is silent. Then which idea in `docs/IDEAS.md` to build next (all of group B, C1 and C2 are built; C3 fewer numbers at Level 1, then group D, are next).
 3. Ask the owner to answer question S13 (how long the whole game should be), then retune Level 4's earnings and add growth at Levels 3 and 4 to match.
 4. Sound and art: wire any files the owner has supplied. More portraits (banker, investor, inspector, host, star hires) use the same template in `js/ui/portraits.js`.
