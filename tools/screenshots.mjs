@@ -198,6 +198,9 @@ function audit() {
   }
   // Text drawn inside the scene
   for (const tx of app.querySelectorAll('svg text')) {
+    // Lettering inside the player's own badge is part of the badge picture (on a cap, a car, a poster): the
+    // brand's name is always on screen as real text too, in the top bar and on the garage sign.
+    if (tx.closest('svg.logo')) continue;
     const r = tx.getBoundingClientRect();
     if (r.height && r.height < 14) problems.push(`scene text ${r.height.toFixed(1)}px high: "${tx.textContent}"`);
     const host = tx.closest('.hub-scene');

@@ -188,17 +188,23 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onO
       liftCar.setAttribute('aria-label', t('showroomHall.liftHint', { model: working.name }));
       liftCar.title = t('showroomHall.liftHint', { model: working.name });
     }
-    // Sam stands on the floor just left of the lift, about as tall beside the car as a person would be.
+    // Sam stands on the floor just left of the car on the lift, about as tall beside it as a person would
+    // be, never over the car or the trophy button (both can be tapped). With no room, Sam stays out of sight.
     const carW = Math.min(built.lift.w * 1.08, r.width * 0.55);
+    const carLeft = built.lift.x + built.lift.w / 2 - carW / 2;
     const figH = Math.min(r.height * 0.5, carW * 0.46);
-    const figW = (figH * 40) / 84; const boxW = Math.max(44, figW);
-    const figX = built.lift.x - figW * 0.5;
-    mech.hidden = figX < 2 || figH < 44;
+    const boxW = Math.max(44, (figH * 40) / 84);
+    const boxLeft = carLeft - boxW - 2;
+    const boxBottom = Math.max(2, r.height - built.lift.top - r.height * 0.045);
+    const boxTop = r.height - boxBottom - figH;
+    const tb = { left: parseFloat(trophyBtn.style.left) || 0, top: parseFloat(trophyBtn.style.top) || 0, w: tbW, h: tbH };
+    const hitsTrophy = boxLeft < tb.left + tb.w && boxLeft + boxW > tb.left && boxTop < tb.top + tb.h && boxTop + figH > tb.top;
+    mech.hidden = boxLeft < 2 || figH < 44 || hitsTrophy;
     if (!mech.hidden) {
       mech.innerHTML = mechanicFigure(brandHexes(s));
       mech.style.height = `${figH}px`; mech.style.width = `${boxW}px`;
-      mech.style.left = `${figX - (boxW - figW) / 2}px`;
-      mech.style.bottom = `${Math.max(2, r.height - built.lift.top - r.height * 0.045)}px`;
+      mech.style.left = `${boxLeft}px`;
+      mech.style.bottom = `${boxBottom}px`;
     } else bubble.hidden = true;
   }
   new ResizeObserver(drawScene).observe(scene);

@@ -52,7 +52,8 @@ function drawMechanic(mood, [one, two], logo) {
   const u = `pm${serial}`;
   const skin = '#c68b5e'; const hair = '#3b2a20';
   const cap = one; const overalls = mixHex(one, '#1d2026', 0.35);
-  const badge = logo ? renderLogo(logo, { colours: [one, two] }).replace('<svg ', '<svg x="45.6" y="19" width="8.8" height="8.8" ') : '';
+  // The cap badge is far too small for lettering, so it shows the badge without its text.
+  const badge = logo ? renderLogo({ ...logo, layers: logo.layers.filter((l) => l.kind !== 'text') }, { colours: [one, two] }).replace('<svg ', '<svg x="45.6" y="19" width="8.8" height="8.8" ') : '';
   return `<svg viewBox="0 0 100 100" aria-hidden="true" class="portrait">${bust(u, { bg: mixHex(one, '#2a2b30', 0.55), cloth: overalls, skin })}
       <path d="M33 38C32 30 34 26 36 25L64 25C66 26 68 30 67 38C64 33 58 31 50 31C42 31 36 33 33 38Z" fill="${hair}"/>
       <path d="M30.5 31C30.5 18 39 13 50 13C61 13 69.5 18 69.5 31Z" fill="${cap}"/>
