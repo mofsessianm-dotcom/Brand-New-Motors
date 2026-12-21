@@ -2655,3 +2655,12 @@ test('music follows the screen, the level and the big moments, and falls back to
   musicMoment('race', false);
   assert.equal(currentMoment(), null);
 });
+
+test('every supplied sound has its licence recorded, and every music slot has a track', async () => {
+  const { ASSET_MANIFEST } = await import('../js/data/asset-manifest.js');
+  const licences = readFileSync(new URL('../assets/LICENCES.md', import.meta.url), 'utf8');
+  for (const [dir, files] of Object.entries(ASSET_MANIFEST.audio)) {
+    for (const [name, exts] of Object.entries(files)) for (const ext of exts) assert.ok(licences.includes(`audio/${dir}/${name}.${ext}`), `${dir}/${name}.${ext} is in assets/LICENCES.md`);
+  }
+  for (const slot of AUDIO_SLOTS.filter((a) => a.dir === 'music')) assert.ok(ASSET_MANIFEST.audio.music && ASSET_MANIFEST.audio.music[slot.name], `${slot.name} has a file`);
+});

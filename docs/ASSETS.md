@@ -35,7 +35,7 @@ Music tracks, `factory_loop` and the engine loops repeat end to start, so each f
 
 ### Music
 
-Folder: `assets/audio/music/`. Music loads after the game is playable, so it does not slow the start, and each track is fetched only when it is first needed. The game picks the music for the screen, the brand's level and any big moment on show (a race, awards night, the Legend). When a place has two tracks, they take turns: each plays to its end, then the other starts, so those two need clean endings rather than seamless loops. A track that plays alone loops, so it must loop with no audible gap: the last beat leads straight back into the first. A slot with no file falls back to the nearest music that has one (a missing `music_track` plays the garage music, a missing `music_factory_2` lets `music_factory` loop on its own), so the game is never silent just because one track is missing.
+Folder: `assets/audio/music/`. All twelve slots are filled (0.16.0) with public-domain (CC0) tracks from FreePD that Claude chose with the owner's approval; `assets/LICENCES.md` lists each track and composer. A file the owner drops in with the same name replaces one. Music loads after the game is playable, so it does not slow the start, and each track is fetched only when it is first needed. The game picks the music for the screen, the brand's level and any big moment on show (a race, awards night, the Legend). When a place has two tracks, they take turns: each plays to its end, then the other starts. A track that plays alone starts again from the top when it ends. So every track needs a clean ending (a final chord or a short fade), not a seamless loop. A slot with no file falls back to the nearest music that has one (a missing `music_track` plays the garage music, a missing `music_factory_2` lets `music_factory` loop on its own), so the game is never silent just because one track is missing.
 
 | File | Phase | Where it plays | What it should sound like | Length |
 | --- | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ Optional, for a later polish pass: `turbo_whistle.mp3` and `supercharger_whine.m
 
 ### Size budget
 
-Phase 1 effects and the first engine loop should total under 1 MB. Each music track should be under 1.5 MB.
+Phase 1 effects and the first engine loop should total under 1 MB. Each music track should be about 2 MB or less (the supplied tracks are 2.5 minutes at 96 kbps stereo, about 1.8 MB).
 
 ## 2. Art
 

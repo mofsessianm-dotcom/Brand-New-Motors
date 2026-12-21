@@ -180,11 +180,8 @@ export function setPlaylist(plan) {
   playlistKey = key;
   playlist = tracks;
   if (!tracks.length) { stopMusic(); return; }
-  if (music && tracks.includes(music.name)) {
-    // Still welcome: keep it, but it must now loop on its own or hand over to the next one.
-    music.source.loop = tracks.length === 1 && !MUSIC_ONCE.includes(music.name);
-    return;
-  }
+  // Still welcome: keep it playing; when it ends, the next track of the new list follows.
+  if (music && tracks.includes(music.name)) return;
   setMusic(tracks[0]);
 }
 
@@ -198,11 +195,15 @@ function stopMusic() {
   music = null;
 }
 
-// When a track of a playlist ends, the next one starts.
+// Music tracks are songs with real endings, so they are not looped inside the buffer: when one ends,
+// the next of its list starts, or the same one again from the top when it plays alone. A one-off
+// (the Legend ceremony) just ends.
 function nextTrack(src) {
-  if (!music || music.source !== src || playlist.length < 2) return;
+  if (!music || music.source !== src) return;
+  if (MUSIC_ONCE.includes(music.name)) { music = null; return; }
   const at = playlist.indexOf(music.name);
-  setMusic(playlist[(at + 1) % playlist.length]);
+  const next = playlist.length ? playlist[(at + 1) % playlist.length] : music.name;
+  if (buffers.has(next)) startMusic(next); else setMusic(next);
 }
 
 // Chooses the music track. Loads it if needed and crossfades from the current one.
@@ -225,17 +226,14 @@ function startMusic(name) {
   }
   const src = ctx.createBufferSource();
   src.buffer = item.buffer;
-  // A track loops unless others take turns with it, or it is a one-off (the Legend ceremony).
-  src.loop = !(playlist.length > 1 && playlist.includes(name)) && !MUSIC_ONCE.includes(name);
-  src.loopStart = item.loopStart;
-  src.loopEnd = item.loopEnd;
+  src.loop = false;
   src.onended = () => nextTrack(src);
   const g = ctx.createGain();
   g.gain.setValueAtTime(0, now);
   g.gain.linearRampToValueAtTime(1, now + MUSIC_FADE_S);
   src.connect(g);
   g.connect(musicBus);
-  src.start(0, item.loopStart);
+  src.start(0);
   music = { name, source: src, gain: g };
   stats.musicStarted += 1;
 }

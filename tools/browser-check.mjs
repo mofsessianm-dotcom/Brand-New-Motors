@@ -3,7 +3,7 @@
 // audio and art slots. Needs the game served locally (npm start) and Playwright installed.
 //   node tools/browser-check.mjs [baseUrl]
 import { createRequire } from 'node:module';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +24,8 @@ function testWav() {
   for (let i = 0; i < n; i += 1) buf.writeInt16LE(i % 40 < 20 ? 3000 : -3000, 44 + i * 2);
   return buf;
 }
+const realFiles = new Map(); // real files the check replaced for a moment, put back at the end
+const testWritten = new Set(); // test files the check wrote
 const temp = [
   ['assets/audio/sfx/ui_tap.mp3', testWav()],
   ['assets/audio/engine/engine_i4.mp3', testWav()],
@@ -161,7 +163,7 @@ try {
   await page.locator('.hub-scene').click();
   await page.keyboard.press('KeyP');
   check('P pauses on desktop', await page.evaluate(() => BNM.state().paused));
-  check('a silent slot stays silent with no error', await page.evaluate(() => { const a = BNM.playSound('goal_done'); return a.unlocked && a.loaded.length === 0 && a.skippedNoFile > 0; }));
+  check('a silent slot stays silent with no error', await page.evaluate(() => { const a = BNM.playSound('goal_done'); return a.unlocked && !a.loaded.includes('goal_done') && a.skippedNoFile > 0; }));
 
   // ---- Brand Studio ----
   const brandOf = () => page.evaluate(() => JSON.stringify(BNM.state().brand));
@@ -817,8 +819,15 @@ try {
   check('no interstitial is requested straight after the rewarded ad', await page.evaluate((n) => BNM.state().report === null && BNM.metrics().storage.adRequests === n, adsBeforeGrant));
   await page.evaluate(() => { BNM.setRewarded(null); BNM.closeDialogs(); BNM.goto('hub'); });
 
+  // The music that ships with the game (public-domain tracks) decodes and plays once audio is unlocked.
+  await page.evaluate(() => { BNM.setSetting('muted', false); BNM.closeDialogs(); BNM.goto('hub'); });
+  await page.click('.hub-side .tab:nth-child(3)');
+  const realMusic = await page.waitForFunction(() => { const a = BNM.metrics().audio; return a.music && a.loaded.includes(a.music) && a.contextState === 'running' ? `${a.music} of ${a.playlist.join(', ')}` : false; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => '');
+  check('the game\'s own music plays on the hub', !!realMusic, realMusic);
+
   // Slots: drop files in, rebuild the manifest, reload. No code changes.
-  for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), data); }
+  // A slot that already has a real file is restored afterwards, never deleted.
+  for (const [p, data] of temp) { mkdirSync(join(root, p, '..'), { recursive: true }); if (existsSync(join(root, p))) realFiles.set(p, readFileSync(join(root, p))); writeFileSync(join(root, p), data); testWritten.add(p); }
   manifest();
   await page.reload(); await ready(page);
   await page.evaluate(() => BNM.setSetting('muted', false));
@@ -846,12 +855,13 @@ try {
   await page.waitForTimeout(500);
   check('the Car Designer switches to its own calmer track', await page.evaluate(() => BNM.metrics().audio.music === 'music_studio'));
   await page.evaluate(() => { BNM.goto('hub'); BNM.goto('track'); });
-  await page.waitForTimeout(500);
-  check('a screen whose track is missing falls back to the hub music', await page.evaluate(() => ['music_garage', 'music_garage_2'].includes(BNM.metrics().audio.music)));
+  await page.waitForFunction(() => BNM.metrics().audio.music === 'music_track', null, { timeout: 8000 }).catch(() => {});
+  check('the Test Track switches to its own track', await page.evaluate(() => BNM.metrics().audio.music === 'music_track'));
   await page.evaluate(() => BNM.goto('hub'));
   check('a dropped-in frame replaces the drawn panel, in the brand colour', slots.panel && slots.border.startsWith('url("data:image/svg') && !/ff00ff/i.test(slots.frame));
 } finally {
-  for (const [p] of temp) rmSync(join(root, p), { force: true });
+  // Only files this check wrote are touched: put a real one back, or remove the test one.
+  for (const p of testWritten) { if (realFiles.has(p)) writeFileSync(join(root, p), realFiles.get(p)); else rmSync(join(root, p), { force: true }); }
   manifest();
   check('no errors in the browser console', errors.length === 0, errors.slice(0, 3).join(' | '));
   await browser.close();
