@@ -125,7 +125,7 @@ export const BALANCE = {
   factory: {
     unlockLevel: 2, linesMax: 3, extraLinesLevel: 4,
     lineCost: [30000, 400000, 900000],   // setting up the first, second and third line
-    leasePerLine: 800,                   // a week
+    leasePerLine: [800, 5000, 10000],    // a week, for the first, second and third line (a bigger plant has bigger bills)
     levelMax: 5,
     levelCapacity: [3, 5, 8, 11, 15],    // what a station's machines can handle at levels 1 to 5
     upgradeCost: [8000, 20000, 50000, 120000], // to reach levels 2 to 5
@@ -359,6 +359,39 @@ export const BALANCE = {
     profitMin: [800, 3000, 9000, 25000, 60000], profitGrowth: 0.15,
     awarenessGain: [3, 2.5, 2, 1.5, 1.5], awarenessCap: 85,
     buildMin: 6, buildGrowth: 0.15,
+  },
+
+  // Special orders (js/sim/orders.js): a customer asks for a batch of cars that meet a brief, at a set price.
+  orders: {
+    level: 2,                                 // they start at Level 2
+    firstAfterWeeks: 3,                       // the first arrives this soon after reaching Level 2
+    gap: [8, 16],                             // weeks between new offers
+    offersMax: 2,                             // offers waiting at once
+    offerWeeks: 10,                           // an offer waits this long for an answer
+    deliveryWeeks: [0, 12, 14, 16, 16],       // weeks to deliver once accepted, by level
+    capacityShare: 0.3,                       // the batch is about this share of what the brand's fastest line (or the garage) builds in that time
+    countMin: [0, 4, 8, 16, 24], countMax: [0, 30, 90, 180, 260],
+    needMin: [0, 50, 56, 62, 66],             // lowest minimum a brief asks for a rating, by level
+    needSpread: 8,                            // up to this many points above it
+    needReach: 10,                            // never more than this many points above the brand's best car for that rating
+    twoNeedsLevel: 3,                         // from here a brief can ask for two ratings
+    bodyChance: 0.35,                         // chance a brief also asks for a body shape
+    pricePremium: [0, 0.1, 0.12, 0.15, 0.18], // the customer pays the middle of the group's budget plus this share
+    bonusShare: 0.12,                         // on completion, a bonus of this share of the order's value
+    reputation: 2,                            // Reputation with the customer's group for an order delivered in full
+    failReputation: 1,                        // lost with that group when the deadline passes
+    graceShare: 0.75, graceWeeks: 4,          // with this share delivered at the deadline, the customer waits this much longer, once
+  },
+
+  // Company buildings (js/sim/buildings.js): three levels each, bought with cash, with a weekly running cost.
+  // The price is an investment (it does not lower brand value); the running cost counts, like wages.
+  buildings: {
+    design_studio: { level: [2, 3, 4], cost: [60000, 400000, 1500000], upkeep: [200, 1000, 4000], ratings: { style: [3, 6, 9], comfort: [1, 2, 3] } },
+    proving_ground: { level: [2, 3, 4], cost: [50000, 350000, 1200000], upkeep: [150, 800, 3000], ratings: { reliability: [2, 4, 6], safety: [1, 2, 3] } },
+    showroom: { level: [2, 3, 4], cost: [90000, 500000, 1800000], upkeep: [250, 1200, 4500], demand: [0.05, 0.1, 0.15] },
+    wind_tunnel: { level: [3, 4, 5], cost: [300000, 900000, 4000000], upkeep: [800, 2500, 6000], ratings: { efficiency: [3, 6, 9], performance: [1, 2, 3] } },
+    academy: { level: [3, 4, 5], cost: [250000, 800000, 3500000], upkeep: [700, 2000, 5000], faultCut: [0.08, 0.16, 0.24] },
+    headquarters: { level: [3, 4, 5], cost: [400000, 1200000, 5000000], upkeep: [1000, 3000, 7500], models: [1, 1, 1], reputation: [0.04, 0.08, 0.12], reputationMax: 90 },
   },
 
   legend: {

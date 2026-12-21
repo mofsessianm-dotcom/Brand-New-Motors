@@ -2,6 +2,7 @@
 // advisor bar with a button that goes there, so the player always knows what they are working towards.
 // Pure: returns { key, screen, play } where key names the line in STRINGS.advice.
 import { goalsForLevel } from './goals.js';
+import { orderFit, orderPlan } from './orders.js';
 
 // For each level goal: the screen where the player works on it.
 const GOAL_SCREENS = {
@@ -18,6 +19,13 @@ export function nextStep(state) {
   if (!s.models.length && !s.prototype) return { key: s.designs.length ? 'first_price' : 'first_design', screen: 'design' };
   if (!s.models.some((m) => m.onSale) && !s.prototype) return { key: 'nothing_on_sale', screen: 'design' };
   if (s.paused) return { key: 'press_play', screen: null, play: true };
+  // A special order one of the cars on sale can take and finish in time: an easy win, so it comes first.
+  if (s.orders && !s.orders.active) {
+    for (const o of s.orders.offers) {
+      const m = s.models.find((x) => x.onSale && orderFit(s, o, x).ok && orderPlan(s, o, x).ok);
+      if (m) return { key: 'order_ready', screen: 'market', count: o.count, model: m.name };
+    }
+  }
   if (s.legend && s.legend.week !== null) return { key: 'challenge', screen: null };
   const goal = goalsForLevel(s.level).find((g) => !(g.id in s.goalsDone));
   if (goal) return { key: `goal_${goal.id}`, screen: GOAL_SCREENS[goal.id] ?? null, goal: goal.id };

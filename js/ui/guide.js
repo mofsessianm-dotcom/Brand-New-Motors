@@ -26,7 +26,7 @@ export const adviceInBar = (root) => root.dataset.narrow !== '1' && !(root.datas
 export function adviceText(advice) {
   const goal = advice.goal && GOALS.find((g) => g.id === advice.goal);
   const target = goal ? (goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0)) : '';
-  return t(`advice.${advice.key}`, { target });
+  return t(`advice.${advice.key}`, { target, count: advice.count ? formatNumber(advice.count) : '', model: advice.model || '' });
 }
 
 export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
@@ -74,7 +74,7 @@ export function createGuide({ store, getScreen, root, onOpen, onPlay }) {
     el.hidden = false; el.classList.add('is-advice');
     label.hidden = false;
     text.textContent = adviceText(advice);
-    setFace(s, advice.key === 'rescue' || advice.key === 'overdraft' ? 'worried' : advice.key === 'level_up_soon' ? 'happy' : 'neutral');
+    setFace(s, advice.key === 'rescue' || advice.key === 'overdraft' ? 'worried' : advice.key === 'level_up_soon' || advice.key === 'order_ready' ? 'happy' : 'neutral');
     go.hidden = !advice.play && !advice.screen;
     go.querySelector('.btn-label').textContent = advice.play ? STRINGS.advice.play : advice.screen ? t('advice.go', { screen: STRINGS.screens[advice.screen].name }) : '';
     if (advice.play) point(PLAY);

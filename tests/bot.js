@@ -14,6 +14,11 @@ import { suggestPrice, monthlyDemand } from '../js/sim/market.js';
 import { prototypeCost, testsLeft, testsCost, fixCost, FOUND, FIXED } from '../js/sim/track.js';
 import { TESTS } from '../js/data/faults.js';
 import { EVENTS } from '../js/data/events.js';
+import { modelsFor, orderPlan } from '../js/sim/orders.js';
+import { buildingInfo, buildingsUpkeep } from '../js/sim/buildings.js';
+import { weekCosts } from '../js/sim/week.js';
+import { unitCost } from '../js/sim/factory.js';
+import { BUILDING_IDS } from '../js/data/buildings.js';
 import { fileURLToPath } from 'node:url';
 
 const act = (s, type, extra = {}) => reduce(s, { type, ...extra });
@@ -30,6 +35,37 @@ export function botTick(s) {
     s = act(s, 'takeRescue', { id: s.money.shares < B.money.sharesMax ? 'investor' : 'garage' });
   }
   return act(s, 'tick');
+}
+
+// Special orders: a sensible player takes one whenever a car on sale meets the brief and each car
+// earns something, and lets the rest go.
+export function botOrders(s) {
+  if (s.orders.active) return s;
+  for (const o of s.orders.offers) {
+    const pick = modelsFor(s, o).filter((m) => { const p = orderPlan(s, o, m); return o.price > unitCost(s, m.design) * 1.05 && p.spare >= p.need * 1.2; }).sort((a, b) => b.sold - a.sold)[0];
+    if (pick) return act(s, 'acceptOrder', { id: o.id, model: pick.id });
+  }
+  return s;
+}
+
+// Company buildings: the cheapest next level the brand can afford while keeping a cushion, as long as
+// recent profit covers every building's running cost three times over.
+export function botBuildings(s, reserve) {
+  const options = BUILDING_IDS.map((id) => ({ id, info: buildingInfo(s, id) })).filter((x) => x.info.next && s.level >= x.info.next.level)
+    .sort((a, b) => a.info.next.cost - b.info.next.cost);
+  const best = options[0];
+  if (!best || s.cash < best.info.next.cost * 1.5 + reserve) return s;
+  const recent = s.ledger.weeks.slice(-12);
+  const profit = recent.length ? recent.reduce((n, w) => n + w.income - weekCosts(w) + (w.other || 0) + (w.buildings || 0), 0) / recent.length : 0;
+  if (profit < (buildingsUpkeep(s) + best.info.next.upkeep) * 3) return s;
+  return act(s, 'buyBuilding', { building: best.id });
+}
+
+// Cars a week a line should add for the special order it is building, if any.
+export function orderPace(s, modelId) {
+  const a = s.orders.active;
+  if (!a || a.model !== modelId) return 0;
+  return Math.ceil((a.count - a.delivered) / Math.max(1, a.due - s.week)) + 1;
 }
 
 // A sensible player: a tidy hatchback at the suggested price, flyers when they run out,
@@ -101,6 +137,9 @@ function rampTarget(s, model, target) {
 
 function factoryPlayer(s) {
   if (s.flyers.weeksLeft === 0 && s.cash >= B.flyers.cost + 300) s = act(s, 'buyFlyers');
+  s = botOrders(s);
+  // Buildings wait until the line has proved itself.
+  if (s.stats.carsBuiltOnLine >= B.goalLineBuilds) s = botBuildings(s, RESERVE + 40000);
   if (!s.factory.lines.length) {
     const info = nextLineInfo(s);
     if (!info.ok || s.cash < info.cost + START_STOCK) return sensible(s);
@@ -120,7 +159,8 @@ function factoryPlayer(s) {
   const st = carStats(model.design, s.level);
   const demand = monthlyDemand(s, st.ratings, model.price) / B.weeksPerMonth;
   const stock = finishedOf(s, model.id); const waiting = backlogOf(s, model.id);
-  let target = Math.round(demand + (waiting > 0 ? 1 : 0) - (stock > B.factory.yardFree ? 1 : 0));
+  // A special order adds its cars once the line is running and the till can pay for the parts.
+  let target = Math.round(demand + (waiting > 0 ? 1 : 0) - (stock > B.factory.yardFree ? 1 : 0)) + (line.downtime === 0 && s.cash > 40000 ? orderPace(s, model.id) : 0);
   target = Math.max(1, Math.min(lineCapacity(line) + (waiting > 2 ? 1 : 0), target));
   if (s.week - model.launchedWeek < RAMP_WEEKS) target = rampTarget(s, model, target);
   target = Math.min(target, line.target + 1); // raise the pace one car at a time, so a parts order never empties the till

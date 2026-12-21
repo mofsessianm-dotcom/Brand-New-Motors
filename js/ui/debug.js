@@ -92,6 +92,35 @@ export function installDebug(game) {
     // Opens a random event now (test tools only).
     openEvent(id = 'paper') { store.dispatch({ type: 'debugOpenEvent', id }); return !!store.get().events.open; },
     marketTab(id) { api.goto('market'); return game.getMarket().debug.setTab(id); },
+    moneyTab(id) { api.goto('money'); return game.getMoney().debug.setTab(id); },
+    // Special orders. stage: 'offer' (one order a car on sale fits, and one it may not), 'active' (the fitting one taken, two weeks in).
+    ordersReady(stage = 'offer') {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      let o = store.get().orders;
+      for (const x of o.offers) api.dispatch({ type: 'declineOrder', id: x.id });
+      const model = store.get().factory.lines[0].modelId;
+      api.dispatch({ type: 'debugOrderOffer', fit: model });
+      api.dispatch({ type: 'debugOrderOffer' });
+      o = store.get().orders;
+      if (stage === 'active' && !o.active) {
+        api.dispatch({ type: 'acceptOrder', id: o.offers[0].id, model });
+        api.skipWeeks(2);
+      }
+      closeAllDialogs();
+      if (store.get().report) api.dispatch({ type: 'closeReport' });
+      return store.get().orders;
+    },
+    // Company buildings: a Level 4 brand with money and a few buildings up.
+    buildingsReady() {
+      api.factoryReady(4);
+      api.dispatch({ type: 'skipGuide' });
+      if (store.get().level < 4) api.setLevel(4);
+      api.addCash(4000000);
+      for (const id of ['design_studio', 'design_studio', 'showroom', 'headquarters']) api.dispatch({ type: 'buyBuilding', building: id });
+      closeAllDialogs();
+      return store.get().buildings;
+    },
     researchTab(id) { api.goto('research'); return game.getResearch().debug.setTab(id); },
     adMaker: (channel = 'radio') => { api.goto('marketing'); return !!game.getMarketing().debug.adMaker(channel); },
     showOverdraftForShot: () => game.showOverdraft(),

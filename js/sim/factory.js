@@ -107,10 +107,11 @@ export const totalFinished = (factory) => Object.values(factory.finished).reduce
 // One worker's weekly wage at a station: better machines need more skilled hands.
 export const wageAt = (station) => Math.round(F.wage * (1 + F.wageStep * (station.level - 1)));
 export const stationWeeklyCost = (station) => (station.robots ? F.robotUpkeep * station.level : station.workers * wageAt(station));
-export function lineWeeklyCost(line) {
-  return F.leasePerLine + line.stations.reduce((n, st) => n + stationWeeklyCost(st), 0);
+// index: the line's place in the factory (0 for the first line): later lines pay a bigger lease.
+export function lineWeeklyCost(line, index = 0) {
+  return F.leasePerLine[Math.min(index, F.leasePerLine.length - 1)] + line.stations.reduce((n, st) => n + stationWeeklyCost(st), 0);
 }
-export const factoryWeeklyCost = (state) => state.factory.lines.reduce((n, l) => n + lineWeeklyCost(l), 0);
+export const factoryWeeklyCost = (state) => state.factory.lines.reduce((n, l, i) => n + lineWeeklyCost(l, i), 0);
 
 // Everything the interface needs to know about one line.
 export function lineStatus(state, line) {
@@ -120,7 +121,7 @@ export function lineStatus(state, line) {
   return {
     model, caps, bottleneck: bottleneck(line), costs,
     defect: defectRate(line, cutOf(statsCtx(state))) + (model ? model.hiddenFaults || 0 : 0),
-    weeklyCost: lineWeeklyCost(line),
+    weeklyCost: lineWeeklyCost(line, Math.max(0, state.factory.lines.indexOf(line))),
     // Weeks of building each part will last at the current target, counting what is on its way.
     weeksLeft: line.stock.map((n, i) => (line.target > 0 ? (n + line.incoming[i]) / line.target : Infinity)),
   };

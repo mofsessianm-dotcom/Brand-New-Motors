@@ -1,7 +1,7 @@
 // The one place state changes. reduce(state, action) returns a new state and never touches the DOM.
 import { BALANCE as B } from '../data/balance.js';
 import { FLAVOUR_NEWS } from '../data/news.js';
-import { next, nextInt } from './rng.js';
+import { next, nextInt, seedFrom } from './rng.js';
 import { applyGoals } from './goals.js';
 import { PALETTE } from '../data/palette.js';
 import { FOCUS_IDS } from '../data/focus.js';
@@ -28,6 +28,8 @@ import { eventsWeek, chooseEvent, takeLoan, repayLoan } from './events.js';
 import { motorsportWeek, seasonEnd, seasonStart, showWeek, awardsNight, rulesWeek, recallCheck, enterTeam, leaveTeam, bookShow } from './level4.js';
 import { becomeLegend, challengeWeek } from './legend.js';
 import { targetsWeek } from './targets.js';
+import { ordersWeek, acceptOrder, declineOrder, makeOffer } from './orders.js';
+import { buyBuilding, buildingBonus, buildingsWeek } from './buildings.js';
 import { EVENTS } from '../data/events.js';
 const EVENT_IDS = EVENTS.map((e) => e.id);
 import { SLOTS as ALL_SLOTS } from '../data/parts.js';
@@ -87,6 +89,8 @@ function tickWeek(state) {
   s = recallCheck(s);
   s = challengeWeek(s, addNews);
   s = targetsWeek(s, addNews);
+  s = ordersWeek(s, addNews);
+  s = buildingsWeek(s);
   s = overdraftWeek(s, addNews);
 
   if (s.week % B.weeksPerYear === 0) {
@@ -204,7 +208,8 @@ const cleanPrice = (price, cost) => {
   return Number.isFinite(price) ? Math.max(min, Math.min(max, Math.round(price / B.market.priceStep) * B.market.priceStep)) : null;
 };
 export const modelsOnSale = (state) => state.models.filter((m) => m.onSale).length;
-export const modelsMax = (state) => B.modelsMax[(state ? state.level : 1) - 1];
+// The headquarters makes room for more models on sale.
+export const modelsMax = (state) => B.modelsMax[(state ? state.level : 1) - 1] + (state ? buildingBonus(state).models : 0);
 
 // A design may only use in-house bodies and chassis the brand has tooled up for.
 export const untooled = (state, design) => ALL_SLOTS.some((slot) => { const p = partOf(design, slot); return p.inhouse && !isTooled(state, p.id); });
@@ -267,6 +272,19 @@ export function reduce(state, action) {
       // When the overdraft has run out, time waits until the player picks a rescue deal (or the money turns up).
       if (state.money.rescueDue && state.cash < 0) return state;
       s = tickWeek(state);
+      break;
+    // ---------- Special orders and buildings ----------
+    case 'acceptOrder':
+      s = acceptOrder(state, Number(action.id), Number(action.model), addNews);
+      if (s === state) return state;
+      break;
+    case 'declineOrder':
+      s = declineOrder(state, Number(action.id));
+      if (s === state) return state;
+      break;
+    case 'buyBuilding':
+      s = buyBuilding(state, action.building, addNews);
+      if (s === state) return state;
       break;
     // ---------- Going broke ----------
     // ---------- Suppliers ----------
@@ -545,6 +563,18 @@ export function reduce(state, action) {
       if (!(action.branch in state.research.done) || !Number.isFinite(tier)) return state;
       const p = state.research.project;
       s = { ...state, research: { done: { ...state.research.done, [action.branch]: tier }, project: p && p.branch === action.branch ? null : p } };
+      break;
+    }
+    case 'debugOrderOffer': {
+      // Test tools: a special order now. With `fit`, its brief is one that model meets.
+      if (state.level < B.orders.level || state.orders.offers.length >= B.orders.offersMax) return state;
+      let [offer] = makeOffer(state, seedFrom(state.week * 7 + 101 + state.orders.seq));
+      const m = Number.isInteger(action.fit) ? state.models.find((x) => x.id === action.fit) : null;
+      if (m) {
+        const st = carStats(m.design, statsCtx(state));
+        offer = { ...offer, body: null, needs: offer.needs.map(([r]) => [r, Math.max(30, Math.round(st.ratings[r]) - 5)]) };
+      }
+      s = { ...state, orders: { ...state.orders, offers: [...state.orders.offers, offer], seq: offer.id } };
       break;
     }
     case 'debugSetFlag':

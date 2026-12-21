@@ -17,6 +17,9 @@ import { play } from '../core/audio.js';
 import { brandValue, brandValueParts, overdraftWeeksLeft, buyBackPrice } from '../sim/money.js';
 import { loanInfo, loanTerms } from '../sim/events.js';
 import { teamInfo, teamPace, teamExperience, rivalPace, showInfo, rulePenalties } from '../sim/level4.js';
+import { weekCosts } from '../sim/week.js';
+import { buildingsPane } from './buildings.js';
+import { ordersPane } from './orders.js';
 
 const head = (id, iconName) => h('header.screen-head', null, icon(iconName, 'screen-icon'),
   h('div.screen-head-text', null, h('h1.screen-title', { text: STRINGS.screens[id].name }), h('p.screen-blurb', { text: STRINGS.screens[id].blurb })));
@@ -33,13 +36,13 @@ function profitChart(rows) {
   return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="${STRINGS.money.chart}"><line x1="0" y1="50" x2="100" y2="50" stroke="#56628a" stroke-width="0.6"/>${bars}</svg>`;
 }
 
-export function createMoney({ store, onRescue }) {
+export function createMoney({ store, onRescue, initialTab = null }) {
   const M = STRINGS.money;
   let borrow = null; // the amount chosen on the loan slider
   const render = (mode) => {
     const s = store.get();
     const rows = mode === 'weeks'
-      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: w.parts + w.fixed + w.marketing + (w.other || 0) + (w.warranty || 0) + (w.investors || 0), built: w.built }))
+      ? s.ledger.weeks.slice(-12).map((w) => ({ label: t('money.weekLabel', { week: w.w }), income: w.income, costs: weekCosts(w), built: w.built }))
       : s.ledger.months.slice(-12).map((m) => ({ label: t('money.monthLabel', { year: Math.floor(m.m / 12) + 1, month: (m.m % 12) + 1 }), income: m.income, costs: m.costs, built: m.built }));
     for (const r of rows) r.profit = r.income - r.costs;
     if (!rows.length) return h('p.hint', { text: M.empty });
@@ -53,9 +56,10 @@ export function createMoney({ store, onRescue }) {
   };
   // The screen is drawn again whenever the week, the cash or the overdraft changes, keeping the open tab.
   const el = h('div.screen.money');
-  let tab = 'weeks';
+  let tab = initialTab || 'weeks';
   let drawn = '';
-  const keyOf = (st) => `${st.week}|${st.cash}|${JSON.stringify(st.money)}|${st.level}|${st.ledger.weeks.length}`;
+  const keyOf = (st) => `${st.week}|${st.cash}|${JSON.stringify(st.money)}|${st.level}|${st.ledger.weeks.length}|${JSON.stringify(st.buildings)}`;
+  let tabsHost = null;
   function build() {
   const s = store.get();
   drawn = keyOf(s);
@@ -65,11 +69,11 @@ export function createMoney({ store, onRescue }) {
   el.append(head('money', 'money'),
     h('div.scroll.money-top', null, h('div.stat-grid.money-tiles', null,
       statTile({ label: M.cash, value: formatMoney(s.cash), iconName: 'cash' }),
-      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - last.parts - last.fixed - last.marketing - (last.other || 0) - (last.warranty || 0) - (last.investors || 0)) : formatMoney(0) }),
+      statTile({ label: M.lastWeek, value: last ? formatMoney(last.income - weekCosts(last)) : formatMoney(0) }),
       statTile({ label: M.thisMonth, value: month ? formatMoney(month.income - month.costs) : formatMoney(0) }),
       valueTile(s)),
     standing(s), loanCard(s)),
-    tabs({ className: 'panel money-tabs', initial: tab, onChange: (id) => { tab = id; }, items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }] }),
+    tabsHost = tabs({ className: 'panel money-tabs', initial: tab, onChange: (id) => { tab = id; }, items: [{ id: 'weeks', label: M.weeks, render: () => render('weeks') }, { id: 'months', label: M.months, render: () => render('months') }, { id: 'buildings', label: STRINGS.buildings.tab, iconName: 'garage', render: () => buildingsPane(store) }] }),
     h('p.hint', { text: t('money.rentNote', { rent: formatMoney(B.garage.rent) }) }));
   }
   let seen = false;
@@ -79,7 +83,7 @@ export function createMoney({ store, onRescue }) {
     if (keyOf(st) !== drawn) build();
   });
   build();
-  return { el, leave() { stop(); return true; } };
+  return { el, leave() { stop(); return true; }, debug: { setTab: (id) => { tab = id; tabsHost.selectTab(id); return id; } } };
 
   // Brand value, with what it is made of one tap away.
   function valueTile(st) {
@@ -347,13 +351,15 @@ export function createMarketing({ store }) {
   return { el, leave() { stop(); return true; }, debug: { adMaker } };
 }
 
-export function createMarket({ store }) {
+export function createMarket({ store, onDesign, initialTab = null }) {
   const K = STRINGS.marketScreen;
   const state = () => store.get();
-  let tab = 'regions';
+  // Special orders lead once they have started (Level 2).
+  let tab = initialTab || (state().level >= B.orders.level ? 'orders' : 'regions');
   let buyerRegion = 'portside';
-  const panes = { regions: h('div.scroll.loop-list.loop-grid.mk-pane'), buyers: h('div.mk-buyers'), rivals: h('div.scroll.loop-list.loop-grid.mk-pane'), rankings: h('div.scroll.loop-list.mk-pane') };
+  const panes = { orders: h('div.mk-orders'), regions: h('div.scroll.loop-list.loop-grid.mk-pane'), buyers: h('div.mk-buyers'), rivals: h('div.scroll.loop-list.loop-grid.mk-pane'), rankings: h('div.scroll.loop-list.mk-pane') };
   const tabsHost = tabs({ className: 'panel market-tabs', initial: tab, onChange: (id) => { tab = id; render(); }, items: [
+    { id: 'orders', label: K.tabs.orders, iconName: 'goal', render: () => panes.orders },
     { id: 'regions', label: K.tabs.regions, iconName: 'market', render: () => panes.regions },
     { id: 'buyers', label: K.tabs.buyers, iconName: 'thumb_up', render: () => panes.buyers },
     { id: 'rivals', label: K.tabs.rivals, iconName: 'car_designer', render: () => panes.rivals },
@@ -479,13 +485,14 @@ export function createMarket({ store }) {
   }
 
   function render() {
-    if (tab === 'regions') regionsPane();
+    if (tab === 'orders') clear(panes.orders).append(ordersPane(store, { onDesign }));
+    else if (tab === 'regions') regionsPane();
     else if (tab === 'buyers') buyersPane();
     else if (tab === 'rivals') rivalsPane();
     else rankingsPane();
   }
   let drawn = '';
-  const keyOf = (st) => JSON.stringify([st.regions, st.rivals.war, st.rivals.rankings ? st.rivals.rankings.year : 0, st.level, Math.floor(st.cash / 5000), Object.keys(st.meters.awareness).length, Math.floor(st.week / 4), st.level4.rules.length, st.level4.awards.length]);
+  const keyOf = (st) => JSON.stringify([st.orders, st.models.length, st.regions, st.rivals.war, st.rivals.rankings ? st.rivals.rankings.year : 0, st.level, Math.floor(st.cash / 5000), Object.keys(st.meters.awareness).length, Math.floor(st.week / 4), st.level4.rules.length, st.level4.awards.length]);
   let seen = false;
   const stop = store.subscribe((st) => {
     if (!el.isConnected) { if (seen) stop(); return; }

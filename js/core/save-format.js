@@ -9,6 +9,8 @@ import { newMarketing } from '../sim/marketing.js';
 import { newStaff } from '../sim/staff.js';
 import { newRegions } from '../sim/regions.js';
 import { newRivals } from '../sim/rivals.js';
+import { newOrders } from '../sim/orders.js';
+import { newBuildings } from '../sim/buildings.js';
 import { newMaterials } from '../sim/materials.js';
 import { newEvents } from '../sim/events.js';
 import { newLevel4 } from '../sim/level4.js';
@@ -86,6 +88,9 @@ export const GAME_MIGRATIONS = {
   16: (d) => ({ ...d, legend: newLegend() }),
   // Version 18 adds monthly targets.
   17: (d) => ({ ...d, targets: newTargets() }),
+  // Version 19 adds special orders and company buildings. A brand already at Level 2 or above
+  // gets its first offer a few weeks after loading.
+  18: (d) => ({ ...d, orders: newOrders(), buildings: newBuildings() }),
 };
 export const SETTINGS_MIGRATIONS = {};
 

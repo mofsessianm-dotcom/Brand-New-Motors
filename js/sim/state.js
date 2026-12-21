@@ -24,11 +24,13 @@ import { newEvents, validateEvents } from './events.js';
 import { newLevel4, validateLevel4 } from './level4.js';
 import { newLegend, validateLegend } from './legend.js';
 import { newTargets, validateTargets } from './targets.js';
+import { newOrders, validateOrders } from './orders.js';
+import { newBuildings, validateBuildings } from './buildings.js';
 
 export const GUIDE_STEPS = ['design', 'price', 'sell', 'brand', 'done'];
 export const emptyYear = () => ({ sold: 0, income: 0, costs: 0, byModel: {} });
 
-export const GAME_VERSION = 18;
+export const GAME_VERSION = 19;
 
 export function createNewGame(seedValue) {
   const seed = seedFrom(seedValue);
@@ -87,6 +89,8 @@ export function createNewGame(seedValue) {
     level4: newLevel4(),   // motorsport, the auto show, awards, the standards board's rules, recalls
     legend: newLegend(),   // when the brand became a legend, and the endless challenges after
     targets: newTargets(), // this month's targets and the streak
+    orders: newOrders(),   // special orders: offers waiting, the one being delivered, and how many were done
+    buildings: newBuildings(), // the level of each company building (0 = not built)
   };
 }
 
@@ -168,6 +172,9 @@ export function validateState(s) {
   if (!validateLevel4(s.level4)) p.push('level4');
   if (!validateLegend(s.legend)) p.push('legend');
   if (!validateTargets(s.targets)) p.push('targets');
+  if (!validateOrders(s.orders)) p.push('orders');
+  if (!validateBuildings(s.buildings)) p.push('buildings');
+  if (s.orders && s.orders.active && Array.isArray(s.models) && !s.models.some((m) => m.id === s.orders.active.model)) p.push('orders.model');
   if (s.pendingReview !== null && !(Array.isArray(s.models) && s.models.some((m) => m.id === s.pendingReview && m.review))) p.push('pendingReview');
   return p;
 }

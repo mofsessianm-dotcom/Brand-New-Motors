@@ -16,6 +16,7 @@ import { teamWeeklyCost, rulePenalties } from './level4.js';
 import { staffWeeklyCost } from './staff.js';
 import { sellingIn, orderKey, parseOrder, dealerUpkeep, REGION_IDS } from './regions.js';
 import { statsCtx } from './research.js';
+import { buildingsUpkeep } from './buildings.js';
 
 const G = B.garage;
 const F = B.factory;
@@ -29,6 +30,9 @@ export function weeklyFixedCosts(state) {
 export const modelStats = (model, level) => carStats(model.design, level);
 
 export function emptyYear() { return { sold: 0, income: 0, costs: 0, byModel: {} }; }
+
+// Everything a week in the books cost.
+export const weekCosts = (w) => w.parts + w.fixed + w.marketing + (w.other || 0) + (w.warranty || 0) + (w.investors || 0) + (w.buildings || 0);
 
 // How well a car fits the brand's two focus areas: 1 fits, -1 contradicts, 0 neither.
 function focusFit(state, ratings) {
@@ -102,14 +106,15 @@ export function runWeek(stateIn, addNews) {
   }
 
   // What every sale does, however the car was built: money in, word of mouth, Reputation, Identity.
-  const sale = (m, order, st, fromLine) => {
+  // A special order's cars sell at the order's price instead of the sticker price.
+  const sale = (m, order, st, fromLine, price = m.price) => {
     const { group, region } = parseOrder(order);
     soldIn[region] = (soldIn[region] || 0) + 1;
     const area = awareness[region] || awareness.portside;
-    week.income += m.price;
-    m.sold += 1; m.revenue += m.price;
+    week.income += price;
+    m.sold += 1; m.revenue += price;
     carsSold += 1;
-    year.sold += 1; year.income += m.price;
+    year.sold += 1; year.income += price;
     year.byModel[m.id] = (year.byModel[m.id] || 0) + 1;
     // Word of mouth: the buyer's group hears most, everyone hears a little.
     for (const g of Object.keys(area)) area[g] = Math.min(100, area[g] + (fromLine ? F.awarenessPerSale : B.awareness.perSale) * (g === group ? 1 : 0.35));
@@ -126,6 +131,10 @@ export function runWeek(stateIn, addNews) {
     const fit = focusFit(s, st.ratings);
     identity = Math.max(0, Math.min(100, identity + (fit > 0 ? B.identity.perFitSale : fit < 0 ? B.identity.perMisfitSale : 0)));
   };
+
+  // A special order in progress: its model's cars go to the order first, at the order's price.
+  const order = s.orders && s.orders.active ? { ...s.orders.active } : null;
+  const orderModel = order ? models.find((x) => x.id === order.model && x.onSale) : null;
 
   // The factory builds, then finished cars go to the buyers who have waited longest.
   let builtOnLine = 0; let ownEngineBuilt = false;
@@ -145,6 +154,14 @@ export function runWeek(stateIn, addNews) {
         addWarranty(fac, takeFinished(fac, m.id), st.numbers.cost);
         cash += m.price;
         sale(m, group, st, true);
+        facWeek.sold += 1;
+      }
+      // A special order takes the cars left over once the waiting buyers are served, so it never keeps them waiting.
+      while (m === orderModel && fac.finished[m.id] && order.delivered < order.count) {
+        addWarranty(fac, takeFinished(fac, m.id), st.numbers.cost);
+        cash += order.price;
+        sale(m, order.group, st, true, order.price);
+        order.delivered += 1;
         facWeek.sold += 1;
       }
     }
@@ -185,6 +202,25 @@ export function runWeek(stateIn, addNews) {
     slots -= 1;
   }
 
+  // A special order built in the garage takes whatever time is left once the waiting buyers' cars are done.
+  if (orderModel && !onLine.has(orderModel.id) && !shortOfCash) {
+    const m = orderModel;
+    const st = carStats(m.design, statsCtx(s));
+    const slotPrices = slotCosts(m.design, statsCtx(s), s.suppliers, s.materials);
+    const cost = slotPrices.reduce((a, b) => a + b, 0);
+    while (slots > 0 && order.delivered < order.count && (cash + order.price >= cost || order.price >= cost)) {
+      cash += order.price - cost;
+      week.parts += cost; week.built += 1;
+      m.lastBuiltWeek = s.week;
+      slotSuppliers(m.design).forEach((id, i) => { if (id) supSpend[id] = (supSpend[id] || 0) + slotPrices[i]; });
+      slotNeeds(m.design).forEach((n) => { if (n) supSpend[`mat:${n.material}`] = (supSpend[`mat:${n.material}`] || 0) + n.need; });
+      year.costs += cost;
+      sale(m, order.group, st, false, order.price);
+      order.delivered += 1;
+      slots -= 1;
+    }
+  }
+
   // People forget, slowly.
   for (const area of Object.values(awareness)) {
     for (const g of Object.keys(area)) {
@@ -205,6 +241,9 @@ export function runWeek(stateIn, addNews) {
   const fixed = due + staffWeeklyCost(s) + dealerUpkeep(s) + loan.paid + teamWeeklyCost(s) + rules.fine;
   cash -= fixed;
   week.fixed = fixed;
+  // Company buildings' running costs, kept as their own line in the books.
+  const upkeep = buildingsUpkeep(s);
+  if (upkeep) { cash -= upkeep; week.buildings = upkeep; year.costs += upkeep; }
   week.marketing = s.weekSpend.marketing;
   week.other = s.weekSpend.other;
   year.costs += fixed + s.weekSpend.marketing + s.weekSpend.other;
@@ -254,14 +293,14 @@ export function runWeek(stateIn, addNews) {
   news.push(...supWeek.news);
 
   // Investors take their share of a profitable week.
-  const cut = investorCut(s, week.income - week.parts - week.fixed - week.marketing - (week.other || 0) - (week.warranty || 0));
+  const cut = investorCut(s, week.income - week.parts - week.fixed - week.marketing - (week.other || 0) - (week.warranty || 0) - (week.buildings || 0));
   if (cut) { cash -= cut; week.investors = cut; year.costs += cut; }
 
   // Books: recent weeks, and months summed from them.
   const weeks = [...s.ledger.weeks, week].slice(-B.ledgerWeeks);
   let months = s.ledger.months;
   const monthIndex = Math.floor((s.week - 1) / B.weeksPerMonth);
-  const cost = week.parts + week.fixed + week.marketing + week.other + (week.warranty || 0) + (week.investors || 0);
+  const cost = weekCosts(week);
   const last = months[months.length - 1];
   months = last && last.m === monthIndex
     ? [...months.slice(0, -1), { m: monthIndex, income: last.income + week.income, costs: last.costs + cost, built: last.built + week.built }]
@@ -277,6 +316,7 @@ export function runWeek(stateIn, addNews) {
       modelsOnSale: Math.max(s.stats.modelsOnSale, models.filter((m) => m.onSale).length),
     },
     flags: { ...s.flags, ownEngineFitted: s.flags.ownEngineFitted || ownEngineBuilt, inHouseBodyOrChassis: s.flags.inHouseBodyOrChassis || inhouseSold },
+    ...(order ? { orders: { ...s.orders, active: order } } : {}),
     factory: fac,
     meters: { identity: Math.round(identity * 100) / 100, awareness, reputation },
     ledger: { weeks, months },

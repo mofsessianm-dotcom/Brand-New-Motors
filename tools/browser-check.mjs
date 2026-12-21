@@ -469,6 +469,37 @@ try {
   check('the year-end Brand Rankings show seven brands with yours marked', await page.evaluate(() => document.querySelectorAll('.rk-row').length === 7 && document.querySelectorAll('.rk-row.is-me').length === 1));
   await page.evaluate(() => BNM.goto('hub'));
 
+  // ---- Special orders ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(110); BNM.pause(true); BNM.ordersReady('offer'); BNM.closeDialogs(); BNM.goto('hub'); BNM.goto('market'); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => BNM.closeDialogs());
+  check('at Level 2 the Market screen opens on its Orders tab, with offers to answer', await page.evaluate(() => document.querySelectorAll('.ord-card').length === 2 && /Orders/.test(document.querySelector('.market-tabs .tab.is-active').textContent)));
+  await page.click('.ord-card .ord-pick');
+  check('choosing a car shows each car on sale against the brief, with the best fit picked already', await page.evaluate(() => !!document.querySelector('.ord-pick-dialog') && !!document.querySelector('.ord-model[aria-pressed="true"]') && !document.querySelector('.ord-take').classList.contains('is-locked')));
+  await page.click('.ord-take');
+  check('taking the order starts it, and the Orders tab shows its progress', await page.evaluate(() => !!BNM.state().orders.active && !!document.querySelector('.ord-active') && !document.querySelector('.ord-pick-dialog')));
+  await page.click('.ord-card .ord-decline');
+  check('an offer can be turned down', await page.evaluate(() => BNM.state().orders.offers.length === 0 && !document.querySelector('.ord-card')));
+  await page.evaluate(() => BNM.goto('hub'));
+  check('the hub\'s Goals tab shows the order in progress', await page.evaluate(() => !!document.querySelector('.goal-list .ord-active') && /delivered/.test(document.querySelector('.goal-list .ord-active').textContent)));
+  await page.click('.goal-list .ord-see');
+  check('its button opens the Orders tab of the Market screen', await page.evaluate(() => !!document.querySelector('.screen.market') && /Orders/.test(document.querySelector('.market-tabs .tab.is-active').textContent)));
+  check('special order news reads as sentences', await page.evaluate(() => { BNM.goto('hub'); document.querySelectorAll('.hub-side .tab')[2].click(); const txt = document.querySelector('.news-list').textContent; return /Deal done: the /.test(txt) && !/order_|customerName/.test(txt); }));
+  await page.evaluate(() => BNM.goto('hub'));
+
+  // ---- Company buildings ----
+  await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(111); BNM.pause(true); BNM.buildingsReady(); BNM.closeDialogs(); BNM.moneyTab('buildings'); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => BNM.closeDialogs());
+  check('the Money screen\'s Buildings tab shows six buildings with pictures', await page.evaluate(() => document.querySelectorAll('.bld-card').length === 6 && document.querySelectorAll('.bld-card .bld-art > svg').length === 6));
+  check('bought buildings show their level and what they do', await page.evaluate(() => /Level 2 of 3/.test(document.querySelector('.bld-card[data-building="design_studio"]').textContent) && !!document.querySelector('.bld-card[data-building="design_studio"] .bld-now')));
+  await page.click('.bld-buy-proving_ground');
+  check('buying asks first, showing the price and the weekly running cost', await page.evaluate(() => !!document.querySelector('.bld-confirm') && /every week/.test(document.querySelector('.bld-confirm').textContent)));
+  await page.click('.bld-yes');
+  check('confirming builds it and takes the money', await page.evaluate(() => BNM.state().buildings.proving_ground === 1 && /Level 1 of 3/.test(document.querySelector('.bld-card[data-building="proving_ground"]').textContent)));
+  check('a building waiting for a higher brand level says so', await page.evaluate(() => { BNM.setLevel(2); BNM.goto('hub'); BNM.moneyTab('buildings'); return /Opens at brand level 3/.test(document.querySelector('.bld-card[data-building="wind_tunnel"]').textContent); }));
+  await page.evaluate(() => BNM.goto('hub'));
+
   // ---- Materials and the body shop ----
   await page.evaluate(() => { BNM.goto('hub'); BNM.newGame(101); BNM.pause(true); BNM.setLevel(3); BNM.dispatch({ type: 'skipGuide' }); BNM.addCash(300000); BNM.skipWeeks(4); BNM.closeDialogs(); BNM.goto('parts'); });
   check('at Level 3 the Parts screen shows the materials market with six materials', await page.evaluate(() => document.querySelectorAll('.mat-row').length === 6));

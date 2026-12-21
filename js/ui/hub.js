@@ -22,6 +22,7 @@ import { doorArt } from './door-art.js';
 import { heroDesign } from './home.js';
 import { nextStep } from '../sim/advice.js';
 import { adviceText, adviceInBar } from './guide.js';
+import { hubOrderCard, customerName } from './orders.js';
 
 export function goalText(goal) {
   const target = goal.cash ? formatMoney(goal.target) : formatNumber(goal.target || 0);
@@ -62,6 +63,8 @@ export function newsText(item) {
   if (item.key === 'review_out') params.magazine = STRINGS.review.magazine;
   if (params.channel && STRINGS.marketingScreen.channels[params.channel]) params.channelName = STRINGS.marketingScreen.channels[params.channel].toLowerCase();
   if (params.group && STRINGS.buyers[params.group]) params.groupName = STRINGS.buyers[params.group];
+  if (params.customer) params.customerName = customerName(params.customer);
+  if (params.building && STRINGS.buildings.names[params.building]) params.buildingName = STRINGS.buildings.names[params.building];
   if (params.event && STRINGS.events[params.event]) { params.eventTitle = STRINGS.events[params.event].title; params.eventResult = STRINGS.events[params.event].done[params.option] || ''; }
   if (typeof params.weekly === 'number') params.weekly = formatMoney(params.weekly);
   if (Number.isInteger(params.pos)) params.posName = STRINGS.ordinals[params.pos] || String(params.pos);
@@ -77,7 +80,7 @@ export function newsText(item) {
   return t(`news.${item.key}`, params);
 }
 
-export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay }) {
+export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay, onOpenOrders }) {
   const sceneArt = h('div.hub-scene-art');
   const editBtn = button({ iconName: 'edit', variant: 'round', title: STRINGS.brandEdit.button, onClick: onEditBrand, className: 'sign-edit' });
   const liftCar = h('div.hub-lift-car', { hidden: true });
@@ -219,6 +222,9 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay }) {
     }
     if (s.targets.streak > 0) card.append(h('p.target-streak', { text: t('targets.streak', { months: s.targets.streak, bonus: Math.round(B.targets.streakBonus * Math.min(s.targets.streak, B.targets.streakMax) * 100) }) }));
     goalsList.append(card);
+    // The special order in progress, or a nudge when one is waiting.
+    const order = hubOrderCard(store, { onSee: () => (onOpenOrders ? onOpenOrders() : onOpen('market')) });
+    if (order) goalsList.append(order);
     const goals = goalsForLevel(s.level);
     goalsList.append(h('p.list-head', { text: goals.length ? `${t('hub.goalsFor', { level: s.level })} · ${STRINGS.levelNames[s.level]}` : STRINGS.hub.legend }));
     // After the Legend ceremony: one endless challenge at a time.
@@ -277,7 +283,7 @@ export function createHub({ store, onOpen, onEditBrand, onOpenModel, onPlay }) {
         b.setAttribute('aria-label', locked ? `${STRINGS.screens[sc.id].name}. ${t('locked', { level: sc.level })}` : STRINGS.screens[sc.id].name);
       }
     }
-    const goalsKey = `${adviceInBar(document.getElementById('app'))}|${s.guide}|${s.paused}|${nextStep(s).key}|${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}`;
+    const goalsKey = `${adviceInBar(document.getElementById('app'))}|${s.guide}|${s.paused}|${nextStep(s).key}|${s.level}|${s.week}|${Object.keys(s.goalsDone).length}|${s.cash}|${JSON.stringify(s.stats)}|${JSON.stringify(s.flags)}|${JSON.stringify(s.legend)}|${JSON.stringify(s.targets)}|${JSON.stringify(s.orders)}`;
     if (goalsKey !== lastGoals) { lastGoals = goalsKey; renderGoals(s); }
     if (s.news !== lastNews) { lastNews = s.news; renderNews(s); }
     const carsKey = `${JSON.stringify(s.models.map((m) => [m.id, m.price, m.sold, m.queue.length, m.onSale, finishedOf(s, m.id), backlogOf(s, m.id), !!lineOfModel(s, m.id)]))}|${s.garage.tools}|${s.garage.helper}|${s.cash >= B.garage.toolsCost}|${s.cash >= B.garage.helperCost}|${s.brand.colours}|${s.prototype ? `${s.prototype.name}${s.prototype.done.length}` : ''}`;

@@ -26,7 +26,7 @@ import { teamInfo, teamPace, showInfo } from '../js/sim/level4.js';
 import { carScore } from '../js/sim/track.js';
 import { brandValue } from '../js/sim/money.js';
 import { overallReputation } from '../js/sim/meters.js';
-import { botTick, playLevel2 } from './bot.js';
+import { botTick, playLevel2, botOrders, botBuildings, orderPace } from './bot.js';
 import { fileURLToPath } from 'node:url';
 
 const act = (s, type, extra = {}) => reduce(s, { type, ...extra });
@@ -98,6 +98,8 @@ const RESERVE = 60000;
 export function latePlayer(s, mem) {
   const can = (cost, extra = 0) => s.cash >= cost + RESERVE + extra;
   const onSale = () => s.models.filter((m) => m.onSale);
+  s = botOrders(s);
+  s = botBuildings(s, RESERVE + 100000);
 
   // Prices once a month: whatever earns most with what can be built.
   if (s.week % 4 === 0) {
@@ -115,8 +117,8 @@ export function latePlayer(s, mem) {
     const st = carStats(model.design, ctx(s));
     const demand = monthlyDemand(s, st.ratings, model.price) / B.weeksPerMonth;
     const stock = finishedOf(s, model.id); const waiting = backlogOf(s, model.id);
-    let target = Math.round(demand + (waiting > 0 ? 1 : 0) - (stock > B.factory.yardFree ? 1 : 0));
-    target = Math.max(1, Math.min(lineCapacity(line) + (waiting > 2 ? 1 : 0), target, line.target + 1));
+    let target = Math.round(demand + (waiting > 0 ? 1 : 0) - (stock > B.factory.yardFree ? 1 : 0)) + orderPace(s, model.id);
+    target = Math.max(1, Math.min(lineCapacity(line) + (waiting > 2 ? 1 : 0), target, line.target + (orderPace(s, model.id) ? 4 : 1)));
     if (target !== line.target) s = act(s, 'setLineTarget', { line: line.id, target });
     const tip = s.factory.report ? s.factory.report.tip : null;
     if (tip && tip.line === s.factory.lines.indexOf(line) + 1 && (tip.id === 'hire' || tip.id === 'upgrade')) {

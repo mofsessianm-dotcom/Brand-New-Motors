@@ -27,9 +27,9 @@ export function validateMoney(m) {
 // What the name is worth, and the three things it is made of.
 export function brandValueParts(state) {
   const weeks = state.ledger.weeks;
-  // Operating profit: what selling cars earns, after parts, wages, bills and warranty. Investments
-  // (research, equipment, tooling, ads) do not make a brand worth less.
-  const profit = weeks.length ? weeks.reduce((n, w) => n + w.income - w.parts - w.fixed - (w.warranty || 0), 0) / weeks.length : 0;
+  // Operating profit: what selling cars earns, after parts, wages, bills, buildings' running costs and
+  // warranty. Investments (research, equipment, tooling, ads, buying a building) do not make a brand worth less.
+  const profit = weeks.length ? weeks.reduce((n, w) => n + w.income - w.parts - w.fixed - (w.warranty || 0) - (w.buildings || 0), 0) / weeks.length : 0;
   return {
     level: state.level * M.valuePerLevel,
     meters: Math.round((overallAwareness(state) + overallReputation(state)) * M.valuePerMeterPoint * state.level),

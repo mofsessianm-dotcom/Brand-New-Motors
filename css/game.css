@@ -1318,6 +1318,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .shop-card .segmented { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
 .shop-card .btn { align-self: flex-start; }
 .loan-card { flex-direction: column; align-items: stretch; }
+.loan-card > span:not(.icon) { flex: none; } /* in a column, the alert's 12rem basis would become empty height */
 .loan-card > .icon { display: none; }
 .loan-card .slider { width: 100%; }
 .loan-card .btn { align-self: flex-start; }
@@ -1506,3 +1507,66 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .review-stamp { grid-area: stamp; justify-self: end; width: 5.2rem; height: 5.2rem; }
   .review-heading { grid-area: head; }
 }
+
+/* ---------- Special orders (Market screen, Orders tab; hub card) ---------- */
+.mk-orders { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.mk-orders > .scroll { flex: 1 1 auto; }
+.ord-grid { display: grid; gap: var(--gap); }
+.ord-needs { gap: 0.4rem; }
+.ord-need { white-space: normal; border-radius: 0.8rem; }
+.ord-pay { font-weight: 800; font-size: 1.1rem; }
+.ord-active { box-shadow: inset 0.3rem 0 0 var(--accent), 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 18px -10px rgba(0, 0, 0, 0.7); }
+.ord-ok .icon { color: var(--good); }
+.ord-locked, .bld-locked, .bld-lock { display: flex; align-items: center; gap: 0.4rem; }
+.ord-locked .icon, .bld-locked .icon, .bld-lock .icon { flex: none; width: 1.2rem; height: 1.2rem; }
+.goal-list .ord-active, .goal-list .ord-nudge { flex: none; }
+.goal-list .ord-active.is-compact .panel-title, .goal-list .ord-nudge .panel-title { font-size: 1.05rem; }
+.ord-pick-body { display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
+.ord-models-scroll { max-height: min(50vh, 26rem); }
+.ord-models { display: flex; flex-direction: column; gap: 0.5rem; padding-right: 0.3rem; }
+.ord-model {
+  display: grid; grid-template-columns: minmax(5rem, 7.5rem) 1fr; gap: 0.7rem; align-items: center; text-align: left;
+  min-height: 44px; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); border: var(--line) solid var(--edge);
+  background: var(--well); color: inherit; font: inherit; cursor: pointer;
+}
+.ord-model[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); }
+.ord-model.is-off { cursor: default; opacity: 0.62; }
+.ord-car svg { width: 100%; height: auto; display: block; }
+.ord-model-text { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.ord-checks { gap: 0.35rem; }
+.ord-checks .chip { min-height: 2rem; white-space: normal; }
+.ord-yes .icon { color: var(--good); }
+.ord-no .icon { color: var(--bad); }
+
+/* ---------- Company buildings (Money screen, Buildings tab) ---------- */
+.bld-pane { flex: 1 1 auto; }
+.bld-grid { display: grid; gap: var(--gap); }
+.bld-total { white-space: normal; border-radius: 0.8rem; }
+.bld-art { align-self: stretch; aspect-ratio: 5 / 3; border-radius: var(--radius-sm); overflow: hidden; background: #1b2233; box-shadow: inset 0 0 0 1px var(--edge); }
+.bld-art svg, .bld-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bld-art-big { max-width: 26rem; width: 100%; margin: 0 auto 0.4rem; }
+.bld-card.is-locked .bld-art { filter: grayscale(0.5) brightness(0.8); }
+.bld-card .loop-card-head { justify-content: space-between; align-self: stretch; flex-wrap: wrap; }
+.bld-tier { min-height: 2rem; }
+.bld-card.is-built .bld-tier { border-color: color-mix(in srgb, var(--accent) 55%, var(--edge)); }
+.bld-now, .bld-next { display: flex; align-items: flex-start; gap: 0.4rem; }
+.bld-now .icon, .bld-next .icon { flex: none; width: 1.2rem; height: 1.2rem; margin-top: 0.1rem; }
+.bld-now .icon { color: var(--good); }
+.bld-next .icon { color: var(--accent); }
+.bld-max .icon { color: var(--warn); }
+.money-tabs > .tabs-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* The Money screen in the wide arrangement: cash, standing and the loan on the left, the tabs
+   (books and buildings) on the right at full height, so the building cards have room. */
+[data-shape="wide"] .money { grid-template-columns: minmax(17rem, 0.85fr) minmax(0, 1.5fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+[data-shape="wide"] .money > .screen-head, [data-shape="wide"] .money > .hint { grid-column: 1 / -1; }
+[data-shape="wide"] .money-top { grid-column: 1; grid-row: 2; }
+[data-shape="wide"] .money-tabs { grid-column: 2; grid-row: 2; }
+[data-shape="wide"] .money-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-shape="wide"][data-compact="1"] .money { grid-template-rows: minmax(0, 1fr); }
+[data-shape="wide"][data-compact="1"] .money-top, [data-shape="wide"][data-compact="1"] .money-tabs { grid-row: 1; }
+
+/* Five Market tabs on a narrow screen: words only, and a second row if they still do not fit. */
+.market-tabs > .tabs-bar { flex-wrap: wrap; }
+.market-tabs > .tabs-bar > .tab { flex: 1 0 auto; }
+[data-narrow="1"] .market-tabs .tab .icon { display: none; }

@@ -198,6 +198,7 @@ export async function loadGame(report, startedAt) {
   let priceTarget = null;
   const openPricing = (target) => { priceTarget = target; if (screens.current() === 'price') screens.show('hub', true); screens.show('price'); };
   const hub = createHub({
+    onOpenOrders: () => openMarketTab('orders'),
     store,
     onOpen: (id) => screens.show(id),
     onOpenModel: (id) => openPricing({ modelId: id }),
@@ -244,11 +245,15 @@ export async function loadGame(report, startedAt) {
     track.leave = () => { const ok = leave(); track = null; return ok; };
     return track;
   });
-  screens.register('money', () => createMoney({ store, onRescue: () => showRescue() }));
+  let money = null;
+  screens.register('money', () => { money = createMoney({ store, onRescue: () => showRescue() }); return money; });
   let marketing = null;
   screens.register('marketing', () => { marketing = createMarketing({ store }); return marketing; });
   let market = null;
-  screens.register('market', () => { market = createMarket({ store }); return market; });
+  // The Market screen can be opened straight at a tab (the hub's order card opens the Orders tab).
+  let marketTab = null;
+  const openMarketTab = (id) => { marketTab = id; if (screens.current() === 'market') screens.show('hub', true); screens.show('market'); };
+  screens.register('market', () => { market = createMarket({ store, initialTab: marketTab, onDesign: () => screens.show('design') }); marketTab = null; return market; });
   screens.register('cars', () => buildCarSheet(() => ({ colours: brandHexes(store.get()), logo: store.get().brand.logo })));
   screens.register('design', () => {
     designer = createDesigner({ store, getSettings: () => settings, newSeed: freshSeed, onWorkshop: () => screens.show('engines'), onSell: (design) => {
@@ -294,6 +299,7 @@ export async function loadGame(report, startedAt) {
     getMarketing: () => marketing,
     getResearch: () => research,
     getMarket: () => market,
+    getMoney: () => money,
     showLegend: () => showLegend(),
     showMuseum: () => showMuseum(),
     showFirstSale: () => { const s = store.get(); openFirstSale(s.models[0] || null, brandHexes(s), s.brand.logo); },

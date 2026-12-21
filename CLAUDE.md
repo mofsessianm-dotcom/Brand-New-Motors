@@ -114,7 +114,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8 (0.9.2). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
+Last updated: end of session 8 (0.10.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -135,6 +135,7 @@ Last updated: end of session 8 (0.9.2). Session 6 built the Test Track and revie
 | Whole-game bot (`tests/bot-late.js`) and pacing | Built. The game is shorter than the design's targets: see "Session 8: gaps and caveats" and question S13. |
 | Visual overhaul (dark showroom look, Archivo fonts, shaded cars, lit scenes) | Built in session 8. See "Session 8: the visual overhaul". |
 | Home screen, intro, next-step advisor, Road to Legend, monthly targets, slower weeks | Built in session 8. See "Session 8: onboarding and retention". |
+| Special orders, company buildings, money retune | Built in session 8 (0.10.0). See "Session 8: special orders and the money fix". |
 
 ### Test Track: how it is built
 
@@ -208,9 +209,21 @@ Last updated: end of session 8 (0.9.2). Session 6 built the Test Track and revie
 - Checks: `npm test` 92 of 92; browser check 171 of 171; layout audit of all 93 views (90 player-facing, plus the kit, test tools and logo sheet) at 15 sizes in both text sizes, 2,790 screenshots, 0 problems on player screens. The logo sheet, a test-tools page players never see, flags badge lettering under 14px on phones at normal text size, as it always would; earlier audits left it out.
 - Ideas for what to improve next, ranked, are in `docs/IDEAS.md` (owner asked; nothing there is approved).
 
+### Session 8: special orders and the money fix (0.10.0)
+
+- The owner chose ideas B1 and B2 from `docs/IDEAS.md`. Both are now in DESIGN.md (Special orders, Company buildings) with every number.
+- Special orders: `js/data/orders.js` (16 described customers, two per buyer group, never named), `js/sim/orders.js` (offers, briefs, `orderFit`, `orderPlan`, accept and decline, `ordersWeek`), deliveries inside `runWeek` (an order takes the cars left once the usual buyers are served, so it never keeps them waiting), `orders` in balance. Random choices use a generator derived from the seed and the week, so orders never shift the rest of the game's random numbers. Screens: `js/ui/orders.js` (the Market screen's new Orders tab, which leads from Level 2; the "Which car?" dialog with the best fit picked already; the hub's Goals-tab card). The advisor's `order_ready` step points at an order a car on sale can take and finish.
+- Company buildings: `js/data/buildings.js`, `js/sim/buildings.js` (`buildingInfo`, `buyBuilding`, `buildingBonus`, `buildingsUpkeep`, `buildingsWeek` for the headquarters' Reputation), `buildings` in balance. Effects reach cars through `statsCtx` (ratings and fault cut, buildings in its cache key), buyers through `verdicts` (the showroom), `modelsMax` (the headquarters) and Reputation. Running costs are `week.buildings` in the books (`weekCosts(w)` in `js/sim/week.js` adds up a week), counted in brand value; the price is not. Screens: `js/ui/buildings.js` (the Money screen's new Buildings tab, with a confirmation before each purchase) and `js/ui/building-art.js` (code-drawn pictures of the 24 `building_<id>_<level>` slots, in the brand colours, with the badge on the showroom and headquarters).
+- Money retune: the second and third lines' lease is now 5,000 and 10,000 a week (`factory.leasePerLine` is a list, `lineWeeklyCost(line, index)`); Level 5 buildings' top levels cost 3.5 to 5 million.
+- Save version 19 (orders, buildings) with a migration from 18. New actions `acceptOrder`, `declineOrder`, `buyBuilding`, test action `debugOrderOffer`. Test hooks `BNM.ordersReady('offer' | 'active')`, `BNM.buildingsReady()`, `BNM.moneyTab(id)`. Audit views `market-orders`, `market-order-active`, `order-pick`, `hub-order`, `money-buildings`, `building-confirm`.
+- Bots: `botOrders` (takes an order a car can finish with spare cars and earns on) and `botBuildings` (cheapest next level, with a cushion, while profit covers running costs three times over) in `tests/bot.js`; both bots raise a line's target for an order once the line is running.
+- Measured with the bots (before, then after): Level 2 at week 52 (unchanged; orders start at Level 2); Level 3 at weeks 295 to 440, average 356, then 294 to 408, average 354; Level 4 at 608 to 714, then 565 to 676; Level 5 at 720 to 1,008 (average 800), then 672 to 864 (average 776). Cash at the Legend: 7 to 35 million, then 1.1 to 16 million (median about 7 million). Bots deliver most orders they take (about 50 delivered, 8 missed across six whole games).
+- Fixed on the way: the bank loan box on the Money screen had 12rem of empty height (a flex basis in a column), which squeezed the tabs; on wide screens the Money screen now puts the cash cards and loan on the left and the tabs on the right. The Market screen's five tabs drop their icons and wrap to a second row on narrow screens.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test.
+- Money after 0.10.0: Level 4, with three lines, still earns about 150,000 a week, so cash at the Legend is still millions on some seeds. The bots buy every building they can by then; the rest of the fix depends on question S13. The building pictures are on the Buildings tab; the hub itself does not show them (the idea in `docs/IDEAS.md` said it would). Special orders and buildings are tuned by bots, not people.
 - Pacing: the bots reach Level 3 at weeks 316 to 497 (design: about 350), Level 4 at weeks 626 to 769 (design: about 950) and Level 5 at weeks 672 to 960 (design: about 1,900), so the whole game was about 80 minutes of play rather than 3 hours. With the slower 8-second week (session 8), the same week counts come to roughly 2 hours by the design's own conversion (40% of time paused, 1.5x average speed). A brand stops growing soon after each level-up, so the goals are met as soon as the new features are bought. Question S13 in `docs/QUESTIONS.md` asks the owner what to do.
 - Every new system is tuned by bots and tests, not by people. The bots never use the Ad Maker's overclaims, the auto show's concept option, the loan or most events on purpose, so those numbers are set by hand.
 - Motorsport races are shown as a points table and news lines; there is no race animation. Rival car launches are news only.
@@ -240,7 +253,7 @@ Last updated: end of session 8 (0.9.2). Session 6 built the Test Track and revie
 
 ### Factory: gaps and caveats
 
-- Money still piles up once a line runs: in the factory bot's seed 1, cash is about 63,000 at the end of Year 1 and over a million by Year 6, and the whole-game bot ends with 4.5 to 11 million. Research, dealerships, staff and marketing now exist but cost too little against a running factory's profit. Worth retuning after the owner's play-test.
+- Money once a line runs: before 0.10.0 the whole-game bot ended with 7 to 35 million and nothing to spend it on. Company buildings and the retune (see "Session 8: special orders and the money fix") bring that to 1.1 to 16 million, with the top buildings still to buy. Cash still reaches about a million by the end of Level 2 on most seeds, because only the first level of each Level 2 building opens there.
 - With one model on sale and a fully crewed line, a factory only just breaks even. The bot stays afloat because its second car arrives. A player who hires ahead of demand will now meet the overdraft.
 - The animation was measured in headless desktop Chromium (60 frames a second, worst frame 33 ms), not on a real low-end laptop.
 - The second and third lines are checked by tests and the layout audit, but not clicked through in the browser check.
@@ -289,7 +302,7 @@ Last updated: end of session 8 (0.9.2). Session 6 built the Test Track and revie
 
 ### Next session, in order
 
-1. Ask the owner what they found play-testing 0.9.2 (the test build artifact, or the QA tool): are the mechanic and road tester portraits what they wanted, is each screen's help clear enough for a child, does the badge creator do what they wanted, do the monthly targets feel fair? Fix anything broken first.
-2. Ask the owner which ideas in `docs/IDEAS.md` to build. Claude recommended special orders (B1) and fixing the late-game money pile-up (B2) first, then watchable races and ceremonies (B3).
-3. Ask the owner to answer question S13 (how long the whole game should be), then retune or add growth at Levels 3 and 4 to match (goes with B2).
+1. Ask the owner what they found play-testing 0.10.0 (the test build artifact, or the QA tool): do special orders feel worth doing and clear, are the buildings worth saving for, are the portraits what they wanted? Fix anything broken first.
+2. Ask the owner which idea in `docs/IDEAS.md` to build next. Claude recommended watchable races and ceremonies (B3).
+3. Ask the owner to answer question S13 (how long the whole game should be), then retune Level 4's earnings and add growth at Levels 3 and 4 to match.
 4. Sound and art: wire any files the owner has supplied. More portraits (banker, investor, inspector, host, star hires) use the same template in `js/ui/portraits.js`.

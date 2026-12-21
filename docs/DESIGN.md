@@ -198,7 +198,7 @@ Finished cars wait in the yard: four are stored free, each extra car costs 60 a 
 
 Each week the factory writes a short report: built, sold, in stock, waiting, lost, storage and warranty costs, the slowest station, and one suggestion.
 
-The factory supports up to three production lines. The second (400,000) and third (900,000) can be bought from Level 4.
+The factory supports up to three production lines. The second (400,000) and third (900,000) can be bought from Level 4. A bigger plant has bigger bills: the second line's lease is 5,000 a week and the third's 10,000 (changed in session 8 with the money fix, when they were 800 like the first).
 
 Factory sales move Reputation and Awareness less per car than hand-built ones, but every buyer group hears a share of each sale.
 
@@ -286,7 +286,7 @@ Star hires open at Level 3: three seats, eight invented specialists, each with a
 
 Cash, a weekly profit and loss, a bank loan sized by brand value, and the brand value figure itself.
 
-Brand value is one money figure: 4,000 for each brand level, plus 180 for each point of overall Awareness and Reputation times the brand level, plus 30 weeks of recent average operating profit: what selling cars earns after parts, wages, bills and warranty. Money put into research, equipment, tooling and ads does not make the brand worth less. The Money screen shows it, and a tap shows the three parts.
+Brand value is one money figure: 4,000 for each brand level, plus 180 for each point of overall Awareness and Reputation times the brand level, plus 30 weeks of recent average operating profit: what selling cars earns after parts, wages, bills, the buildings' running costs and warranty. Money put into research, equipment, tooling, ads and buying a building does not make the brand worth less. The Money screen shows it, and a tap shows the three parts.
 
 The investor grant is the one rewarded offer. It sits on the year-end report: 1,500 per brand level plus 2% of the year's income, at most 60,000. The button says an ad will play and how much it pays. It is hidden where rewarded ads are not supported, pays out only when the Bridge reports the ad was watched to the end, can be taken once per report, and a report whose grant was taken closes without an interstitial.
 
@@ -307,6 +307,32 @@ Going broke: when cash drops below zero at the end of a week, an event pauses th
   - The first production line can be set up again for half price, once.
 
 There is no game over screen.
+
+## SPECIAL ORDERS
+
+Added in session 8 at the owner's request (idea B1 in `docs/IDEAS.md`), so that designing a car stays at the centre of the middle of the game. From Level 2, every 8 to 16 weeks (the first about 3 weeks after reaching Level 2) a customer brings a brief. Customers are described, never named (a taxi firm, a driving school, a farm co-op: sixteen of them, two for each buyer group), so no invented company name can match a real one.
+
+- The brief: one rating at a minimum (the group's favourite), or two from Level 3; sometimes (about one in three) a body shape the brand can already build, with one rating. A minimum is 50 to 58 at Level 2, rising to 66 to 74 at Level 5, but never more than 10 points above the brand's best car for that rating, so a brief is always within reach of a better design.
+- The batch: about 30% of what the brand's fastest line (or the garage) builds in the delivery time, from 4 cars at Level 2 to 260 at Level 5. The price per car is the middle of the group's budget plus 10% (Level 2) to 18% (Level 5). Delivering the last car pays a bonus of 12% of the order's value and lifts Reputation with that group by 2.
+- An offer waits 10 weeks for an answer; two can wait at once. The player answers on the Orders tab of the Market screen: "Choose a car" lists every model on sale against the brief, what each car would earn, and whether it has enough spare cars to finish in time (the best one is picked already); "Turn down" lets it go. One order at a time.
+- Delivery takes 12 weeks at Level 2, 14 at Level 3 and 16 at Levels 4 and 5. The order's cars come from what is left once the usual buyers are served, so an order never keeps buyers waiting: to deliver it, the player raises the line's weekly target or upgrades the line (a model built in the garage uses the garage's spare time). Order cars sell at the order's price and count as sales.
+- Missing the deadline: the customer keeps what arrived (already paid) and Reputation with the group drops by 1. With three quarters delivered at the deadline, the customer waits 4 more weeks, once.
+- The hub's Goals tab shows the order in progress (delivered so far, weeks left, on track or behind) or a nudge when an offer is waiting, with a button to the Orders tab. The advisor names an order the player can take with a car already on sale, ahead of the level goal.
+
+## COMPANY BUILDINGS
+
+Added in session 8 at the owner's request (idea B2, "the money fix"): once a factory runs, cash piled up into the millions with nothing worth buying. Six buildings, each with three levels, bought one level at a time on the Buildings tab of the Money screen. Each card shows a picture that grows with the level, what the current and next level do, the price and the weekly running cost; buying asks first.
+
+| Building | Levels open at | Price | Running cost a week | Effect (level 1 / 2 / 3) |
+| --- | --- | --- | --- | --- |
+| Design Studio | 2, 3, 4 | 60,000 / 400,000 / 1,500,000 | 200 / 1,000 / 4,000 | +3/+6/+9 Style and +1/+2/+3 Comfort on every car |
+| Proving Ground | 2, 3, 4 | 50,000 / 350,000 / 1,200,000 | 150 / 800 / 3,000 | +2/+4/+6 Reliability and +1/+2/+3 Safety on every car |
+| Flagship Showroom | 2, 3, 4 | 90,000 / 500,000 / 1,800,000 | 250 / 1,200 / 4,500 | 5% / 10% / 15% more buyers everywhere |
+| Wind Tunnel | 3, 4, 5 | 300,000 / 900,000 / 4,000,000 | 800 / 2,500 / 6,000 | +3/+6/+9 Efficiency and +1/+2/+3 Performance on every car |
+| Training Academy | 3, 4, 5 | 250,000 / 800,000 / 3,500,000 | 700 / 2,000 / 5,000 | 8% / 16% / 24% fewer faults on the lines |
+| Headquarters | 3, 4, 5 | 400,000 / 1,200,000 / 5,000,000 | 1,000 / 3,000 / 7,500 | one more model on sale for each level, and Reputation grows by 0.04 / 0.08 / 0.12 a week with every group, up to 90 |
+
+Running costs are paid with the bills every week and shown as their own line in the books; they count in brand value's operating profit, but the price does not. With the bots playing as sensible players (taking orders and buying buildings when their profit covers the running costs three times over), the levels arrive within about 3% of the weeks they did before, and the cash at the Legend ceremony is 1.1 to 16 million instead of 7 to 35 million. Level 4, with three lines, still earns far more than it can spend; the remaining fix waits for question S13.
 
 ## PROGRESSION
 
@@ -377,9 +403,9 @@ Changed in session 8 at the owner's request (the first version had no start scre
 Added in session 8 at the owner's request. The game has to give a reason to keep playing at every scale of time:
 
 - Seconds: every sale shows its takings floating up from the cash readout; buyers react to a price change at once on the price screen; the car being built sits on the lift.
-- Minutes: monthly targets (below), launches and their magazine reviews, random events with a choice, the first sale of each new model.
+- Minutes: monthly targets (below), special orders from Level 2, launches and their magazine reviews, random events with a choice, the first sale of each new model.
 - A session: the level's four goals, each ticked off with a toast; the year-end report as a natural break that shows what sold and what is next; the advisor always naming the next step.
-- Long term: the Road to Legend and what each level opens (a factory and the Test Track, then regions and rivals, then motorsport, then the Legend), the Brand Rankings against six rivals, motorsport titles, awards, the museum, and endless challenges after the Legend.
+- Long term: company buildings to save for, the Road to Legend and what each level opens (a factory and the Test Track, then regions and rivals, then motorsport, then the Legend), the Brand Rankings against six rivals, motorsport titles, awards, the museum, and endless challenges after the Legend.
 
 Monthly targets (`js/sim/targets.js`, numbers in `targets` in the balance file): once the first car is sold, every month sets two targets (three from Level 3), chosen from: sell N cars this month (last month's sales plus 15%, at least one more, at least 2), make a profit this month (last month's plus 15%, at least 800 at Level 1 rising to 60,000 at Level 5), raise overall Awareness (by 3 at Level 1 down to 1.5; not offered above 85), and from the factory, build N cars on the line. Each target met pays a cash bonus at once (400 at Level 1, 1,500, 5,000, 15,000 and 40,000 at Level 5). Meeting every target in a month grows a streak that adds 10% to the bonus for each month, up to 50%; missing one resets it. Targets pay cash only, so they never shortcut a level goal (bots reach the levels at the same weeks with and without them).
 

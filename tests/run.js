@@ -34,6 +34,11 @@ import { retoolInfo, newFactory, stationCapacity, lineCapacities, lineCapacity, 
 import { newEngine, cleanEngine, engineStats, toolingFor, dynoCurve, coachTip, enginePart, makeOrBuy, soundSlot, litres, layoutsFor, validateEngine } from '../js/sim/engine.js';
 import { SHAPE_PATHS, EMBLEM_ART, accentArt, patternArt } from '../js/ui/logo-art.js';
 import { portrait, MOODS } from '../js/ui/portraits.js';
+import { buildingArt } from '../js/ui/building-art.js';
+import { CUSTOMERS } from '../js/data/orders.js';
+import { BUILDING_IDS } from '../js/data/buildings.js';
+import { newOrders, validateOrders, orderFit, orderPlan, makeOffer, modelPace } from '../js/sim/orders.js';
+import { newBuildings, buildingInfo, buildingBonus, buildingsUpkeep, validateBuildings } from '../js/sim/buildings.js';
 import { REAL_MAKERS } from '../js/data/makers.js';
 import { GOALS, STAT_KEYS, FLAG_KEYS } from '../js/data/goals.js';
 import { FLAVOUR_NEWS } from '../js/data/news.js';
@@ -2065,6 +2070,8 @@ test('a whole game: a sensible player becomes a Legend', () => {
   const bytes = Buffer.byteLength(writeGame(s)) * 2 + Buffer.byteLength(writeSettings(DEFAULT_SETTINGS));
   assert.ok(bytes < B.saveBudgetBytes, `save is ${bytes} bytes`);
   assert.deepEqual(readGame(writeGame(s)).week, s.week, 'the finished game saves and loads');
+  assert.ok(s.orders.done >= 1, `special orders delivered: ${s.orders.done}`);
+  assert.ok(BUILDING_IDS.filter((id) => s.buildings[id] > 0).length >= 4, `buildings: ${JSON.stringify(s.buildings)}`);
 });
 
 test('monthly targets: set after the first sale, paid when met, and a streak for meeting them all', () => {
@@ -2148,4 +2155,180 @@ test('the mechanic and the road tester are drawn in every mood, in the brand col
   }
   assert.ok(portrait('mechanic', 'neutral', { colours: ['#c8372d', '#ffffff'] }).includes('#c8372d'), 'the cap is in the brand colour');
   assert.ok(!portrait('mechanic', 'nonsense').includes('undefined'), 'an unknown mood falls back');
+});
+
+
+// ---------- Special orders ----------
+// A Level 2 brand with a factory line building one plain car, for the orders tests.
+function orderBrand(seed = 61) {
+  const r = playLevel2(seed, 140);
+  let s = r.state;
+  for (const o of s.orders.offers) s = reduce(s, { type: 'declineOrder', id: o.id });
+  return s;
+}
+
+test('special orders: none at Level 1, then offers arrive at Level 2, each a fair brief', () => {
+  let s = createNewGame(62);
+  s = reduce(s, { type: 'launchModel', design: cleanDesign({ ...newDesign('hatchback'), name: 'Wren' }), price: 7000 });
+  for (let i = 0; i < 40; i += 1) s = reduce(s, { type: 'tick' });
+  assert.equal(s.orders.offers.length, 0, 'no orders at Level 1');
+  s = reduce(s, { type: 'debugSetLevel', level: 2 });
+  for (let i = 0; i < 30; i += 1) s = reduce(s, { type: 'tick' });
+  assert.ok(s.orders.offers.length >= 1, 'an offer within a few weeks of Level 2');
+  assert.ok(s.news.some((n) => n.key === 'order_new'));
+  assert.deepEqual(validateState(s), []);
+  // Briefs never ask for more than the brand's best car plus the reach, nor for a body it cannot build.
+  for (let i = 0; i < 40; i += 1) {
+    const [o] = makeOffer({ ...s, week: s.week + i }, 1000 + i * 17);
+    assert.ok(validateOrders({ ...newOrders(), offers: [o] }), JSON.stringify(o));
+    const best = Math.max(...s.models.map((m) => carStats(m.design, statsCtx(s)).ratings[o.needs[0][0]]));
+    assert.ok(o.needs.every(([, min]) => min <= Math.max(B.orders.needMin[1] + B.orders.needSpread, Math.round(best) + B.orders.needReach)));
+    if (o.body) assert.ok(BODIES.find((b) => b.id === o.body).level <= s.level);
+    assert.ok(o.count >= B.orders.countMin[1] && o.count <= B.orders.countMax[1]);
+    assert.ok(o.price > 0 && o.bonus > 0);
+    assert.ok(CUSTOMERS.find((c) => c.id === o.cust).group === o.group);
+  }
+});
+
+test('special orders: accepted only with a car on sale that fits, delivered from spare cars, then paid', () => {
+  let s = orderBrand();
+  const model = s.factory.lines[0].modelId;
+  s = reduce(s, { type: 'debugOrderOffer', fit: model });
+  const offer = s.orders.offers[s.orders.offers.length - 1];
+  assert.ok(orderFit(s, offer, s.models.find((m) => m.id === model)).ok);
+  // A brief nothing meets cannot be taken.
+  const tough = { ...offer, id: offer.id + 50, needs: [[offer.needs[0][0], 99]] };
+  const withTough = { ...s, orders: { ...s.orders, offers: [...s.orders.offers.filter((o) => o.id !== offer.id), tough] } };
+  assert.equal(reduce(withTough, { type: 'acceptOrder', id: tough.id, model }), withTough);
+  s = reduce(s, { type: 'acceptOrder', id: offer.id, model });
+  assert.ok(s.orders.active && s.orders.active.model === model && s.orders.offers.every((o) => o.id !== offer.id));
+  assert.equal(reduce(s, { type: 'acceptOrder', id: offer.id, model }), s, 'one order at a time');
+  // Make room on the line, then let the weeks run until it is delivered.
+  const line = s.factory.lines[0];
+  s = reduce(s, { type: 'setLineTarget', line: line.id, target: B.factory.targetMax });
+  s = reduce(s, { type: 'debugAddCash', amount: 200000 });
+  const cashBefore = s.cash; const doneBefore = s.orders.done;
+  let weeks = 0;
+  while (s.orders.active && weeks < 40) { s = botTick(s); weeks += 1; }
+  assert.equal(s.orders.done, doneBefore + 1, `delivered in ${weeks} weeks: ${JSON.stringify(s.orders)}`);
+  assert.ok(s.news.some((n) => n.key === 'order_done' && n.params.cash === offer.bonus));
+  assert.ok(s.cash > cashBefore - 200000);
+  assert.deepEqual(validateState(s), []);
+});
+
+test('special orders: a missed deadline costs a little Reputation, nearly there earns a short wait, and offers expire', () => {
+  let s = orderBrand(63);
+  const model = s.factory.lines[0].modelId;
+  s = reduce(s, { type: 'debugOrderOffer', fit: model });
+  const offer = s.orders.offers[s.orders.offers.length - 1];
+  s = reduce(s, { type: 'acceptOrder', id: offer.id, model });
+  // Take the car off sale: nothing more can be delivered, so the deadline passes.
+  const a = s.orders.active;
+  s = { ...s, orders: { ...s.orders, active: { ...a, delivered: 0 } }, models: s.models.map((m) => (m.id === model ? { ...m, onSale: false } : m)) };
+  const rep = s.meters.reputation[a.group];
+  while (s.orders.active) s = reduce(s, { type: 'tick' });
+  assert.equal(s.orders.failed, 1);
+  assert.ok(s.meters.reputation[a.group] < rep + 0.5, 'Reputation with the group went down');
+  // Three quarters done at the deadline: the customer waits a few more weeks, once.
+  let t2 = { ...s, models: s.models.map((m) => (m.id === model ? { ...m, onSale: true } : m)) };
+  t2 = { ...t2, orders: { ...t2.orders, active: { ...offer, model, delivered: Math.ceil(offer.count * 0.8), due: t2.week + 1 } } };
+  t2 = reduce(t2, { type: 'tick' });
+  if (t2.orders.active) {
+    assert.ok(t2.orders.active.extended, 'the deadline was extended');
+    assert.ok(t2.news.some((n) => n.key === 'order_extended'));
+  } else assert.ok(t2.news.some((n) => n.key === 'order_done'), 'or the last cars arrived in time');
+  // An offer nobody answers leaves.
+  let t3 = orderBrand(64);
+  t3 = reduce(t3, { type: 'debugOrderOffer' });
+  const id = t3.orders.offers[t3.orders.offers.length - 1].id;
+  for (let i = 0; i <= B.orders.offerWeeks; i += 1) t3 = reduce(t3, { type: 'tick' });
+  assert.ok(!t3.orders.offers.some((o) => o.id === id));
+  assert.equal(validateOrders({ ...newOrders(), offers: [{ id: 1 }] }), false, 'a broken offer is refused');
+});
+
+test('special orders: the plan counts spare cars, and an order never takes cars from waiting buyers', () => {
+  const s = orderBrand(65);
+  const m = s.models.find((x) => x.id === s.factory.lines[0].modelId);
+  const plan = orderPlan(s, { count: 30, weeks: 10, needs: [], body: null }, m);
+  assert.equal(plan.pace, modelPace(s, m.id));
+  assert.ok(Math.abs(plan.spare - Math.max(0, plan.pace - plan.buyers)) < 1e-9);
+  assert.equal(plan.need, 3);
+  assert.equal(plan.ok, plan.spare >= 3);
+});
+
+test('special orders: every customer has words, and the advisor points at an order a car can take', () => {
+  for (const c of CUSTOMERS) assert.ok(STRINGS.orders.customers[c.id], c.id);
+  for (const key of ['order_new', 'order_accepted', 'order_done', 'order_failed', 'order_extended', 'building_built', 'building_upgraded']) assert.ok(STRINGS.news[key], key);
+  let s = orderBrand(66);
+  s = reduce(s, { type: 'debugOrderOffer', fit: s.factory.lines[0].modelId });
+  s = { ...s, paused: false };
+  const step = nextStep(s);
+  if (orderPlan(s, s.orders.offers[s.orders.offers.length - 1], s.models.find((m) => m.id === s.factory.lines[0].modelId)).ok) assert.equal(step.key, 'order_ready');
+});
+
+// ---------- Company buildings ----------
+test('buildings: bought one level at a time, opened by brand level, paid in cash, and run every week', () => {
+  let s = { ...orderBrand(67), buildings: newBuildings() };
+  s = reduce(s, { type: 'debugAddCash', amount: 3000000 });
+  assert.equal(buildingInfo(s, 'wind_tunnel').reason, 'level', 'the wind tunnel waits for Level 3');
+  assert.equal(reduce(s, { type: 'buyBuilding', building: 'wind_tunnel' }), s);
+  const cash = s.cash;
+  s = reduce(s, { type: 'buyBuilding', building: 'design_studio' });
+  assert.equal(s.buildings.design_studio, 1);
+  assert.equal(s.cash, cash - B.buildings.design_studio.cost[0]);
+  assert.equal(buildingInfo(s, 'design_studio').reason, 'level', 'level 2 of the studio waits for brand Level 3');
+  assert.equal(reduce(s, { type: 'buyBuilding', building: 'nope' }), s);
+  const poor = { ...s, cash: 10 };
+  assert.equal(reduce(poor, { type: 'buyBuilding', building: 'showroom' }), poor, 'not without the money');
+  // Running costs: in the books every week, and in brand value's operating profit; the price is not.
+  s = reduce(s, { type: 'buyBuilding', building: 'showroom' });
+  assert.equal(buildingsUpkeep(s), B.buildings.design_studio.upkeep[0] + B.buildings.showroom.upkeep[0]);
+  s = reduce(s, { type: 'tick' });
+  assert.equal(s.ledger.weeks[s.ledger.weeks.length - 1].buildings, buildingsUpkeep(s));
+  assert.ok(validateBuildings(s.buildings) && !validateBuildings({ ...newBuildings(), showroom: 4 }));
+  assert.deepEqual(validateState(s), []);
+});
+
+test('buildings: their effects reach every car, the buyers, the factory and the showroom limit', () => {
+  let s = orderBrand(68);
+  s = reduce(s, { type: 'debugSetLevel', level: 5 });
+  s = reduce(s, { type: 'debugAddCash', amount: 40000000 });
+  const m = s.models[0];
+  const before = carStats(m.design, statsCtx(s)).ratings;
+  const demandBefore = monthlyDemand(s, before, m.price);
+  const slots = modelsMax(s);
+  const cut = statsCtx(s).bonus.faultCut;
+  for (const id of BUILDING_IDS) for (let i = 0; i < 3; i += 1) s = reduce(s, { type: 'buyBuilding', building: id });
+  assert.ok(BUILDING_IDS.every((id) => s.buildings[id] === 3), JSON.stringify(s.buildings));
+  const after = carStats(m.design, statsCtx(s)).ratings;
+  for (const r of ['style', 'comfort', 'reliability', 'safety', 'efficiency', 'performance']) assert.ok(after[r] >= before[r], r);
+  assert.ok(after.style > before.style && after.efficiency > before.efficiency);
+  assert.ok(monthlyDemand(s, before, m.price) > demandBefore * 1.1, 'the showroom brings more buyers');
+  assert.equal(modelsMax(s), slots + 3, 'the headquarters makes room for three more models');
+  assert.ok(statsCtx(s).bonus.faultCut > cut, 'the academy cuts faults');
+  // The headquarters lifts Reputation slowly, up to its ceiling.
+  const low = { ...s, meters: { ...s.meters, reputation: Object.fromEntries(Object.keys(s.meters.reputation).map((g) => [g, 50])) } };
+  const next = reduce(low, { type: 'tick' });
+  assert.ok(Object.values(next.meters.reputation).some((v) => v > 50));
+  assert.ok(buildingBonus(s).reputation > 0);
+});
+
+test('buildings: every picture is drawn at every level, in the brand colours', () => {
+  const [logo] = randomLogo(77, 'Nova');
+  for (const id of BUILDING_IDS) for (let tier = 0; tier <= 3; tier += 1) {
+    const svg = buildingArt(id, tier, { colours: ['#2f6b4f', '#f4f6fa'], logo });
+    assert.ok(svg.includes('<svg') && svg.trim().endsWith('</svg>'), `${id} ${tier}`);
+    assert.ok(!/NaN|undefined|null|Infinity/.test(svg), `${id} ${tier}: clean markup`);
+    for (const key of ['names', 'blurbs']) assert.ok(STRINGS.buildings[key][id]);
+  }
+});
+
+test('save version 19: an older save gets empty special orders and no buildings', () => {
+  const s = createNewGame(69);
+  const old = { ...s };
+  delete old.orders; delete old.buildings;
+  const back = readGame(wrap(18, old));
+  assert.deepEqual(back.orders, newOrders());
+  assert.deepEqual(back.buildings, newBuildings());
+  assert.equal(GAME_VERSION, 19);
 });

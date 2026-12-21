@@ -3,6 +3,7 @@ import { BALANCE as B } from '../data/balance.js';
 import { BUYERS } from '../data/buyers.js';
 import { sellingIn, regionBuyers, regionBudget, coverage } from './regions.js';
 import { competition } from './rivals.js';
+import { buildingBonus } from './buildings.js';
 
 const M = B.market;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -56,7 +57,8 @@ export function verdict(ratings, price, buyer, awareness, reputation, opt = {}) 
 // reason taken from the region where that group buys most.
 export function verdicts(state, ratings, price, region) {
   // A brand with a factory has cars ready to drive away, and more people come looking.
-  const pull = state.factory && state.factory.lines.length ? M.factoryPull : 1;
+  // The flagship showroom brings more of them in, everywhere.
+  const pull = (state.factory && state.factory.lines.length ? M.factoryPull : 1) * (1 + buildingBonus(state).demand);
   const one = (id) => BUYERS.map((buyer) => {
     const aw = state.meters.awareness[id] ? state.meters.awareness[id][buyer.id] : 0;
     const comp = competition(state, id, buyer.id);

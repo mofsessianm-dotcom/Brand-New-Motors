@@ -5,6 +5,8 @@ import { BRANCHES, RESEARCH } from '../data/research.js';
 import { FOCUS_AREAS } from '../data/focus.js';
 import { RATINGS } from '../data/parts.js';
 import { staffRatings, staffFaultCut } from './staff.js';
+import { buildingBonus } from './buildings.js';
+import { BUILDING_IDS } from '../data/buildings.js';
 
 const R = B.research;
 
@@ -37,20 +39,24 @@ export function researchBonus(research) {
 // so it can be passed everywhere a level used to be. car.js reads `level` and `bonus` from it.
 const cache = new WeakMap();
 // The staff add to it too: the Design team and star hires put points on every car, and the Factory
-// team and the production chief cut faults.
+// team and the production chief cut faults. So do the company buildings (Design Studio, Proving Ground,
+// Wind Tunnel, Training Academy).
 export function statsCtx(state) {
   if (!state.research) return state.level;
   let byKey = cache.get(state.research);
   if (!byKey) { byKey = new Map(); cache.set(state.research, byKey); }
   const st = state.staff;
-  const key = st ? `${state.level}|${st.teams.design.size}.${st.teams.design.skill}|${st.teams.factory.size}.${st.teams.factory.skill}|${st.stars.join(',')}` : `${state.level}`;
+  const bld = state.buildings ? BUILDING_IDS.map((id) => state.buildings[id]).join('') : '';
+  const key = st ? `${state.level}|${st.teams.design.size}.${st.teams.design.skill}|${st.teams.factory.size}.${st.teams.factory.skill}|${st.stars.join(',')}|${bld}` : `${state.level}|${bld}`;
   let ctx = byKey.get(key);
   if (!ctx) {
     const bonus = researchBonus(state.research);
     const extra = staffRatings(state);
+    const built = buildingBonus(state);
     const ratings = { ...bonus.ratings };
     for (const [r, v] of Object.entries(extra)) ratings[r] = (ratings[r] || 0) + v;
-    ctx = { level: state.level, bonus: { ...bonus, ratings, faultCut: Math.min(0.85, bonus.faultCut + staffFaultCut(state)), hybrid: bonus.hybrid && state.level >= R.hybridLevel, electric: bonus.electric && state.level >= R.electricLevel, inhouse: bonus.inhouse && state.level >= R.inhouseLevel } };
+    for (const [r, v] of Object.entries(built.ratings)) ratings[r] = (ratings[r] || 0) + v;
+    ctx = { level: state.level, bonus: { ...bonus, ratings, faultCut: Math.min(0.85, bonus.faultCut + staffFaultCut(state) + built.faultCut), hybrid: bonus.hybrid && state.level >= R.hybridLevel, electric: bonus.electric && state.level >= R.electricLevel, inhouse: bonus.inhouse && state.level >= R.inhouseLevel } };
     byKey.set(key, ctx);
   }
   return ctx;
