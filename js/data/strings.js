@@ -1,6 +1,6 @@
 // All player-facing text lives in this file, in English.
 // GAME_TITLE must always match the title in the Playgama publication request.
-export const GAME_TITLE = 'Brand New Motors';
+export const GAME_TITLE = 'Redline Dynasty';
 
 export const STRINGS = {
   currency: '$',
@@ -71,6 +71,7 @@ export const STRINGS = {
     newGameYes: 'Start a new brand',
     keep: 'Keep playing',
     paused: 'Paused. Press play when you are ready.',
+    quit: 'Quit',
   },
   intro: {
     title: 'How it works',
@@ -1824,6 +1825,9 @@ export const STRINGS = {
     newGameYes: 'Start again',
     newGameNo: 'Keep playing',
     newGameDone: 'New garage. New brand. Off you go.',
+    // Only in the installed desktop app.
+    fullScreen: 'Full screen',
+    quit: 'Save and quit',
   },
 
   units: {

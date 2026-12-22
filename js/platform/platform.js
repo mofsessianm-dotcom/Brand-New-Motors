@@ -107,6 +107,9 @@ export const getLanguage = () => language;
 export const getDeviceType = () => deviceType;
 export const getPlatformId = () => platformId;
 export const isOnline = () => online;
+// The installed desktop app (tools/desktop) offers its window here: full screen and quitting.
+// The Playgama Bridge has nothing of the kind, so on Playgama this is null and neither control exists.
+export const getDesktopApp = () => (online && bridge().desktopApp) || null;
 // Tablets and phones are played by touch. Desktop and TV use mouse and keyboard.
 export const isTouchDevice = () => deviceType === 'mobile' || deviceType === 'tablet';
 export const isAudioEnabled = () => audioEnabled;

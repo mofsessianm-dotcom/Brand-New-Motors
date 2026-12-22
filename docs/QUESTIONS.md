@@ -8,6 +8,7 @@ The owner also changed two things in session 2: the game is named Brand New Moto
 
 1. **Title.** "Hot Rod: Garage to Glory" is a real 2004 PC car game. The rules say names that match real products must change. Rename now, or keep it as a working title only and rename before release?
     - **Answer (session 2):** Title. Brand New Motors, as above. The title shown in the game must always match the title in the Playgama publication request.
+    - **Changed (session 8, 0.18.0):** the owner asked for a cooler name and left the choice to Claude: Redline Dynasty. Web searches found no game, app or company of that name.
 2. **Home region.** BRAND says the player chooses a home region. REGIONS says Portside is home and regions unlock in a fixed order. Which is it?
     - **Answer (session 2):** Home region. Portside is always home and the region order is fixed. Remove the home region choice from BRAND.
 3. **One-click start versus the full brand.** FIRST TWO MINUTES starts the game with a name and one of three badges. BRAND needs a slogan, a layered logo, two colours and two focus areas. When does the player choose the rest, and can focus areas be changed later, given that the Identity score depends on them?

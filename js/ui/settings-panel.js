@@ -3,10 +3,11 @@ import { STRINGS, t } from '../data/strings.js';
 import { h } from './dom.js';
 import { button, dialog, slider, toggle, segmented, field } from './kit.js';
 
-export function openSettings({ getSettings, changeSetting, getBrandName, onNewGame, onHowTo }) {
+export function openSettings({ getSettings, changeSetting, getBrandName, onNewGame, onHowTo, desktopApp = null }) {
   const s = getSettings();
   const pct = (v) => `${v}%`;
   const body = h('div.form', null,
+    desktopApp ? toggle({ label: STRINGS.settings.fullScreen, value: desktopApp.isFullScreen(), onChange: (v) => desktopApp.setFullScreen(v) }) : null,
     slider({ label: STRINGS.settings.sound, value: s.sound, format: pct,
       onInput: (v) => changeSetting('sound', v, false), onChange: (v) => changeSetting('sound', v, true) }),
     slider({ label: STRINGS.settings.music, value: s.music, format: pct,
@@ -22,7 +23,8 @@ export function openSettings({ getSettings, changeSetting, getBrandName, onNewGa
     toggle({ label: STRINGS.settings.reducedMotion, value: s.reducedMotion, onChange: (v) => changeSetting('reducedMotion', v, true) }),
     toggle({ label: STRINGS.helpUi.autoSetting, value: s.autoHelp !== false, onChange: (v) => changeSetting('autoHelp', v, true) }),
     onHowTo ? button({ label: STRINGS.home.howTo, iconName: 'info', className: 'settings-howto', onClick: () => { d.close(); onHowTo(); } }) : null,
-    button({ label: STRINGS.settings.newGame, variant: 'secondary', className: 'btn-danger', onClick: () => confirmNewGame() }));
+    button({ label: STRINGS.settings.newGame, variant: 'secondary', className: 'btn-danger', onClick: () => confirmNewGame() }),
+    desktopApp ? button({ label: STRINGS.settings.quit, variant: 'secondary', className: 'settings-quit', onClick: () => desktopApp.quit() }) : null);
 
   const d = dialog({ title: STRINGS.settings.title, body });
 

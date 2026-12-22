@@ -1,4 +1,4 @@
-/* Brand New Motors. Sizes are in rem: the layout system sets the root size from the short side
+/* Redline Dynasty. Sizes are in rem: the layout system sets the root size from the short side
    of the window, never below 14 pixels. Touch targets are never below 44 pixels.
    The look: a dark showroom. Graphite surfaces with hairline edges and soft depth, warm white text,
    and the player's brand colour as the one accent. */
@@ -1390,6 +1390,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .home-sub { font-weight: 500; font-size: 1rem; opacity: 0.85; }
 .home-row { display: flex; gap: 0.55rem; }
 .home-row .btn { flex: 1 1 0; }
+/* The desktop app adds a third, narrower button here. */
+.home-row:has(.home-quit) { flex-wrap: wrap; }
+.home-row:has(.home-quit) .btn { flex: 1 1 auto; padding-inline: 0.7rem; }
+.home-row .home-quit { flex: 0 1 auto; }
 .home-stage { grid-column: 2; grid-row: 1; align-self: stretch; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
 .home-car { position: relative; isolation: isolate; width: min(100cqw, 100cqh * 2.1); aspect-ratio: 6.1 / 2.72; }
 .home-car svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

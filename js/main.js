@@ -175,6 +175,7 @@ export async function loadGame(report, startedAt) {
 
   const showSettings = () => openSettings({
     getSettings: () => settings, changeSetting, getBrandName: () => store.get().brand.name, onNewGame: () => startNewGame(), onHowTo: () => showIntro(),
+    desktopApp: platform.getDesktopApp(),
   });
   // The home screen: Continue picks up where the player left off (paused); a new brand starts with the intro.
   const home = createHome({
@@ -190,6 +191,7 @@ export async function loadGame(report, startedAt) {
     },
     onHowTo: () => showIntro(),
     onSettings: () => showSettings(),
+    onQuit: platform.getDesktopApp() && (() => platform.getDesktopApp().quit()),
   });
 
   // Test tools: ?debug=1, or #debug where the address cannot carry a query (the claude.ai preview).

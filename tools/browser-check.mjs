@@ -65,11 +65,11 @@ try {
   check('one storage read at startup, no writes', m.storage.storageReads === 1 && m.storage.storageWrites === 0);
   check('first playable frame', m.timeToPlayableMs < 5000, `${m.timeToPlayableMs} ms, ${m.initialRequests} requests, ${m.initialDownloadBytes} bytes`);
   check('a new game is valid', (await page.evaluate(() => BNM.valid())).length === 0);
-  check('the title is shown', (await page.title()) === 'Brand New Motors');
+  check('the title is shown', (await page.title()) === 'Redline Dynasty');
 
   // The home screen and the intro
   check('the game opens on the home screen, with time held', await page.evaluate(() => !document.querySelector('.home').hidden && BNM.metrics().pauseReasons.includes('home') && BNM.state().paused));
-  check('the home screen shows the title and a way to start', await page.evaluate(() => document.querySelector('.home-title').textContent === 'Brand New Motors' && !!document.querySelector('.home-start') && !!document.querySelector('.home-car svg.car')));
+  check('the home screen shows the title and a way to start', await page.evaluate(() => document.querySelector('.home-title').textContent === 'Redline Dynasty' && !!document.querySelector('.home-start') && !!document.querySelector('.home-car svg.car')));
   await page.click('.home-start');
   check('a new brand starts with a five-page intro', await page.evaluate(() => BNM.metrics().dialogsOpen === 1 && !!document.querySelector('.intro-dialog') && document.querySelectorAll('.intro-dot').length === 5 && document.querySelector('.home').hidden));
   for (let i = 0; i < 5; i += 1) await page.click('.intro-next');

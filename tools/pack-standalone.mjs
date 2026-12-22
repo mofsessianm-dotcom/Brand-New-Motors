@@ -1,5 +1,5 @@
 // Builds the whole game as ONE file that plays by double-clicking it, offline, with nothing to install:
-//   npm run standalone     ->  dist/standalone/Brand New Motors.html
+//   npm run standalone     ->  dist/standalone/<game title>.html
 // It is for giving the game to someone directly, never for Playgama. Differences from the Playgama build:
 // no Bridge and no ads, and the save lives in the player's own browser (tools/standalone/local-bridge.js).
 // The code is joined into one script by esbuild, fetched on demand with npx; nothing is added to the project.
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const { GAME_TITLE } = await import('../js/data/strings.js');
 execFileSync(process.execPath, [join(root, 'tools', 'build-manifest.mjs')], { stdio: 'inherit' });
 const out = join(root, 'dist', 'standalone');
 const src = join(out, 'src');
@@ -57,13 +58,13 @@ const page = readFileSync(join(root, 'index.html'), 'utf8')
   .replace('</title>', () => `</title>\n  <link rel="icon" href="data:image/svg+xml,${icon}">`)
   .replace('</head>', () => `<style>\n${fontCss}\n${css}\n</style>\n</head>`)
   .replace('</body>', () => [
-    `<!--\nBrand New Motors ${version}, standalone copy.\nLicences of the fonts, music and sounds in this file:\n\n${readFileSync(join(root, 'assets', 'LICENCES.md'), 'utf8').replace(/--+>?/g, '-')}\n-->`,
+    `<!--\n${GAME_TITLE} ${version}, standalone copy.\nLicences of the fonts, music and sounds in this file:\n\n${readFileSync(join(root, 'assets', 'LICENCES.md'), 'utf8').replace(/--+>?/g, '-')}\n-->`,
     ...sounds.map((path) => `<script type="text/plain" data-file="${path}">${base64(path)}</script>`),
     `<script>${readFileSync(join(root, 'tools', 'standalone', 'local-bridge.js'), 'utf8')}</script>`,
     `<script>${readFileSync(bundle, 'utf8')}</script>`,
     '</body>'].join('\n'));
 if (/<script[^>]+src=|<link[^>]+href="(?!data:)/.test(page)) throw new Error('The page still loads something from outside itself.');
-const file = join(out, 'Brand New Motors.html');
+const file = join(out, `${GAME_TITLE}.html`);
 writeFileSync(file, page);
 rmSync(src, { recursive: true }); rmSync(bundle);
 console.log(`${file}\n${sounds.length} sounds, ${(Buffer.byteLength(page) / 1048576).toFixed(1)} MB. ${readdirSync(out).length} file.`);

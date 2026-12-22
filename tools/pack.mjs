@@ -1,5 +1,5 @@
 // Builds the archive for Playgama: only the files the game needs, with index.html at the root.
-//   npm run pack     ->  dist/brand-new-motors-<version>.zip
+//   npm run pack     ->  dist/redline-dynasty-<version>.zip
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';

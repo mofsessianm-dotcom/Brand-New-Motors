@@ -380,7 +380,7 @@ test('project files are in place and the title matches everywhere', () => {
     'CLAUDE.md', 'README.md', 'docs/DESIGN.md', 'docs/QUESTIONS.md', 'docs/ASSETS.md', 'tools/bridge-version.txt']) {
     assert.ok(existsSync(join(root, p)), `missing: ${p}`);
   }
-  assert.equal(GAME_TITLE, 'Brand New Motors');
+  assert.equal(GAME_TITLE, 'Redline Dynasty');
   assert.ok(read('index.html').includes(`<title>${GAME_TITLE}</title>`), 'page title');
   assert.ok(read('README.md').startsWith(`# ${GAME_TITLE}\n`), 'README heading');
   assert.ok(read('docs/DESIGN.md').includes(`Title: ${GAME_TITLE}.`), 'DESIGN title');
@@ -2663,4 +2663,32 @@ test('every supplied sound has its licence recorded, and every audio slot has a 
     for (const [name, exts] of Object.entries(files)) for (const ext of exts) assert.ok(licences.includes(`audio/${dir}/${name}.${ext}`), `${dir}/${name}.${ext} is in assets/LICENCES.md`);
   }
   for (const slot of AUDIO_SLOTS) assert.ok(ASSET_MANIFEST.audio[slot.dir] && ASSET_MANIFEST.audio[slot.dir][slot.name], `${slot.dir}/${slot.name} has a file`);
+});
+
+test('the desktop app saves to its own file through the stand-in Bridge, and none of it is in the Playgama build', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const disk = { bnm_game: JSON.stringify('{"v":1}') };
+  let works = true; let closing = null; const events = [];
+  const window = {
+    matchMedia: () => ({ matches: false }), dispatchEvent: (e) => events.push(e.type),
+    localStorage: { getItem() { throw new Error('the app must not use browser storage'); }, setItem() { throw new Error('the app must not use browser storage'); } },
+    desktopShell: {
+      read: (k) => disk[k] ?? null, write: async (texts) => { if (works) Object.assign(disk, texts); return works; },
+      quit() {}, isFullScreen: () => true, setFullScreen() {}, onClosing: (fn) => { closing = fn; },
+    },
+  };
+  runInNewContext(read('tools/standalone/local-bridge.js'), { window, Promise, JSON, Error, Event: class { constructor(type) { this.type = type; } } });
+  const { bridge } = window;
+  assert.deepEqual([...await bridge.storage.get(['bnm_game', 'bnm_settings'])], ['{"v":1}', null]);
+  await bridge.storage.set(['bnm_game'], ['{"v":2}']);
+  assert.equal(JSON.parse(disk.bnm_game), '{"v":2}');
+  works = false;
+  await assert.rejects(bridge.storage.set(['bnm_game'], ['{"v":3}']), 'a failed write is reported, so the game tries again');
+  closing();
+  assert.deepEqual(events, ['pagehide'], 'closing asks the game to save');
+  assert.equal(bridge.desktopApp.isFullScreen(), true);
+  // Playgama forbids a full screen button: only the stand-in offers one, and tools/ is never packed.
+  assert.ok(!/desktopApp/.test(read('playgama-bridge.js')));
+  assert.match(read('tools/pack.mjs'), /include = \['index\.html', 'playgama-bridge\.js', 'playgama-bridge-config\.json', 'css', 'js', 'assets'\]/);
+  assert.ok(!read('index.html').includes('local-bridge'));
 });

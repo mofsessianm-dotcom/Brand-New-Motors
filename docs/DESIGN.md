@@ -4,9 +4,13 @@ Revision 5. Rewritten in session 2 from the owner's answers in `docs/QUESTIONS.m
 
 ## GAME
 
-Title: Brand New Motors. A single-player tycoon game built for Playgama. The player founds a car brand in a one-car garage and grows it into a global icon: designing the brand, designing and engineering cars, sourcing or making parts, running a factory, marketing, and out-competing rival brands.
+Title: Redline Dynasty. A single-player tycoon game built for Playgama. The player founds a car brand in a one-car garage and grows it into a global icon: designing the brand, designing and engineering cars, sourcing or making parts, running a factory, marketing, and out-competing rival brands.
 
 The title shown in the game always matches the title in the Playgama publication request. It is kept in one constant in the strings file.
+
+The game was called Brand New Motors until 0.17.2; the owner asked for a cooler name in session 8. Its badge is a rev counter with the needle in the red, under a crown.
+
+Besides Playgama, the game exists as an installable desktop app for Windows and Mac (0.18.0), for giving to people directly. It is the same game with no ads, its own save file, and three extra controls: Quit on the home screen, and Full screen and Save and quit in Settings. Those never appear on Playgama.
 
 ## PLAYER
 

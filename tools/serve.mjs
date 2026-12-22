@@ -38,6 +38,6 @@ createServer(async (req, res) => {
     res.end('Not found');
   }
 }).listen(port, () => {
-  console.log(`Brand New Motors is running at http://localhost:${port}`);
+  console.log(`Redline Dynasty is running at http://localhost:${port}`);
   console.log('Press Ctrl+C to stop.');
 });

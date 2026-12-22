@@ -21,7 +21,7 @@ export function heroDesign(state) {
 // A game worth continuing: anything at all has happened in it.
 export const hasProgress = (s) => s.week > 0 || s.models.length > 0 || s.designs.length > 0;
 
-export function createHome({ store, onContinue, onNewGame, onHowTo, onSettings }) {
+export function createHome({ store, onContinue, onNewGame, onHowTo, onSettings, onQuit = null }) {
   const stage = h('div.home-stage');
   const badge = h('span.home-badge');
   const actions = h('div.home-actions');
@@ -51,7 +51,8 @@ export function createHome({ store, onContinue, onNewGame, onHowTo, onSettings }
     }
     actions.append(h('div.home-row', null,
       button({ label: H.howTo, iconName: 'info', className: 'home-howto', onClick: onHowTo }),
-      button({ label: H.settings, iconName: 'settings', className: 'home-settings', onClick: onSettings })));
+      button({ label: H.settings, iconName: 'settings', className: 'home-settings', onClick: onSettings }),
+      onQuit ? button({ label: H.quit, className: 'home-quit', onClick: onQuit }) : null));
   }
 
   return {

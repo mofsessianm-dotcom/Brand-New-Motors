@@ -1,19 +1,22 @@
-// A stand-in for the Playgama Bridge, used ONLY in the standalone file built by tools/pack-standalone.mjs.
-// It never ships to Playgama. It gives the platform module what it reads from the Bridge: language, device
-// type, sound on, no ads, and storage. There is no Bridge in a file on someone's own computer, so saves go
-// to that browser's localStorage. The Playgama build never does this: its saves go through the Bridge only.
+// A stand-in for the Playgama Bridge, used ONLY in the two copies made for playing away from Playgama:
+// the desktop app (tools/desktop) and the single file (tools/pack-standalone.mjs). It never ships to Playgama.
+// It gives the platform module what it reads from the Bridge: language, device type, sound on, no ads, and
+// storage. In the desktop app saves go to a file on the computer, through `desktopShell` (tools/desktop/preload.cjs).
+// In the single file they go to that browser's localStorage. The Playgama build does neither: its saves go
+// through the Bridge only.
 (function () {
   'use strict';
   var noop = function () {};
-  var PREFIX = 'brand-new-motors:';
+  var PREFIX = 'redline-dynasty:';
+  var shell = window.desktopShell || null;
   var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var memory = {};
 
   function read(key) {
     if (key in memory) return memory[key];
     try {
-      var text = window.localStorage.getItem(PREFIX + key);
-      return text === null ? null : JSON.parse(text);
+      var text = shell ? shell.read(key) : window.localStorage.getItem(PREFIX + key);
+      return text === null || text === undefined ? null : JSON.parse(text);
     } catch (e) { return null; }
   }
 
@@ -42,13 +45,20 @@
     storage: {
       get: function (keys) { return Promise.resolve(keys.map(read)); },
       set: function (keys, values) {
-        keys.forEach(function (k, i) {
-          memory[k] = values[i];
+        var texts = {};
+        keys.forEach(function (k, i) { memory[k] = values[i]; texts[k] = JSON.stringify(values[i]); });
+        // The app answers whether the file was written; the game keeps the change and tries again if not.
+        if (shell) return shell.write(texts).then(function (ok) { if (!ok) throw new Error('not saved'); });
+        keys.forEach(function (k) {
           // A browser that blocks saving still plays; the brand just lasts until the page closes.
-          try { window.localStorage.setItem(PREFIX + k, JSON.stringify(values[i])); } catch (e) { /* memory only */ }
+          try { window.localStorage.setItem(PREFIX + k, texts[k]); } catch (e) { /* memory only */ }
         });
         return Promise.resolve();
       },
     },
+    desktopApp: shell ? { quit: shell.quit, isFullScreen: shell.isFullScreen, setFullScreen: shell.setFullScreen } : null,
   };
+
+  // Closing the app: the game saves on `pagehide`, so ask it to, then tell the app that it may close.
+  if (shell) shell.onClosing(function () { window.dispatchEvent(new Event('pagehide')); });
 })();

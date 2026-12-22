@@ -1,4 +1,4 @@
-# Brand New Motors
+# Redline Dynasty
 
 A single-player car-brand tycoon game for the browser, built for Playgama.
 
@@ -10,7 +10,7 @@ The game is built in a cloud session that your browser cannot reach, so there ar
 
 ### 1. In the Playgama QA tool (the usual way, nothing to install)
 
-After each build session, Claude uploads a draft copy of the game to the Brand New Motors entry in your Playgama developer console and gives you a link.
+After each build session, Claude uploads a draft copy of the game to the Redline Dynasty entry in your Playgama developer console and gives you a link.
 
 1. Sign in to your Playgama developer account in your browser.
 2. Open the link Claude gives you. It opens the game in the Playgama QA tool, with the real Playgama Bridge around it, and preset window sizes including phone, tablet and square.
@@ -83,10 +83,34 @@ This replaces `playgama-bridge.js` with the latest stable version. Claude runs i
 
 Not yet. A build goes to moderation only after it passes the upload gate in `CLAUDE.md`: every required sound exists, the required art has been refined, and the Playgama game self-check has been run. When it does, the upload is a zip of `index.html`, `playgama-bridge.js`, the Bridge config file, `css`, `js` and `assets`. The other folders are not part of the game.
 
-## A copy to give to a friend
+## The game as software to install
+
+This is for giving the game to someone who just wants to play it. Claude builds it with:
+
+```bash
+npm run desktop
+```
+
+That makes three files in `dist/desktop`. Send the one that matches their computer, by Google Drive, Dropbox or a USB stick (they are too big for email).
+
+**Windows 10 or 11: `Redline Dynasty Setup <version>.exe`**
+
+1. Double-click it.
+2. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**. It says this about any program without a paid certificate.
+3. Click Next, Install, Finish. The game starts, and there is an icon on the desktop.
+
+**Mac (macOS 13 or later): the Mac zip.** Apple silicon is for Macs with an M chip, Intel is for older ones.
+
+1. Double-click the zip, then drag Redline Dynasty into Applications.
+2. Open it. The Mac refuses the first time.
+3. Open System Settings, Privacy & Security, scroll down and click **Open Anyway**.
+
+The game plays with no internet and has no ads. It saves by itself, and when it closes. F11 switches full screen on and off. A newer version installs over the old one and keeps the save.
+
+## The game in one file
 
 ```bash
 npm run standalone
 ```
 
-This writes `dist/standalone/Brand New Motors.html`: the whole game in one file. Send it to someone, they save it to their computer and double-click it. It plays in their browser with no internet, has no ads, and keeps their progress in that browser.
+This writes `dist/standalone/Redline Dynasty.html`: the whole game in one file. Send it to someone, they save it to their computer and double-click it. It plays in their browser with no internet, has no ads, and keeps their progress in that browser.

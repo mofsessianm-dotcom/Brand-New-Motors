@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- The app icon: a rev counter with its needle in the red, under a crown. Drawn for the desktop app only. -->
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33343b"/><stop offset="0.55" stop-color="#17181c"/><stop offset="1" stop-color="#0b0c0e"/></linearGradient>
+<radialGradient id="glow" cx="0.72" cy="0.62" r="0.6"><stop offset="0" stop-color="#e0342a" stop-opacity="0.55"/><stop offset="1" stop-color="#e0342a" stop-opacity="0"/></radialGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="0.5" stop-color="#f3b63a"/><stop offset="1" stop-color="#b8731a"/></linearGradient>
+<linearGradient id="ndl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3b2b"/></linearGradient>
+<radialGradient id="hub" cx="0.4" cy="0.32" r="0.8"><stop offset="0" stop-color="#fafafa"/><stop offset="0.5" stop-color="#9b9da5"/><stop offset="1" stop-color="#3a3b41"/></radialGradient>
+</defs>
+<rect x="24" y="24" width="976" height="976" rx="212" fill="url(#bg)"/>
+<rect x="24" y="24" width="976" height="976" rx="212" fill="url(#glow)"/>
+<rect x="30" y="30" width="964" height="964" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="12"/>
+<g transform="translate(0 44)">
+<path d="M245.0 754.0A330 330 0 1 1 783.8 372.8" fill="none" stroke="#f4f1ea" stroke-width="52" stroke-linecap="round"/>
+<path d="M783.8 372.8A330 330 0 0 1 779.0 754.0" fill="none" stroke="#e0342a" stroke-width="72" stroke-linecap="round"/>
+<path d="M783.8 372.8A330 330 0 0 1 787.0 377.6" fill="none" stroke="#e0342a" stroke-width="72"/>
+<path d="M287.1 723.4L348.6 678.7" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M234.9 581.8L310.6 575.8" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M264.3 433.8L332.0 468.3" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M366.7 323.0L406.5 387.8" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M512.0 282.0L512.0 358.0" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M657.3 323.0L617.5 387.8" stroke="#f4f1ea" stroke-width="30" stroke-linecap="round"/>
+<path d="M759.7 433.8L692.0 468.3" stroke="#ff4b3a" stroke-width="30" stroke-linecap="round"/>
+<path d="M789.1 581.8L713.4 575.8" stroke="#ff4b3a" stroke-width="30" stroke-linecap="round"/>
+<path d="M736.9 723.4L675.4 678.7" stroke="#ff4b3a" stroke-width="30" stroke-linecap="round"/>
+<path d="M442.4 567.3L508.4 526.2L770.6 532.8L515.6 593.8Z" fill="url(#ndl)" stroke="#5c100a" stroke-width="8" stroke-linejoin="round"/>
+<circle cx="512" cy="560" r="66" fill="url(#hub)" stroke="#0b0c0e" stroke-width="10"/>
+<path d="M372 236 340 92 436 156 512 48 588 156 684 92 652 236Z" fill="url(#gold)" stroke="#5a350a" stroke-width="12" stroke-linejoin="round"/>
+<circle cx="340" cy="88" r="26" fill="url(#gold)" stroke="#5a350a" stroke-width="10"/><circle cx="684" cy="88" r="26" fill="url(#gold)" stroke="#5a350a" stroke-width="10"/>
+</g>
+</svg>

@@ -1,6 +1,6 @@
 {
-  "name": "brand-new-motors",
-  "version": "0.17.2",
+  "name": "redline-dynasty",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "description": "Car-brand tycoon browser game. No dependencies, no build step.",
@@ -11,6 +11,7 @@
     "assets": "node tools/build-manifest.mjs",
     "pack": "node tools/pack.mjs",
     "standalone": "node tools/pack-standalone.mjs",
+    "desktop": "node tools/pack-desktop.mjs",
     "shots": "node tools/screenshots.mjs"
   }
 }

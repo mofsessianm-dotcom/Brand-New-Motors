@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Brand New Motors · Playgama covers</title>
+<title>Redline Dynasty · Playgama covers</title>
 <!-- Draws the three Playgama covers from the game's own art. Test tools only, not part of the game.
      Open with ?w=1920&h=1080 (landscape), ?w=1080&h=1920 (portrait) or ?w=800&h=800 (square);
      tools/covers.mjs photographs each at its exact size. -->
@@ -21,7 +21,7 @@
   .glow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(232,70,58,0.35), transparent 65%); }
   .title { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 0.35em; text-align: center; }
   .badge { flex: none; filter: drop-shadow(0 0.08em 0.12em rgba(0,0,0,0.8)); }
-  .badge > svg { width: 100%; height: 100%; display: block; }
+  .badge > img { width: 100%; height: 100%; display: block; }
   .words { font-family: 'Display', sans-serif; font-weight: 800; line-height: 0.95; letter-spacing: 0.01em; text-transform: uppercase;
     text-shadow: 0 0.04em 0 #7a1f18, 0 0.1em 0.25em rgba(0,0,0,0.7); }
   .words b { color: #ff5a4a; font-weight: 800; }
@@ -38,7 +38,6 @@
 <div id="cover" class="cover"></div>
 <script type="module">
   import { renderCar } from '../js/ui/car.js';
-  import { renderLogo } from '../js/ui/logo.js';
   import { newDesign } from '../js/sim/car.js';
   import { makeLayer } from '../js/sim/logo.js';
   import { mechanicFigure } from '../js/ui/garage-life.js';
@@ -63,14 +62,14 @@
   const u = Math.min(W, H) / 100; // one unit is 1% of the short side
   el.style.fontSize = `${u}px`;
 
-  // The title: the badge and the game's name, exactly as in the publication request.
-  const title = add(`<div class="title"><span class="badge">${renderLogo(logo, { colours })}</span><span class="words">Brand<br><b>New</b> Motors</span></div>`);
+  // The title: the game's own badge (also the desktop app's icon) and its name, exactly as in the publication request.
+  const title = add(`<div class="title"><span class="badge"><img src="desktop/icon.svg" alt=""></span><span class="words">Redline<br><b>Dynasty</b></span></div>`);
   const badge = title.querySelector('.badge'); const words = title.querySelector('.words');
   const tag = add('<div class="tag">Design it. Build it. Sell it. Become a legend.</div>');
 
   if (wide) {
-    place(title, { top: 5 * u, fontSize: 9.6 * u }); place(badge, { width: 15 * u, height: 15 * u });
-    words.innerHTML = 'Brand <b>New</b> Motors'; words.style.whiteSpace = 'nowrap';
+    place(title, { top: 5 * u, fontSize: 9.6 * u }); place(badge, { width: 17 * u, height: 17 * u });
+    words.innerHTML = 'Redline <b>Dynasty</b>'; words.style.whiteSpace = 'nowrap';
     place(tag, { top: 22.5 * u, fontSize: 4.4 * u });
     place(add('<div class="glow"></div>'), { left: W / 2 - 70 * u, top: H - 85 * u, width: 140 * u, height: 85 * u });
     place(add(`<div class="cv-car back">${svgCar(coupe)}</div>`), { left: 4 * u, width: 66 * u, bottom: 30 * u });
@@ -78,21 +77,21 @@
     place(add(`<div class="cv-car">${svgCar(hero, true)}</div>`), { left: W / 2 - 66 * u, width: 120 * u, bottom: 6 * u });
     place(add(`<div class="sam">${mechanicFigure(colours)}</div>`), { right: 12 * u, height: 42 * u, bottom: 6 * u });
   } else if (tall) {
-    place(title, { top: 7 * u, fontSize: 15 * u, flexDirection: 'column', gap: `${3 * u}px` }); place(badge, { width: 28 * u, height: 28 * u });
+    place(title, { top: 7 * u, fontSize: 13.6 * u, flexDirection: 'column', gap: `${3 * u}px` }); place(badge, { width: 28 * u, height: 28 * u });
     place(tag, { bottom: 7 * u, fontSize: 5.4 * u, padding: `0 ${6 * u}px` });
     place(add('<div class="glow"></div>'), { left: W / 2 - 70 * u, top: H * 0.42, width: 140 * u, height: 100 * u });
     place(add(`<div class="cv-car">${svgCar(hero, true)}</div>`), { left: 4 * u, width: 92 * u, top: H * 0.5 });
     place(add(`<div class="cv-car back">${svgCar(coupe)}</div>`), { left: 3 * u, width: 60 * u, top: H * 0.72 });
     place(add(`<div class="sam">${mechanicFigure(colours)}</div>`), { right: 9 * u, height: 40 * u, top: H * 0.665 });
   } else {
-    place(title, { top: 5 * u, fontSize: 11.5 * u }); place(badge, { width: 24 * u, height: 24 * u });
+    place(title, { top: 5 * u, fontSize: 9.9 * u }); place(badge, { width: 23 * u, height: 23 * u });
     place(tag, { bottom: 4 * u, fontSize: 4.4 * u });
     place(add('<div class="glow"></div>'), { left: W / 2 - 50 * u, top: H * 0.38, width: 100 * u, height: 70 * u });
     place(add(`<div class="cv-car">${svgCar(hero, true)}</div>`), { left: 6 * u, width: 80 * u, top: H * 0.43 });
     place(add(`<div class="sam">${mechanicFigure(colours)}</div>`), { right: 3 * u, height: 30 * u, top: H * 0.43 });
   }
   for (const [x, y, s] of [[0.18, 0.62, 1], [0.82, 0.58, 0.8], [0.3, 0.9, 0.6], [0.7, 0.88, 0.7]]) place(add('<span class="spark"></span>'), { left: W * x, top: H * y, transform: `scale(${s * u / 8})` });
-  document.fonts.ready.then(() => { document.body.dataset.ready = '1'; });
+  Promise.all([document.fonts.ready, title.querySelector('img').decode()]).then(() => { document.body.dataset.ready = '1'; });
 </script>
 </body>
 </html>

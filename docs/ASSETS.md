@@ -329,6 +329,6 @@ These are uploaded to the Playgama game entry, not shipped in the game.
 | Screenshots | Optional, three or more of real play | PNG or JPEG, under 10 MB each |
 | Trailer | Optional, short and horizontal | MP4, under 100 MB |
 
-The cover title must read "Brand New Motors", matching the game.
+The cover title must read "Redline Dynasty", matching the game.
 
 First versions of the three covers are drawn from the game's own art by `tools/covers.html` and photographed at their exact sizes by `node tools/covers.mjs <folder>` (needs `npm start`). They were uploaded to the game's form in session 8. A cover the owner supplies replaces them in the console or through the upload tools.
