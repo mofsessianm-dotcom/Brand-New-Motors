@@ -60,6 +60,7 @@ Uploading a draft archive purely so the owner can test it in the QA tool is allo
 ### Playgama game entry
 
 - Title: Brand New Motors. Engine: plain JavaScript. Status: draft. Archives are uploaded for the QA tool only (see Playgama uploads); nothing is published or submitted, and no features are declared.
+- Form (filled in session 8, when the owner asked to publish for qualification): category Management, English, desktop, Android and iOS, both orientations, description, how to play and the developer's note. The three covers are Claude's first versions from `tools/covers.html`. No screenshots or trailer yet.
 - Application id: `cmxpdxsdl0vzpop0hkqosh8cj`
 
 ### Size matrix
@@ -99,7 +100,7 @@ All approved by the owner in session 3.
 - `assets/audio/`, `assets/art/`, `assets/fonts/`: files supplied against docs/ASSETS.md, each with its licence noted.
 - `tests/`: Node test scripts, named `*.test.mjs`. Run with `npm test`.
 - `js/core/`: store, clock, saving, audio, asset lookup, formatting. `js/platform/`: the only file that talks to the Bridge.
-- `tools/`: local server (`npm start`), Bridge refresh (`npm run bridge`), asset manifest (`npm run assets`), archive builder (`npm run pack`), `screenshots.mjs`, `browser-check.mjs`, `logo-sheet.html`. None of it is part of the game.
+- `tools/`: local server (`npm start`), Bridge refresh (`npm run bridge`), asset manifest (`npm run assets`), archive builder (`npm run pack`), `screenshots.mjs`, `browser-check.mjs`, `logo-sheet.html`, `covers.html` and `covers.mjs` (the Playgama covers). None of it is part of the game.
 - `docs/`: design, questions, assets list.
 
 ## How the owner sees a build
