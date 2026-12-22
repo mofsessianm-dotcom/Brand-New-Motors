@@ -683,6 +683,27 @@ try {
   await page.evaluate(() => { BNM.goto('hub'); BNM.setLevel(2); BNM.closeDialogs(); BNM.showLevelUp(2); });
   check('a level-up is a celebration: the medal, Sam, and every thing the level opens', await page.evaluate(() => /2/.test(document.querySelector('.lu-medal-num').textContent) && !!document.querySelector('.levelup .moment-face svg') && document.querySelectorAll('.lu-card').length >= 5 && !!document.querySelector('.lu-stage .confetti')));
   await page.click('.lu-close');
+  // A level-up in the very week the year ends: the celebration first, the report after it, never both at once.
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.newGame(11); BNM.skipHome(); BNM.dispatch({ type: 'skipGuide' }); BNM.firstCar(); BNM.skipWeeks(47 - (BNM.state().week % 48)); BNM.dispatch({ type: 'setFocus', focus: ['speed', 'eco'] }); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.addCash(60000); BNM.skipWeeks(1); });
+  await page.waitForTimeout(400);
+  const together = await page.evaluate(() => [...document.querySelectorAll('.dialog')].map((d) => d.classList.contains('levelup')));
+  if (together.includes(true)) await page.click('.lu-close');
+  await page.waitForTimeout(400);
+  check('levelling up in the week the year ends: the celebration first, then the report on its own', together.length === 1 && together[0] && await page.evaluate(() => document.querySelectorAll('.dialog').length === 1 && !document.querySelector('.levelup') && !!BNM.state().report), JSON.stringify(together));
+  await page.evaluate(() => { BNM.closeDialogs(); BNM.goto('hub'); });
+  // The garage sign is as wide as the brand's name needs, in the wide display face.
+  const signs = await page.evaluate(async () => {
+    const { garageScene } = await import('/js/ui/scene-garage.js');
+    return ['Illi', 'Bramblecote', 'Brand New Motors', 'MWMWMWMWMWMWMWMWMW'].flatMap((name) => [[795, 566], [373, 178], [343, 100]].map(([w, h]) => {
+      const s = structuredClone(BNM.state()); s.brand.name = name;
+      const box = document.createElement('div'); box.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px`; box.innerHTML = garageScene(w, h, s).svg; document.body.append(box);
+      const text = [...box.querySelectorAll('text')].find((x) => x.textContent === name); const a = text.getBoundingClientRect(); const b = text.parentNode.querySelector('rect').getBoundingClientRect(); box.remove();
+      return a.right <= b.right && a.left >= b.left && b.right <= w ? null : `${name} at ${w}x${h}`;
+    })).filter(Boolean);
+  });
+  check('every brand name, narrow or wide, stays inside the frame of the garage sign', signs.length === 0, signs.join(', '));
   const rollFrom = await page.evaluate(() => BNM.state().cash);
   await page.evaluate(() => { BNM.setSetting('reducedMotion', false); BNM.addCash(12345); });
   await page.waitForTimeout(120);
@@ -810,6 +831,18 @@ try {
   await page.click('.grant-go');
   await page.waitForTimeout(400);
   check('an ad closed early pays nothing and the offer stays', await page.evaluate((c) => BNM.state().cash === c && !BNM.state().report.grant && !!document.querySelector('.grant-go') && BNM.metrics().pauseReasons.indexOf('ad') === -1, cashClosed));
+  // Closing that ad early still counts as having seen one: no interstitial may follow it when the report closes.
+  const afterEarlyClose = await page.evaluate(async () => {
+    const a = window.bridge.advertisement; const show = a.showInterstitial; let asked = 0;
+    Object.defineProperty(a, 'isInterstitialSupported', { get: () => true, configurable: true }); a.showInterstitial = () => { asked += 1; };
+    [...document.querySelectorAll('.dialog button')].filter((b) => /On to Year/.test(b.textContent)).pop().click();
+    await new Promise((r) => setTimeout(r, 400));
+    delete a.isInterstitialSupported; a.showInterstitial = show;
+    return { asked, report: BNM.state().report };
+  });
+  check('no interstitial follows a rewarded ad that was closed early', afterEarlyClose.asked === 0 && afterEarlyClose.report === null, JSON.stringify(afterEarlyClose));
+  await page.evaluate(() => { BNM.skipWeeks(48); });
+  await page.waitForTimeout(300);
   await page.evaluate(() => BNM.setRewarded('rewarded'));
   const adsBeforeGrant = await page.evaluate(() => BNM.metrics().storage.adRequests);
   await page.click('.grant-go');

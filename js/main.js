@@ -359,7 +359,10 @@ export async function loadGame(report, startedAt) {
         const reached = s.level;
         // The celebration, then an ad break once it is closed.
         // Level 5 is the win: the Legend ceremony instead of the usual celebration.
-        if (action.type !== 'debugSetLevel') setTimeout(() => (reached >= B.maxLevel ? showLegend() : openLevelUp(reached, () => platform.adBreak('level_up'), store.get())), 50);
+        if (action.type !== 'debugSetLevel') {
+          celebrating = true;
+          setTimeout(() => (reached >= B.maxLevel ? showLegend(celebrated) : openLevelUp(reached, celebrated, store.get())), 50);
+        }
       } else if (s.level !== prev.level) worthSaving = 'level';
       if (s.history.length > prev.history.length) {
         save.takeSnapshot();
@@ -452,24 +455,32 @@ export async function loadGame(report, startedAt) {
     openAwards(store.get(), { onClose: () => { awardsOpen = false; store.dispatch({ type: 'closeAwards' }); if (then) setTimeout(then, 60); } });
     return true;
   }
+  // A level-up in the week the year ends is celebrated first. The report follows, and brings its own ad break.
+  let celebrating = false;
+  function celebrated() {
+    celebrating = false;
+    if (store.get().report) setTimeout(showReport, 60);
+    else platform.adBreak('level_up');
+  }
   function showReport() {
     const r = store.get().report;
-    if (!r || reportOpen || awardsOpen) return;
+    if (!r || reportOpen || awardsOpen || celebrating) return;
     if (showAwards(showReport)) return;
     reportOpen = true;
-    let grantTaken = !!r.grant;
+    let rewardedShown = !!r.grant;
     openYearReport(store.get(), () => {
       reportOpen = false;
       store.dispatch({ type: 'closeReport' });
-      // No interstitial straight after a rewarded ad: a report whose grant was taken closes quietly.
-      if (r.year > 1 && store.get().guide === 'done' && !grantTaken) platform.adBreak('year_end');
+      // No interstitial straight after a rewarded ad, whether it was watched or closed early.
+      if (r.year > 1 && store.get().guide === 'done' && !rewardedShown) platform.adBreak('year_end');
     }, {
       supported: platform.isRewardedSupported(),
       watch: async () => {
+        const before = platform.getCounters().adsOpened;
         const earned = await platform.rewardedAd('investor_grant');
+        if (platform.getCounters().adsOpened > before) rewardedShown = true;
         if (!earned) return false; // closed early or failed: nothing is paid
         store.dispatch({ type: 'takeGrant' });
-        grantTaken = true;
         return true;
       },
     });
@@ -492,7 +503,7 @@ export async function loadGame(report, startedAt) {
 
   // The Legend ceremony, and the museum it leads to.
   function showMuseum() { openMuseum(store.get(), { onReplay: () => showLegend() }); }
-  function showLegend() { openLegend(store.get(), { onMuseum: showMuseum, onClose: () => platform.adBreak('level_up') }); }
+  function showLegend(onClose = () => platform.adBreak('level_up')) { openLegend(store.get(), { onMuseum: showMuseum, onClose }); }
 
   // A random event, one at a time.
   let eventOpen = false;

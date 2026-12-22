@@ -985,7 +985,7 @@ export const STRINGS = {
   },
   marketingScreen: {
     flyers: 'Flyers', flyersText: 'Leaflets through every door in Portside. More people hear of you for {weeks} weeks.',
-    print: 'Print flyers · {cost}', running: 'Out now: {weeks} weeks left',
+    print: 'Print flyers · {cost}',
     printed: 'Flyers are going through letterboxes.',
     cannotAfford: 'Flyers cost {cost}. Not yet.',
     later: { radio: 'Radio', billboards: 'Billboards', magazines: 'Magazines', tv: 'TV' },

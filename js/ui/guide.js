@@ -80,7 +80,7 @@ export function tourEntry(s, screen) {
   if (!(e.screens || TOUR_SCREENS).includes(screen)) return null;
   const steps = TOUR_PARTS[part];
   return {
-    point: [], mood: 'neutral', vars: {}, ...e, mood: e.mood || 'neutral',
+    point: [], vars: {}, ...e, mood: e.mood || 'neutral',
     label: `${STRINGS.tour.parts[part]} · ${t('tour.count', { n: steps.indexOf(s.tour) + 1, total: steps.length })}`,
   };
 }

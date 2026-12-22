@@ -1,6 +1,6 @@
 {
   "name": "brand-new-motors",
-  "version": "0.17.0",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "description": "Car-brand tycoon browser game. No dependencies, no build step.",
@@ -10,6 +10,7 @@
     "bridge": "node tools/update-bridge.mjs",
     "assets": "node tools/build-manifest.mjs",
     "pack": "node tools/pack.mjs",
+    "standalone": "node tools/pack-standalone.mjs",
     "shots": "node tools/screenshots.mjs"
   }
 }

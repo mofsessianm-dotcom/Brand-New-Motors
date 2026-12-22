@@ -29,7 +29,7 @@ Interstitial ads are requested at three natural pauses: when the year-end report
 
 There is one rewarded offer, an investor grant on the year-end report. Its button says that an ad will play and what the reward is. It is hidden where rewarded ads are not supported, the player can always decline it, and it pays out only when the ad is watched to the end.
 
-An interstitial never directly follows a rewarded ad. On a year-end report where the player has just watched the rewarded ad, no interstitial is requested when the report closes.
+An interstitial never directly follows a rewarded ad. On a year-end report where the player has just opened the rewarded ad, watched to the end or closed early, no interstitial is requested when the report closes. If a brand levels up in the same week the year ends, the celebration comes first and the report second, with one ad break after the report.
 
 Time, input and sound stop during every full-screen ad and resume where they were.
 

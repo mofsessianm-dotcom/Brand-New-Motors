@@ -82,3 +82,11 @@ This replaces `playgama-bridge.js` with the latest stable version. Claude runs i
 ## Submitting to Playgama
 
 Not yet. A build goes to moderation only after it passes the upload gate in `CLAUDE.md`: every required sound exists, the required art has been refined, and the Playgama game self-check has been run. When it does, the upload is a zip of `index.html`, `playgama-bridge.js`, the Bridge config file, `css`, `js` and `assets`. The other folders are not part of the game.
+
+## A copy to give to a friend
+
+```bash
+npm run standalone
+```
+
+This writes `dist/standalone/Brand New Motors.html`: the whole game in one file. Send it to someone, they save it to their computer and double-click it. It plays in their browser with no internet, has no ads, and keeps their progress in that browser.

@@ -100,7 +100,7 @@ All approved by the owner in session 3.
 - `assets/audio/`, `assets/art/`, `assets/fonts/`: files supplied against docs/ASSETS.md, each with its licence noted.
 - `tests/`: Node test scripts, named `*.test.mjs`. Run with `npm test`.
 - `js/core/`: store, clock, saving, audio, asset lookup, formatting. `js/platform/`: the only file that talks to the Bridge.
-- `tools/`: local server (`npm start`), Bridge refresh (`npm run bridge`), asset manifest (`npm run assets`), archive builder (`npm run pack`), `screenshots.mjs`, `browser-check.mjs`, `logo-sheet.html`, `covers.html` and `covers.mjs` (the Playgama covers). None of it is part of the game.
+- `tools/`: local server (`npm start`), Bridge refresh (`npm run bridge`), asset manifest (`npm run assets`), archive builder (`npm run pack`), the single-file copy for giving to a friend (`npm run standalone`), `screenshots.mjs`, `browser-check.mjs`, `logo-sheet.html`, `covers.html` and `covers.mjs` (the Playgama covers). None of it is part of the game.
 - `docs/`: design, questions, assets list.
 
 ## How the owner sees a build
@@ -115,7 +115,7 @@ The README has the owner's steps, including the fallback of running the game on 
 
 ## Current status
 
-Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
+Last updated: end of session 8 (0.17.2). Session 6 built the Test Track and reviews (Prompt 6 of the owner's working document). Session 7 built the overdraft, rescue deals and investor grant from the design document. In session 8 the owner asked for every remaining phase to be built in one go, with play-testing at the end: suppliers, research, marketing, staff, regions and rivals, materials, events and the bank loan, Level 4, Level 5 and the Legend ending, then whole-game bots and pacing. The whole game can now be played from the garage to the Legend ending. After play-testing screenshots, the owner asked for a significant visual overhaul ("more polished and premium, less AI"), done as 0.7.0. After playing it, the owner reported that the game was not intuitive, had no home screen, ran its weeks too fast and gave no reason to play, and asked for fun and retention to be designed in; that, and a second graphics pass, became 0.8.0.
 
 ### Phases
 
@@ -159,7 +159,7 @@ Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and revi
 - The review goal is easy for anyone who tests properly: the bot's second car scores 9.3 in every run. A plain car scores about 4.5 and a car with the better Level 2 parts about 7, so the goal still needs a deliberate design, but the top of the scale is reached early. Retune `track.review` in the balance file when research and Level 3 parts arrive.
 - Every model on sale at Level 2 counts toward the two-model limit, so a player with two cars on sale must take one off before launching a third. The launch button says so.
 - The prototype's drive on the track is a simple animation (the road moves, the car bobs, shakes, brakes or meets the barrier). It was checked to start and stop with the game clock, not measured for frame time.
-- The interstitial after a review is requested through the same `adBreak` call as the others, and like them has not been seen: the local test platform reports ads as unsupported.
+- The interstitial after a review is requested through the same `adBreak` call as the others. Those were seen working in the QA tool (0.17.0); the one after a review has not been.
 - The `dummy` portrait rides the crash test row (0.15.0). (Overclaiming ads, recalls and `bestEcoReview` were added in session 8.)
 - The older browser check "the top bar and the garage sign show the saved logo" depended on a random logo and failed about one run in several. It now looks for the brand name anywhere on the sign.
 
@@ -294,6 +294,16 @@ Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and revi
 - Code: one-shot sounds now start past the near-silence an MP3 carries at its start (`play` in `js/core/audio.js` starts at the trimmed start). The browser check's silent-slot and dyno checks were updated now that every slot has a file. The licence test now requires a file for every audio slot.
 - Size: 2.2 MB for the effects and engines (both formats); the archive is about 23 MB with the music.
 
+### Session 8: Playgama QA run, fixes and the standalone copy (0.17.1 and 0.17.2)
+
+- The owner asked to publish for qualification. Order required by Playgama: ask about QA alone, then a separate yes to publish, and both again if the archive changes. The owner said yes to QA on 0.17.0. **The game has not been published, and the owner has not yet waived upload-gate item 2 (art).**
+- QA in agent mode on 0.17.0 (Playwright driving the QA tool, following `certification.md`): all 57 checks answered, 54 good and 3 failed, all three the same flaw (the garage sign, below), no page errors. Seen for the first time with the real Bridge: interstitials (after a level-up and at a year end from Year 2) freeze the week and silence the sound, then play resumes; the investor grant pays only after a watched ad ($5,400 paid), pays nothing when closed early or failed, and is hidden when unsupported; platform pause, platform mute (also across a reload) and the in-game mute all work; the save comes back after a reload. Later years were reached with the test hook `BNM.skipWeeks`, then played by real clicks.
+- In the "closed early" check the QA tool sends `open` and then `close` 18 ms later while its own ad window is still up, so the game's sound comes back behind that window. That is the tool's signal, not a fault in the game.
+- Reaching the QA tool needs two hosts allowed in the cloud environment: `developer.playgama.com`, and `<archive id>.games.playgama.net` for each archive. Both were approved by the owner for 0.17.0; a new archive needs its own.
+- Fixed in 0.17.1: brand names ran onto the right edge of the garage sign, because the sign's width was guessed for a narrower typeface (now measured, `nameWidth` in `js/ui/scene-garage.js`; very long wide names are squeezed to fit); a level-up in the same week as a year end opened both dialogs on top of each other (now the celebration, then the report, with one ad break: `celebrating` in `js/main.js`); two duplicate keys tidied. Fixed in 0.17.2: an interstitial could follow a rewarded ad the player had closed early (`rewardedShown` in `js/main.js`). Three new browser checks cover these.
+- Standalone copy: `npm run standalone` writes `dist/standalone/Brand New Motors.html`, the whole game in one file (28 MB) that plays offline by double-clicking. The owner asked for it to give to a friend. `tools/pack-standalone.mjs` joins the code with esbuild (fetched by npx, not a dependency) and packs fonts and MP3s inside; `tools/standalone/local-bridge.js` stands in for the Bridge: no ads, and saves in that browser's localStorage. The no-localStorage rule is for the Playgama game, and that archive contains none of this. Tested in Chromium from disk with the network off: starts in 0.4 s, sound plays, the save survives closing, no outside requests. Not tested in Safari, Firefox or on Windows or a Mac.
+- Checks (0.17.2): `npm test` 116 of 116; browser check 240 of 240 (it now needs about 80 seconds, so give it 150); layout audit of the garage, home, level-up and report views at 15 sizes in both text sizes, 150 screenshots, 0 problems.
+
 ### Session 8: gaps and caveats
 
 - The monthly targets are tuned by tests and a quick look at what the bots earn, not by people; whether they feel achievable month to month needs the owner's play-test.
@@ -319,7 +329,7 @@ Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and revi
 
 ### Going broke: gaps and caveats
 
-- No rewarded ad has been seen for real. The grant was tested with the local stand-in above. Confirm in the Playgama QA tool that the button appears, that closing the ad early pays nothing, and that watching it pays once.
+- The grant was checked in the Playgama QA tool with its test ads (0.17.0): paid once when watched, nothing when closed early or failed, hidden when unsupported. No real advert has been seen.
 - The rewarded placement is called `investor_grant`. The Bridge config file has no rewarded placements listed; if a platform needs one mapped, add it to `playgama-bridge-config.json`.
 - None of the bots ever goes below zero, so the overdraft and rescue numbers are tuned by hand, not by bots. A careless bot that overspends would be worth adding.
 - The rescue deals now show the bank manager and a face for each deal (0.15.0).
@@ -368,6 +378,8 @@ Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and revi
 - `brand-new-motors-0.15.0` (archive `cmxxuovs5035qo90hxcuo0gh7`, 573,424 bytes): faces for every character, Sam in the garage, the music system (no music files yet), the staged level-up and launch, the counting score, rolling cash and coins. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. Checks: `npm test` 115 of 115 (6 new: every face, Sam's lines and the weather, the music plan, plus the save and tour tests carried over); browser check 236 of 236 (13 new: the music following screens, Sam and the bubble, buyer faces, the level-up, cash rolling, the rescue faces, the dummy, the launch party); layout audit of all 118 player-facing views at 15 sizes in both text sizes, 3,540 screenshots, then the garage and level-up views again after two fixes (Sam's tap area overlapped the car's; lettering in a brand's badge was drawn too small to read on Sam's cap), 0 problems. The audit now treats lettering inside the player's badge as part of the picture (the brand's name is always on screen as real text too). First playable frame 241 ms; 1,693,066 bytes in 125 requests.
 - `brand-new-motors-0.16.0` (archive `cmxxw314z056io90hru27vj2n`, 21,042,599 bytes): the twelve public-domain music tracks. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. Checks: `npm test` 116 of 116; browser check 237 of 237 (the shipped music plays on the hub, the Test Track switches to its own track); no layout changes since 0.15.0, so no new audit. First playable frame 204 ms; 1,693,614 bytes in 125 requests (music is fetched later).
 - `brand-new-motors-0.17.0` (archive `cmxxxpmcd07uumy0hpa0nc1ww`, 22,942,820 bytes): every sound effect and engine loop, from public-domain recordings. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to play-test. Checks: `npm test` 116 of 116; browser check 237 of 237. First playable frame 208 ms; 1,697,249 bytes in 125 requests.
+- `brand-new-motors-0.17.1` (archive `cmxy9awzt0s93my0h1fk3rbmw`, 22,943,364 bytes): the garage sign and level-up fixes from the QA run. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only.
+- `brand-new-motors-0.17.2` (archive `cmxy9h43p0q8wo90hfves42yd`, 22,943,390 bytes): the same, with the early-closed ad fix. Build check passed, Bridge 2.5.3 found. Draft for the QA tool only. This is the one to publish if the owner says yes.
 - claude.ai test build (owner only, slug `4db6bc92-1d8b-4c52-a980-e45547bc20a1`, now 0.17.0, version `1797897535-413e`): built with `TEST=1 node tools/pack-artifact.mjs`. `tools/artifact/preview-bridge.js` stands in for the Bridge in that copy only: saves go to the viewer's private area of the artifact's database (declared `db` and `user`), writes are refused after a failed read, ads are off, and the test tools (bug button) are on. Update it by publishing the rebuilt `dist/artifact` files to the same slug.
 - claude.ai artifact preview (owner only, slug `82e8e489-2c35-406d-8ff6-c86306347512`): built with `node tools/pack-artifact.mjs`, now from 0.8.0, without the Bridge or the font files (fonts come from Google Fonts there); progress is not saved between visits.
 
@@ -378,12 +390,13 @@ Last updated: end of session 8 (0.17.0). Session 6 built the Test Track and revi
 ### Still true from earlier sessions
 
 - No art files have been supplied. All art is the first code-drawn version. All sound is public-domain recordings Claude added in 0.16.0 (music) and 0.17.0 (effects and engines).
-- No interstitial has been seen: the local test platform reports ads as unsupported. Confirm `adBreak` in the Playgama QA tool.
+- Ads have been seen working in the Playgama QA tool with its test ads (0.17.0), never with real ones.
 - Fonts: Archivo was supplied by Claude in session 8 (see the visual overhaul notes); the owner has not reviewed it.
 - Invented names were checked against the list of real car makers by a test, not searched one by one against all real companies. The magazine's name, Portside Driver, was added in session 6 and has not been searched either. The same goes for session 8's names (12 suppliers, 6 rival brands, 3 regions, 8 star hires, the Motoring Standards Board, the Metro Bay Auto Show): none contains a real car maker's name, but none was searched against all real companies.
 
 ### Next session, in order
 
+0. Publishing: 0.17.2 needs the QA question again (a short re-check of the sign is enough), then a separate yes that also waives the art rule, then `publish_for_qualification`.
 1. Ask the owner what they found play-testing 0.15.0 (the test build artifact, or the QA tool): do the new faces, Sam in the garage, the level-up and launch moments feel exciting, does the Level 2 tour make the factory and the Test Track clear, do children find the showroom (tap the car on the lift) and enjoy it, are the trophies worth chasing, are races fun to watch, does awards night feel like a ceremony, do special orders and buildings work for them? Fix anything broken first.
 2. Ask the owner to listen to the music, the sound effects and the engines, and say which to swap (especially the stand-ins: the tyre squeal and the roller door). Then which idea in `docs/IDEAS.md` to build next (all of group B, C1 and C2 are built; C3 fewer numbers at Level 1, then group D, are next).
 3. Ask the owner to answer question S13 (how long the whole game should be), then retune Level 4's earnings and add growth at Levels 3 and 4 to match.

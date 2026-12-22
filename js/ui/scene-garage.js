@@ -269,10 +269,25 @@ const motes = (x, top, bottom) => Array.from({ length: 7 }, (_, i) => {
   return `<circle class="mote" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${(0.2 + hash(i * 5) * 0.25).toFixed(2)}" fill="#fff3dc" style="animation-delay:-${(hash(i * 9 + x) * 9).toFixed(1)}s"/>`;
 }).join('');
 
+// How wide a brand name is in the sign's typeface, for letters one unit high. Measured, because the display
+// face is much wider than most and names mix wide and narrow letters. Without a page (the tests) it is a guess.
+let ruler = null;
+function nameWidth(name) {
+  if (typeof document === 'undefined' || !document.createElement) return name.length * 0.78;
+  ruler = ruler || document.createElement('canvas').getContext('2d');
+  if (!ruler) return name.length * 0.78;
+  const face = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim();
+  ruler.font = `800 100px ${face && !face.includes('var(') ? face : 'system-ui, sans-serif'}`;
+  return ruler.measureText(name).width / 100;
+}
+
 // The sign: a backlit panel in the brand's colours, carrying its badge and name. Its text is never smaller than 15 pixels.
 function sign(w, h, brand, colours, px) {
   const [one, two] = colours;
   const font = h * 0.44;
+  // On a narrow screen a very long name is squeezed sideways to stay inside the frame.
+  const room = w - h * 1.28;
+  const fit = nameWidth(brand.name) * font > room ? ` textLength="${room.toFixed(2)}" lengthAdjust="spacingAndGlyphs"` : '';
   return `
   <defs><radialGradient id="gHalo"><stop offset="0" stop-color="${one}" stop-opacity=".38"/><stop offset="1" stop-color="${one}" stop-opacity="0"/></radialGradient>
     <linearGradient id="gSignFace" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26272b"/><stop offset="1" stop-color="#111214"/></linearGradient></defs>
@@ -282,7 +297,7 @@ function sign(w, h, brand, colours, px) {
   <rect x="${h * 0.08}" y="${h * 0.08}" width="${w - h * 0.16}" height="${h * 0.84}" rx="${h * 0.11}" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width=".5"/>
   <path d="M${h * 0.98} ${h * 0.84}H${w - h * 0.3}" stroke="${two}" stroke-opacity=".7" stroke-width="${h * 0.04}" stroke-linecap="round"/>
   ${renderLogo(brand.logo, { colours }).replace('<svg ', `<svg x="${h * 0.12}" y="${h * 0.11}" width="${h * 0.78}" height="${h * 0.78}" `)}
-  <text x="${h * 0.98}" y="${h * 0.48}" dominant-baseline="central" font-size="${font}" font-weight="800"
+  <text x="${h * 0.98}" y="${h * 0.48}" dominant-baseline="central" font-size="${font}" font-weight="800"${fit}
     fill="#f4f1ea" style="font-family: var(--font-display)">${esc(brand.name)}</text>`;
 }
 
@@ -297,8 +312,8 @@ export function garageScene(pxW, pxH, state) {
 
   // Sign: sized so its text stays readable however small the scene is.
   const signH = Math.max(15, MIN_SIGN_TEXT_PX / 0.44 / u);
-  const textW = state.brand.name.length * signH * 0.44 * 0.62;
-  const signW = Math.min(W - 10, signH * 1.15 + textW + signH * 0.3);
+  const textW = nameWidth(state.brand.name) * signH * 0.44;
+  const signW = Math.min(W - 10, signH * 0.98 + textW + signH * 0.32);
   const signY = Math.max(5, signH * 0.4);
 
   const lampY = signY + signH + 3;
